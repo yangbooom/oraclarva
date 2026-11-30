@@ -82,7 +82,7 @@ class BrainContext:
             free_signs=np.where(x[n_scale:] >= 0, 1, -1).astype(np.int8),
             names=listed,
             groups=groups,
-            background_hz=fit.background_rates(state, bg_hz),
+            background_hz=fit.background_rates(state, bg_hz, fitted.get("orn_background_hz")),
             background_mv=bg_mv,
             fitted=fitted,
         )

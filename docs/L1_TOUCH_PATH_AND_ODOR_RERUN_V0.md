@@ -116,6 +116,8 @@ v6 is the new model of record. It has the lowest train loss (4.29 against 5.43 f
 - Give model ORNs a measured spontaneous rate, so that an odor decrease can produce an OFF signal.
 - Learned preference changing navigation (M4): the v5/v6 brains now pass both conditioning and navigation.
 
+These steps are done in `L1_NERVE_CORD_TOUCH_ORN_REST_M4_V0.md`.
+
 ## Commands
 
 ```text

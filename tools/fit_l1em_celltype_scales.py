@@ -229,19 +229,28 @@ def mdn_input_skids(k: int) -> tuple[str, ...]:
     return tuple(base.skids[i] for i in np.argsort(-into)[:k] if into[i] > 0)
 
 
-def background_rates(state, hz):
-    # Spontaneous input to every neuron except KCs (larval KCs are nearly silent at rest).
+def background_rates(state, hz, orn_hz=None):
+    """Spontaneous input to every neuron except KCs (larval KCs are nearly silent at rest).
+
+    ``orn_hz`` gives the ORNs their own input rate. Larval ORNs fire
+    spontaneously at 7.6 +/- 0.62 Hz (w1118, n = 296; Hoare et al. 2011 PLoS ONE
+    6:e22996), which the shared ``hz`` leaves at about 0.4 Hz. With 6 mV events,
+    about 265 Hz of input gives a 7.6 Hz resting rate (calibrated on the v6 fit).
+    """
     rates = np.full(len(state["base"].skids), float(hz))
+    if orn_hz is not None:
+        rates[state["orn_all"]] = float(orn_hz)
     rates[state["kc_all"]] = 0.0
     return rates
 
 
 def _init_worker(
     free_sign_skids=(), reward_contrast=False, bg_hz=0.0, bg_mv=0.0, shuffle=None, motor_targets=False,
-    x_fixed=None, free_dims=None, pdm_targets=False, strict_laterality=False,
+    x_fixed=None, free_dims=None, pdm_targets=False, strict_laterality=False, orn_bg_hz=None,
 ):
     _STATE.update(setup(tuple(free_sign_skids), shuffle))
     _STATE["pdm_targets"] = pdm_targets
+    _STATE["orn_bg_hz"] = orn_bg_hz
     _STATE["strict_laterality"] = strict_laterality
     if x_fixed is not None:
         _STATE["x_fixed"] = np.asarray(x_fixed, dtype=float)
@@ -249,7 +258,7 @@ def _init_worker(
     _STATE["reward_contrast"] = reward_contrast
     _STATE["motor_targets"] = motor_targets
     if bg_hz > 0:
-        _STATE["background"] = {"background_hz": background_rates(_STATE, bg_hz), "background_weight_mv": bg_mv}
+        _STATE["background"] = {"background_hz": background_rates(_STATE, bg_hz, orn_bg_hz), "background_weight_mv": bg_mv}
 
 
 def evaluate_free(z):
@@ -349,6 +358,15 @@ def evaluate(x, seeds=TRAIN_SEEDS, side="left", state=None, detail=False):
                 motor["pdm_baseline_hz"] = float(pdm_ref)
                 pdm_loss += _hinge(motor["pdm_odor_evoked_hz"], None, -1.0, 1.0)
                 pdm_loss += _hinge(motor["pdm_baseline_hz"], 2.0, None, 1.0)
+                if s.get("orn_bg_hz") is not None and b is not None:
+                    # Only meaningful once ORNs have a spontaneous rate: silencing
+                    # it (what an odor decrease does, Schulze 2015) should raise
+                    # PDM-DN (Tastekin 2018: PDM-DN responds to odor decreases).
+                    quiet = dict(bg, background_hz=np.asarray(bg["background_hz"], dtype=float).copy())
+                    quiet["background_hz"][s["orn_all"]] = 0.0
+                    q = simulate(net, 800.0, {}, (0.0, 500.0), seed=seed, late_from_ms=600.0, **quiet)
+                    motor["pdm_orn_silenced_hz"] = float(q.rates_hz()[grp["PDM-DN"]].mean() - pdm_ref)
+                    pdm_loss += _hinge(motor["pdm_orn_silenced_hz"], 2.0, None, 1.0)
             if b is not None:
                 late += max(0.0, (t.late_counts.sum() - b.late_counts.sum()) / max(1, t.spike_counts.sum()) - 0.02)
             max_rate = max(max_rate, float(t.rates_hz().max()))
@@ -420,6 +438,7 @@ def main(argv=None) -> int:
     parser.add_argument("--shuffle", default=None, help="null model, e.g. block:1 or full:1 (see brain_sim.shuffle_targets)")
     parser.add_argument("--bg-hz", type=float, default=0.0, help="spontaneous Poisson input per non-KC neuron")
     parser.add_argument("--bg-mv", type=float, default=6.0)
+    parser.add_argument("--orn-bg-hz", type=float, default=None, help="separate spontaneous input rate for ORNs (265 gives the measured 7.6 Hz rest)")
     parser.add_argument(
         "--motor-targets", action="store_true",
         help="add descending-output targets: head touch -> MDN, odor/sugar do not recruit MDN (qualitative)",
@@ -457,9 +476,10 @@ def main(argv=None) -> int:
     state["reward_contrast"] = args.reward_contrast
     state["motor_targets"] = args.motor_targets
     state["pdm_targets"] = args.pdm_targets
+    state["orn_bg_hz"] = args.orn_bg_hz
     state["strict_laterality"] = args.strict_laterality
     if args.bg_hz > 0:
-        state["background"] = {"background_hz": background_rates(state, args.bg_hz), "background_weight_mv": args.bg_mv}
+        state["background"] = {"background_hz": background_rates(state, args.bg_hz, args.orn_bg_hz), "background_weight_mv": args.bg_mv}
     n_scale = len(CLASSES) + 1
     dims = n_scale + len(state["free_idx"])
     x0 = np.zeros(dims)
@@ -500,7 +520,7 @@ def main(argv=None) -> int:
     es = CMAES(mean=x0[free_dims], sigma=0.4, seed=0)
     history = []
     started = time.time()
-    initargs = (free, args.reward_contrast, args.bg_hz, args.bg_mv, shuffle, args.motor_targets, x0, free_dims, args.pdm_targets, args.strict_laterality)
+    initargs = (free, args.reward_contrast, args.bg_hz, args.bg_mv, shuffle, args.motor_targets, x0, free_dims, args.pdm_targets, args.strict_laterality, args.orn_bg_hz)
     with ProcessPoolExecutor(max_workers=args.workers, initializer=_init_worker, initargs=initargs) as pool:
         for gen in range(args.generations):
             xs = es.ask()
@@ -529,6 +549,7 @@ def main(argv=None) -> int:
         "frozen_init_signs": bool(args.freeze_init_signs and k > 0),
         "background_hz": args.bg_hz,
         "background_mv": args.bg_mv if args.bg_hz > 0 else None,
+        "orn_background_hz": args.orn_bg_hz,
         "class_sizes": state["class_sizes"],
         "fitted_scale_by_presynaptic_class": scales,
         "fitted_mv_per_contact_by_class": {k: round(v * W_BASE, 4) for k, v in scales.items()},

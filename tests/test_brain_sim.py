@@ -119,6 +119,16 @@ def test_pairing_kc_with_dan_depresses_but_either_alone_does_not():
     assert p.km[0, 0] < 0.9 * p.km_initial[0, 0]
 
 
+def test_bake_restores_untrained_weights_and_keeps_learned_ones():
+    net = build_network(_mb_compiled(), SignPolicy(mode="silent"))
+    p, stripped = _plastic(net)
+    assert np.allclose(p.bake(stripped).weights.toarray(), net.weights.toarray())
+    simulate(stripped, 500.0, {0: 150.0, 3: 150.0}, seed=1, plasticity=p)  # paired: depresses KC->MBON
+    baked = p.bake(stripped)
+    assert baked.weights[1, 2] == pytest.approx(p.km[0, 0]) and baked.weights[1, 2] < net.weights[1, 2]
+    assert stripped.weights[1, 2] == 0
+
+
 def test_background_noise_creates_baseline_activity():
     net = build_network(_compiled(), SignPolicy(mode="silent"))
     quiet = simulate(net, 500.0, seed=2)
