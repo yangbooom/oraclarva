@@ -60,7 +60,7 @@ def _setup(fit_path: str, top_k: int, bg_hz: float, bg_mv: float, bridge_current
         mdn=mdn,
         upstream=upstream,
         upstream_names=[names[base.skids[i]] for i in upstream],
-        bg_hz=fit.background_rates(state, bg_hz),
+        bg_hz=fit.background_rates(state, bg_hz, fitted.get("orn_background_hz")),
         bg_mv=bg_mv,
         bridge_current_a=bridge_current_a,
     )

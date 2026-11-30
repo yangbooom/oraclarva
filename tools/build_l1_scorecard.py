@@ -5,7 +5,7 @@ One row per behaviour, with:
 - the L1 reference: Greaney 2026 held-out animals (p10 / median / p90), or a
   qualitative published finding;
 - the current model: the intact network of a shuffle-control run
-  (tools/run_shuffle_control.py, default tag joint_v6_touch) plus the
+  (tools/run_shuffle_control.py, default tag joint_v7_orn) plus the
   brain-body bridge, on held-out sign seeds 100-109;
 - the block-shuffled connectomes from the same run (mean over shuffles);
 - a pass / fail / not-built status.
@@ -45,14 +45,16 @@ def shuffle_mean(values):
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, default=RUNS / "scorecard_v0.json")
-    parser.add_argument("--control", default="joint_v6_touch", help="tag of a run_shuffle_control.py run")
+    parser.add_argument("--control", default="joint_v7_orn", help="tag of a run_shuffle_control.py run")
     parser.add_argument("--shuffles", nargs="+", default=["1", "2", "3"])
     args = parser.parse_args(argv)
     ctl = RUNS / "control" / args.control
 
     ref = load(GREANEY)["held_out_validation_targets"]["cycle_metrics"]
     crawl = dict(load(ctl / "crawl_intact.json")["summary"])
-    crawl.update(load(ctl / "crawl_intact_reflex.json")["summary"])  # head_touch, forward_cut
+    reflex = load(ctl / "crawl_intact_reflex.json")  # head_touch, forward_cut (older runs; newer ones have forward_cut in crawl_intact)
+    if reflex:
+        crawl.update({k: v for k, v in reflex["summary"].items() if k not in crawl})
     cycles = crawl["spontaneous"]
     cond = load(ctl / "cond_intact.json")["summary"]
     fits = {n: load(ctl / f"fit_{n}.json") for n in ["intact", *args.shuffles]}
@@ -137,11 +139,39 @@ def main(argv=None) -> int:
         {"text": "control: no brain drive, no crawl"}, crawl["forward_cut"]["runs_net_forward"],
         "pass" if crawl["forward_cut"]["runs_net_forward"] == 0 else "fail")
 
-    add("Reflexes", "Head touch makes the larva back up", "runs of 10",
-        {"text": "larvae back up on anterior touch"}, crawl["head_touch"]["backup_after_touch"],
-        "pass" if crawl["head_touch"]["backup_after_touch"] >= 5 else "fail",
-        note="Touch->MDN is about 2-4 Hz against 15 Hz. In larvae gentle touch acts through body-wall C3da neurons "
-        "and the nerve cord (Omamiuda-Ishikawa 2020), which the brain volume barely contains.")
+    vnc = load(ctl / "crawl_vnc_intact.json")
+    brain_only = crawl.get("head_touch", {}).get("backup_after_touch")
+    if vnc:
+        # Head touch reaches MDN both through the brain and through the body's
+        # reduced nerve-cord route (body-wall class III da -> MDN).
+        touch = vnc["summary"]["head_touch"]
+        null_vnc = [d["summary"]["head_touch"] if d else None for d in (load(ctl / f"crawl_vnc_{k}.json") for k in args.shuffles)]
+        null_back = [d["backup_after_touch"] if d else None for d in null_vnc]
+        add("Reflexes", "Head touch makes the larva back up", "runs of 10",
+            {"text": "larvae back up on anterior touch"}, touch["backup_after_touch"],
+            "pass" if touch["backup_after_touch"] >= 5 else "fail", shuffle_mean(null_back),
+            "Brain plus the body's nerve-cord touch route (C3da, Omamiuda-Ishikawa 2020)"
+            + (f"; brain route alone: {brain_only}/10. " if brain_only is not None else ". ") +
+            "The route is in the body, so this tests the body, not the brain wiring.",
+            specific(touch["backup_after_touch"] >= 5, null_back, lambda v: v >= 5))
+        lesion = load(ctl / "crawl_vnc_mdn_lesion_intact.json")
+        if lesion:
+            n = lesion["summary"]["head_touch"]["backup_after_touch"]
+            add("Reflexes", "Without MDN, head touch does not cause backing up", "runs backing up of 10",
+                {"text": "MDN is required (Carreira-Rosario 2018)"}, n, "pass" if n == 0 else "fail",
+                note="The body's MDN node is silenced; brain and nerve-cord routes both converge on it.")
+        resume = touch.get("forward_resumes_after_backup")
+        if resume is not None:
+            null_res = [d.get("forward_resumes_after_backup") if d else None for d in null_vnc]
+            add("Reflexes", "Forward crawling resumes after backing up", "runs of 10",
+                {"text": "larvae resume forward crawling"}, resume, "pass" if resume >= 5 else "fail",
+                shuffle_mean(null_res),
+                "A forward wave reaching A1 between 3 s and 15 s after the touch.",
+                specific(resume >= 5, null_res, lambda v: v >= 5))
+    else:
+        add("Reflexes", "Head touch makes the larva back up", "runs of 10",
+            {"text": "larvae back up on anterior touch"}, brain_only, "pass" if brain_only >= 5 else "fail",
+            note="Brain route only. Touch->MDN is about 2-4 Hz against 15 Hz.")
     stop = crawl["pdm_activation"]["waves_to_A5_in_stop_window_mean"]
     add("Reflexes", "PDM-DN activation stops crawling (5 s window)", "waves per run",
         {"text": "deterministic stop (Tastekin 2018)"}, stop, "pass" if stop == 0 else "fail",
@@ -159,7 +189,10 @@ def main(argv=None) -> int:
     add("Odor", "Odor decrease raises PDM-DN", "seeds of 10",
         {"text": "inferred from behaviour (Tastekin 2018)"}, probe["seeds_increase_gt_1hz"],
         "pass" if probe["seeds_increase_gt_1hz"] >= 5 else "fail", shuffle_mean(null_probe),
-        "Model ORNs fire only 0.36 Hz at rest, so there is no OFF signal.",
+        ("ORNs rest at the measured rate (Hoare 2011), so an odor decrease gives a real OFF signal; "
+         "the ORN -> PDM-DN path still does not turn it into a PDM-DN rise."
+         if fits["intact"].get("orn_background_hz") else
+         "Model ORNs fire only 0.36 Hz at rest, so there is no OFF signal."),
         specific(probe["seeds_increase_gt_1hz"] >= 5, null_probe, lambda v: v >= 5))
     add("Odor", "Turns toward an odor gradient", "runs of 10",
         {"text": "L1 larvae climb odor gradients"}, nav["toward_odor_runs"],
@@ -179,7 +212,19 @@ def main(argv=None) -> int:
         shuffle_mean(nl("fictive_punishment")),
         "A shuffle that learns attraction to punishment has a memory without valence.",
         specific(cond["fictive_punishment"]["LI_mean"] < -0.3, nl("fictive_punishment"), lambda v: v < -0.3))
-    add("Learning", "Learned preference changes navigation (M4)", "", {"text": "the goal"}, None, "not built")
+    m4 = load(ctl / "m4_intact.json")
+    if m4:
+        m = m4["m4"]
+        null_m4 = [d["m4"]["m4_positive_seeds"] if d else None for d in (load(ctl / f"m4_{k}.json") for k in args.shuffles)]
+        ok = m["m4_positive_seeds"] >= 8
+        add("Learning", "Learned preference changes navigation (M4)", "seeds of 10",
+            {"text": "trained larvae approach the sugar-paired odor"}, m["m4_positive_seeds"],
+            "pass" if ok else "fail", shuffle_mean(null_m4),
+            f"Gradient of odor A after A+ vs B+ training; mean score {m['m4_score_um_mean']} µm, "
+            f"Wilcoxon p = {m.get('wilcoxon_p')}.",
+            specific(ok, null_m4, lambda v: v >= 8))
+    else:
+        add("Learning", "Learned preference changes navigation (M4)", "", {"text": "the goal"}, None, "not built")
 
     report = {
         "model": f"intact network of shuffle-control run {args.control} + brain-body bridge {load(ctl / 'crawl_intact.json')['parameters']}, held-out seeds 100-109",

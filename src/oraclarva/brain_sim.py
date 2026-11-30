@@ -217,6 +217,19 @@ activity does not teach, strong reinforcer-evoked activity does.
         stripped.eliminate_zeros()
         return BrainNetwork(skids=network.skids, signs=network.signs, weights=stripped, contacts=network.contacts)
 
+    def bake(self, stripped: "BrainNetwork") -> "BrainNetwork":
+        """Put the current (possibly learned) KC->MBON weights back into ``stripped``.
+
+        The result is a fixed network that carries the memory, e.g. for a
+        later closed-loop body run without plasticity."""
+        w = stripped.weights.tolil(copy=True)
+        rows, cols = np.nonzero(self.km_initial)
+        for a, b in zip(rows, cols):
+            w[int(self.kc_idx[a]), int(self.mbon_idx[b])] = float(self.km[a, b])
+        baked = w.tocsr()
+        baked.eliminate_zeros()
+        return BrainNetwork(skids=stripped.skids, signs=stripped.signs, weights=baked, contacts=stripped.contacts)
+
 
 @dataclass
 class RunResult:

@@ -16,7 +16,12 @@ Every network gets the same treatment:
    then held-out spontaneous crawling and PDM-DN activation;
 4. the odor-offset probe (does an odor decrease raise PDM-DN?) on held-out
    seeds, and odor-gradient navigation with the steering current chosen on
-   train seeds 0-3 by the mean mirror-pair difference, then held-out seeds.
+   train seeds 0-3 by the mean mirror-pair difference, then held-out seeds;
+5. head touch through brain + the body's nerve-cord touch route
+   (``--vnc-touch``): backing up and forward resumption, plus an MDN-lesion
+   control for the intact network;
+6. M4: learned preference in navigation (``run_learned_navigation.py``) with
+   the learning parameters and steering current selected above.
 
 Outputs (fits, runs, summary) go to the git-ignored
 ``data/local/l1em_public_connectome/runs/control/<tag>/``. A stage whose output
@@ -50,6 +55,9 @@ CRITERIA = {
     "pdm_stop_waves": ("== 0", lambda v: v == 0),
     "toward_odor_runs": (">= 8 of 10", lambda v: v >= 8),
     "odor_offset_pdm_seeds": (">= 5 of 10", lambda v: v >= 5),
+    "head_touch_backup_runs": (">= 5 of 10", lambda v: v >= 5),
+    "forward_resumes_runs": (">= 5 of 10", lambda v: v >= 5),
+    "m4_positive_seeds": (">= 8 of 10", lambda v: v >= 8),
 }
 
 
@@ -110,7 +118,7 @@ def crawl(fit: Path, net: str, out_dir: Path, log: Path, workers: int, bridge: l
             best = (disp, fwd)
     d = once(out_dir / f"crawl_{net}.json",
              [PY, "tools/run_brain_body_crawl.py", "--fit", str(fit), "--seeds", *map(str, HELD_OUT),
-              "--conditions", "spontaneous", "pdm_activation", "--forward-current-a", str(best[1]), *bridge,
+              "--conditions", "spontaneous", "pdm_activation", "forward_cut", "--forward-current-a", str(best[1]), *bridge,
               "--workers", str(workers)], log)
     return {"forward_current_a": best[1], "summary": d["summary"]}
 
@@ -136,6 +144,25 @@ def odor(fit: Path, net: str, out_dir: Path, log: Path, workers: int):
     return {"steering_current_a": best[1], "navigation": d["mirror_pairs"], "odor_offset_pdm": probe}
 
 
+def reflex(fit: Path, net: str, out_dir: Path, log: Path, workers: int, bridge: list[str], forward_a: float):
+    base = [PY, "tools/run_brain_body_crawl.py", "--fit", str(fit), "--seeds", *map(str, HELD_OUT),
+            "--conditions", "head_touch", "--vnc-touch", "--forward-current-a", str(forward_a), *bridge,
+            "--workers", str(workers)]
+    out = {"touch": once(out_dir / f"crawl_vnc_{net}.json", base, log)["summary"]["head_touch"]}
+    if net == "intact":
+        lesion = once(out_dir / f"crawl_vnc_mdn_lesion_{net}.json", base + ["--lesion", "descending:MDN"], log)
+        out["mdn_lesion"] = lesion["summary"]["head_touch"]
+    return out
+
+
+def learned_navigation(fit: Path, net: str, out_dir: Path, log: Path, workers: int, cond: dict, steer: float):
+    d = once(out_dir / f"m4_{net}.json",
+             [PY, "tools/run_learned_navigation.py", "--fit", str(fit), "--seeds", *map(str, HELD_OUT),
+              "--eta", str(cond["eta"]), "--da-threshold", str(cond["da_threshold"]),
+              "--steering-current-a", str(steer), *NAV_ARGS, "--workers", str(workers)], log)
+    return d["m4"]
+
+
 def behaviour(net_result) -> dict[str, float]:
     c, w = net_result["conditioning"]["summary"], net_result["crawl"]["summary"]
     return {
@@ -148,6 +175,9 @@ def behaviour(net_result) -> dict[str, float]:
         "toward_odor_runs": net_result["odor"]["navigation"]["toward_odor_runs"],
         "odor_offset_pdm_seeds": net_result["odor"]["odor_offset_pdm"]["seeds_increase_gt_1hz"],
         "held_out_fit_loss": net_result["fit_held_out_loss"],
+        "head_touch_backup_runs": net_result["reflex"]["touch"]["backup_after_touch"],
+        "forward_resumes_runs": net_result["reflex"]["touch"].get("forward_resumes_after_backup", 0),
+        "m4_positive_seeds": net_result["m4"]["m4_positive_seeds"],
     }
 
 
@@ -155,6 +185,8 @@ def judge(behaviours: dict[str, dict[str, float]], shuffles: list[str]) -> dict[
     """A behaviour is connectome-specific if intact passes and no shuffle does."""
     verdicts = {}
     for key, (text, ok) in CRITERIA.items():
+        if any(behaviours[n].get(key) is None for n in ["intact", *shuffles]):
+            continue  # stage not run (e.g. a summary from an older protocol)
         intact = ok(behaviours["intact"][key])
         shuffles_pass = [s for s in shuffles if ok(behaviours[s][key])]
         verdicts[key] = {
@@ -199,6 +231,9 @@ def main(argv=None) -> int:
             "crawl": crawl(fit, net, out_dir, log, args.workers, bridge),
             "odor": odor(fit, net, out_dir, log, args.workers),
         }
+        r = results[net]
+        r["reflex"] = reflex(fit, net, out_dir, log, args.workers, bridge, r["crawl"]["forward_current_a"])
+        r["m4"] = learned_navigation(fit, net, out_dir, log, args.workers, r["conditioning"], r["odor"]["steering_current_a"])
         results[net]["behaviour"] = behaviour(results[net])
         print(f"  {json.dumps(results[net]['behaviour'])}", flush=True)
 

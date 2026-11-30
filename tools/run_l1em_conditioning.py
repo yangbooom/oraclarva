@@ -95,7 +95,7 @@ def _setup(
         av_local=np.array([i for i, m in enumerate(mbon) if m in av]),
         eta=eta,
         da_threshold=da_threshold,
-        bg=dict(background_hz=fit.background_rates(state, bg_hz), background_weight_mv=bg_mv),
+        bg=dict(background_hz=fit.background_rates(state, bg_hz, fitted.get("orn_background_hz")), background_weight_mv=bg_mv),
     )
 
 
@@ -103,7 +103,8 @@ def _drive(rates_mbon):
     return float(rates_mbon[_S["app_local"]].mean() - rates_mbon[_S["av_local"]].mean())
 
 
-def _group(net, rewarded, other, condition, seed):
+def train(net, rewarded, other, condition, seed):
+    """Three training cycles; returns the plasticity state and the stripped network."""
     s = _S
     p = Plasticity(kc_idx=s["kc"], mbon_idx=s["mbon"], dan_idx=s["dan"], modulation=s["modulation"], eta=s["eta"], da_threshold=s["da_threshold"])
     stripped = p.attach(net)
@@ -122,6 +123,12 @@ def _group(net, rewarded, other, condition, seed):
             duration = 6000.0
         simulate(stripped, duration, odor_x, (0.0, 2000.0), seed=seed * 100 + cycle, plasticity=p, extra_inputs=extra, **s["bg"])
     p.learn = False
+    return p, stripped
+
+
+def _group(net, rewarded, other, condition, seed):
+    s = _S
+    p, stripped = train(net, rewarded, other, condition, seed)
     drives = {}
     for label, ids in (("A", s["odor_a"]), ("B", s["odor_b"])):
         vals = []

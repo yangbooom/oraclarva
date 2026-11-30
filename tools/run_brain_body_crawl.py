@@ -10,7 +10,10 @@ Conditions per sign seed:
 - head_touch: Poisson input to the head-touch sensory set (class II/III
   pathway) for ``--touch-s`` seconds at t = ``--touch-at``; the axial model's
   own anterior-touch path is not used, so backing up must come through the
-  brain;
+  brain; with ``--vnc-touch`` the same window also drives the body's anterior
+  touch sensor (``environment_touch:anterior`` -> ``descending:MDN``), the
+  reduced nerve-cord route from body-wall class III da neurons that the brain
+  EM volume does not contain (Omamiuda-Ishikawa et al. 2020);
 - forward_cut: spontaneous, with the forward bridge removed;
 - all_cut: spontaneous, both bridges removed;
 - odor_constant / odor_drop: appetitive ORNs on both sides driven through
@@ -132,8 +135,18 @@ def run_one(job):
     if args.get("sez_current_a", 0.0) > 0.0:
         config["parameters"]["sez_dn1_inhibitory_current_a"] = args["sez_inhibition_a"]
         config["parameters"]["brain_bridge_current_a_by_node"]["descending:SEZ-DN1"] = args["sez_current_a"]
-    larva = AxialLocomotionLarva(config)
-    result = larva.run(duration_s=args["duration_s"], record_trajectory_interval_s=0.05, descending_spike_source=source)
+    if args.get("pair1_tau_s"):
+        config["parameters"]["pair1_gate_tau_s"] = args["pair1_tau_s"]
+    vnc_touch = condition == "head_touch" and args.get("vnc_touch", False)
+    if vnc_touch:
+        # The body's calibrated anterior-touch pulse (touch_duration_s in the
+        # axial config), delivered at the start of the brain touch window.
+        config["parameters"]["touch_onset_s"] = args["touch_at"]
+    larva = AxialLocomotionLarva(config, lesion_node_ids=tuple(args.get("lesion", ())))
+    result = larva.run(
+        duration_s=args["duration_s"], record_trajectory_interval_s=0.05, descending_spike_source=source,
+        anterior_touch=vnc_touch,
+    )
     row = {
         "seed": seed,
         "condition": condition,
@@ -158,6 +171,10 @@ def run_one(job):
         t0, t1 = args["touch_at"], args["touch_at"] + 3.0
         back = np.array(result.premotor_spike_times_s.get("backward", {}).get("A1", []))
         row["backward_wave_within_3s_of_touch"] = bool(((back >= t0) & (back < t1)).any())
+        # Does forward crawling resume? A forward wave reaching A1 after the backup window.
+        fwd_a1 = np.array(result.premotor_spike_times_s.get("forward", {}).get("A1", []))
+        row["forward_wave_after_backup"] = bool((fwd_a1 >= t1).any())
+        row["first_forward_a1_after_touch_s"] = round(float(fwd_a1[fwd_a1 >= t0].min() - t0), 2) if (fwd_a1 >= t0).any() else None
     return row
 
 
@@ -188,6 +205,7 @@ def summarize(rows, conditions):
             )
         if c == "head_touch":
             out[c]["backup_after_touch"] = int(sum(r["backward_wave_within_3s_of_touch"] for r in sel))
+            out[c]["forward_resumes_after_backup"] = int(sum(r.get("forward_wave_after_backup", False) for r in sel))
     return out
 
 
@@ -211,6 +229,9 @@ def main(argv=None) -> int:
     parser.add_argument("--touch-at", type=float, default=15.0)
     parser.add_argument("--touch-s", type=float, default=0.5)
     parser.add_argument("--touch-hz", type=float, default=150.0)
+    parser.add_argument("--pair1-tau-s", type=float, default=None, help="override the body's Pair1 gate time constant")
+    parser.add_argument("--lesion", nargs="*", default=[], help="axial node ids to silence, e.g. descending:MDN")
+    parser.add_argument("--vnc-touch", action="store_true", help="head_touch also drives the body's anterior touch sensor (nerve-cord route)")
     parser.add_argument("--bg-hz", type=float, default=100.0)
     parser.add_argument("--bg-mv", type=float, default=6.0)
     parser.add_argument("--workers", type=int, default=6)
@@ -223,6 +244,9 @@ def main(argv=None) -> int:
         "touch_at": args.touch_at,
         "touch_s": args.touch_s,
         "touch_hz": args.touch_hz,
+        "vnc_touch": args.vnc_touch,
+        "lesion": list(args.lesion),
+        "pair1_tau_s": args.pair1_tau_s,
         "gvli_current_a": args.gvli_current_a,
         "gvli_tau_s": args.gvli_tau_s,
         "sez_current_a": args.sez_current_a,

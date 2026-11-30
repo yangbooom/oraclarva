@@ -9,9 +9,10 @@ control = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(control)
 
 
-def behaviour(paired, fictive, runs, stop, toward=5, offset=1):
+def behaviour(paired, fictive, runs, stop, toward=5, offset=1, backup=10, resume=0, m4=5):
     return {"paired_LI": paired, "fictive_punishment_LI": fictive, "spontaneous_forward_runs": runs,
-            "pdm_stop_waves": stop, "toward_odor_runs": toward, "odor_offset_pdm_seeds": offset}
+            "pdm_stop_waves": stop, "toward_odor_runs": toward, "odor_offset_pdm_seeds": offset,
+            "head_touch_backup_runs": backup, "forward_resumes_runs": resume, "m4_positive_seeds": m4}
 
 
 def test_judge_marks_specific_only_when_every_shuffle_fails():
@@ -36,6 +37,16 @@ def test_judge_not_specific_when_intact_fails():
     verdicts = control.judge({"intact": behaviour(0.1, -1.0, 10, 1.0), "1": behaviour(0.0, 0.0, 0, 1.0)}, ["1"])
     assert verdicts["paired_LI"]["connectome_specific"] is False
     assert verdicts["pdm_stop_waves"]["connectome_specific"] is False
+
+
+def test_judge_new_rows_and_missing_stages():
+    verdicts = control.judge({"intact": behaviour(1.2, -1.8, 10, 0.0, resume=9, m4=9), "1": behaviour(0.0, 0.0, 10, 0.0)}, ["1"])
+    assert verdicts["head_touch_backup_runs"]["connectome_specific"] is False  # the touch route is in the body
+    assert verdicts["forward_resumes_runs"]["intact_passes"] is True
+    assert verdicts["m4_positive_seeds"]["connectome_specific"] is True
+    old = {k: v for k, v in behaviour(1.2, -1.8, 10, 0.0).items() if k != "m4_positive_seeds"}
+    verdicts = control.judge({"intact": old, "1": old}, ["1"])
+    assert "m4_positive_seeds" not in verdicts and "paired_LI" in verdicts
 
 
 @pytest.mark.parametrize("argv", [["--tag", "x"], ["--tag", "x", "--intact-fit", "a.json"], ["--tag", "x", "--init", "a.json"]])

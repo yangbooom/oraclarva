@@ -584,7 +584,9 @@ class AxialLocomotionProtocol:
                 external[self.index_by_id[f"premotor:A27h:{segment}"]] = (
                     -pair1_inhibition
                 )
-        if time_s < float(p["touch_duration_s"]):
+        # touch_onset_s (default 0) lets a brain-body run touch mid-crawl.
+        onset = float(p.get("touch_onset_s", 0.0))
+        if onset <= time_s < onset + float(p["touch_duration_s"]):
             if posterior_touch:
                 external[self.index_by_id["environment_touch:posterior"]] = float(
                     p["touch_current_a"]
