@@ -107,3 +107,5 @@ All of these use held-out seeds 100–109 and the networks' v7 selections (steer
 
 - An odor-OFF and learned-value input to the cast gate (PDM-DN or another DN), so that casting, and accepting a cast, carry chemotaxis and memory as in larvae.
 - Stop during casts: the PDM-DN → SEZ-DN1 relay exists only in the crawl body (`run_brain_body_crawl.py --sez-current-a`). The cast body slows down but does not stop.
+
+Follow-up: `L1_RUN_TURN_CHEMOTAXIS_V0.md` (PDM-DN input gain, stop during casts, crossed inhibition in the steering relays, run/turn analysis against papers).

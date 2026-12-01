@@ -60,7 +60,7 @@ def _setup(
     free = tuple(fitted.get("fitted_free_signs", {}))
     if p_exc is not None:
         fit.P_EXC = p_exc  # robustness: resample unknown signs with another excitatory fraction
-    state = fit.setup(free, fitted.get("shuffle"))  # a null-model fit re-creates its shuffled network
+    state = fit.setup(free, fitted.get("shuffle"), fitted.get("fixed_signs"))  # a null-model fit re-creates its shuffled network
     with tarfile.open(fit.SNAPSHOT) as archive:
         raw = json.load(archive.extractfile("annotations_for_skeletons.json"))
     base = state["base"]

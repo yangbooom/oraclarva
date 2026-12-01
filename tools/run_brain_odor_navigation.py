@@ -34,7 +34,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import numpy as np  # noqa: E402
 
-from oraclarva.brain_body import BrainContext  # noqa: E402
+from oraclarva.brain_body import BrainContext, OrnTransducer  # noqa: E402
 from oraclarva.steering import AxialSteeringLarva, PlanarLinearField, cast_body_config  # noqa: E402
 
 LOCAL = ROOT / "data" / "local" / "l1em_public_connectome"
@@ -58,14 +58,49 @@ def steering_groups(ctx: BrainContext) -> dict[str, np.ndarray]:
     }
 
 
-def _setup(fit_path, bg_hz, bg_mv):
-    ctx = BrainContext.load(fit_path, bg_hz, bg_mv)
+def _setup(fit_path, bg_hz, bg_mv, pdm_input_gain=1.0):
+    ctx = BrainContext.load(fit_path, bg_hz, bg_mv, {"PDM-DN": pdm_input_gain})
     _C["ctx"] = ctx
     _C["steer"] = steering_groups(ctx)
 
 
+def make_larva(args, lesion_circuit_node_ids=()):
+    """Steering body (v1 or cast body) with the brain bridges in ``args``.
+
+    Returns (larva, bridge node ids). With ``sez_current_a`` > 0 the brain's
+    PDM-DN spikes also drive the SEZ-DN1 relay, which inhibits posterior A27h
+    and so stops new forward waves (Tastekin et al. 2018), as in
+    ``run_brain_body_crawl.py``. ``cast_overrides`` updates the cast body.
+    """
+    config = cast_body_config(args.get("cast_overrides")) if args.get("cast_body") else None
+    currents = {"descending:MDN": args["mdn_current_a"], "premotor:A27h:A6": args["forward_current_a"]}
+    axial = {}
+    if args.get("gvli_current_a", 0.0) > 0.0:
+        # GVLI (segmental inhibitory gate of the forward wave; model of record
+        # since v5, as in run_brain_body_crawl.py).
+        axial["gvli_inhibitory_current_a"] = args["gvli_current_a"]
+        axial["gvli_gate_tau_s"] = args.get("gvli_tau_s", 1.2)
+    if args.get("sez_current_a", 0.0) > 0.0:
+        axial["sez_dn1_inhibitory_current_a"] = args.get("sez_inhibition_a", 4e-9)
+        currents["descending:SEZ-DN1"] = args["sez_current_a"]
+    larva = AxialSteeringLarva(
+        config, lesion_circuit_node_ids=tuple(lesion_circuit_node_ids), axial_parameter_overrides=axial
+    )
+    larva.config["parameters"]["brain_steering_current_a"] = args["steering_current_a"]
+    larva.config["parameters"]["brain_steering_crossed_inhibition_a"] = args.get("steering_crossed_inhibition_a", 0.0)
+    larva.axial_config["parameters"]["brain_bridge_current_a_by_node"] = currents
+    return larva, tuple(currents)
+
+
 class BrainLoop:
-    def __init__(self, ctx, seed, steer, orn_max_hz, bridges):
+    """Brain side of the closed loop.
+
+    ORN input is ``orn_max_hz`` x the intensity at each side of the head, or,
+    with ``transducer_hz``, the output of an ``OrnTransducer`` per side
+    (adaptation and below-rest offset inhibition, Schulze et al. 2015).
+    """
+
+    def __init__(self, ctx, seed, steer, orn_max_hz, bridges, transducer_hz=None, transducer_kw=None):
         self.ctx = ctx
         self.brain = ctx.stepper(seed)
         self.steer = steer
@@ -79,13 +114,32 @@ class BrainLoop:
         self.totals = {"left": 0, "right": 0, "MDN": 0, "forward": 0}
         # Optional ``extra_rates(time_s) -> {neuron index: Hz}`` stimulation.
         self.extra_rates = None
+        self.seed = seed
+        self.transducer_hz = transducer_hz
+        # OrnTransducer beta / tau_s / inhibition_scale (None = its defaults).
+        self.transducer_kw = {k: v for k, v in (transducer_kw or {}).items() if v is not None}
+        self.transducers = None
+        # Per-ms PDM-DN spike counts (for run/turn analysis).
+        self.pdm_per_ms: list[int] = []
 
     def descending(self, time_s, dt_s, field_sample):
         rates = {}
-        for i in self.left_orn:
-            rates[int(i)] = self.orn_max_hz * field_sample.left_intensity
-        for i in self.right_orn:
-            rates[int(i)] = self.orn_max_hz * field_sample.right_intensity
+        if self.transducer_hz is None:
+            for i in self.left_orn:
+                rates[int(i)] = self.orn_max_hz * field_sample.left_intensity
+            for i in self.right_orn:
+                rates[int(i)] = self.orn_max_hz * field_sample.right_intensity
+        else:
+            if self.transducers is None:
+                self.transducers = (
+                    OrnTransducer(self.brain, self.left_orn, gain_hz=self.transducer_hz, seed=self.seed, **self.transducer_kw),
+                    OrnTransducer(self.brain, self.right_orn, gain_hz=self.transducer_hz, seed=self.seed + 7919, **self.transducer_kw),
+                )
+                # Start adapted to the concentration at the start position.
+                self.transducers[0].reset(field_sample.left_intensity)
+                self.transducers[1].reset(field_sample.right_intensity)
+            rates.update(self.transducers[0](field_sample.left_intensity, dt_s))
+            rates.update(self.transducers[1](field_sample.right_intensity, dt_s))
         if self.extra_rates is not None:
             rates.update(self.extra_rates(time_s))
         # Deliver the previous brain step's spikes (one-step causal delay).
@@ -97,6 +151,7 @@ class BrainLoop:
         # PDM-DN spikes gate the optional nerve-cord cast generator (ignored
         # when the steering circuit has none).
         self.pending_side["gate"] = int(counts[self.ctx.groups["PDM-DN"]].sum())
+        self.pdm_per_ms.append(self.pending_side["gate"])
         self.totals["gate"] = self.totals.get("gate", 0) + self.pending_side["gate"]
         for side in ("left", "right"):
             self.totals[side] += self.pending_side[side]
@@ -104,11 +159,47 @@ class BrainLoop:
         fwd = int(counts[g["dVNC_to_A8_A9"]].sum())
         self.totals["MDN"] += mdn
         self.totals["forward"] += fwd
-        self.pending = {k: v for k, v in {"descending:MDN": mdn, "premotor:A27h:A6": fwd}.items() if k in self.bridges}
+        relays = {"descending:MDN": mdn, "premotor:A27h:A6": fwd, "descending:SEZ-DN1": self.pending_side["gate"]}
+        self.pending = {k: v for k, v in relays.items() if k in self.bridges}
         return previous
 
     def steering(self):
         return self.side_counts
+
+
+def add_body_args(parser):
+    """Body and sensory options shared by the navigation tools."""
+    parser.add_argument("--cast-body", action="store_true", help="cast body: head-cast generator gated by PDM-DN (steering.cast_body_config)")
+    parser.add_argument("--gate-current-a", type=float, default=None, help="cast body: PDM-DN gate current per trace unit (default: cast_body_config)")
+    parser.add_argument("--steering-crossed-inhibition-a", type=float, default=0.0, help="steering-DN spike -> opposite relay inhibition (0 = none)")
+    parser.add_argument("--gvli-current-a", type=float, default=0.0, help="GVLI -> MN inhibition (model of record: 1e-9; 0 = no GVLI)")
+    parser.add_argument("--gvli-tau-s", type=float, default=1.2, help="GVLI gate decay")
+    parser.add_argument("--sez-current-a", type=float, default=0.0, help="PDM-DN spike -> SEZ-DN1 relay current (0 = no stop relay)")
+    parser.add_argument("--sez-inhibition-a", type=float, default=4e-9, help="SEZ-DN1 -> posterior A27h inhibition")
+    parser.add_argument("--transducer-hz", type=float, default=None, help="ORN input through OrnTransducer with this gain (default: rate = orn-max-hz x intensity)")
+    parser.add_argument("--transducer-beta", type=float, default=None, help="OrnTransducer adaptation depth (default 0.7)")
+    parser.add_argument("--transducer-tau-s", type=float, default=None, help="OrnTransducer adaptation time constant (default 1 s)")
+    parser.add_argument("--transducer-inhibition", type=float, default=None, help="OrnTransducer offset-inhibition scale (default 0.2)")
+
+
+def body_params(args):
+    out = {
+        "cast_body": args.cast_body,
+        "steering_crossed_inhibition_a": args.steering_crossed_inhibition_a,
+        "gvli_current_a": args.gvli_current_a,
+        "gvli_tau_s": args.gvli_tau_s,
+        "sez_current_a": args.sez_current_a,
+        "sez_inhibition_a": args.sez_inhibition_a,
+        "transducer_hz": args.transducer_hz,
+        "transducer_kw": {
+            "beta": args.transducer_beta,
+            "tau_s": args.transducer_tau_s,
+            "inhibition_scale": args.transducer_inhibition,
+        },
+    }
+    if args.gate_current_a is not None:
+        out["cast_overrides"] = {"cast_generator": {"gate_current_a": args.gate_current_a}}
+    return out
 
 
 def run_one(job):
@@ -116,13 +207,8 @@ def run_one(job):
     ctx, steer = _C["ctx"], _C["steer"]
     gy = {"plus_y": args["gradient"], "minus_y": -args["gradient"], "uniform": 0.0}[condition]
     field = PlanarLinearField(baseline=0.5, gradient_y_per_m=gy)
-    larva = AxialSteeringLarva(cast_body_config() if args.get("cast_body") else None)
-    larva.config["parameters"]["brain_steering_current_a"] = args["steering_current_a"]
-    larva.axial_config["parameters"]["brain_bridge_current_a_by_node"] = {
-        "descending:MDN": args["mdn_current_a"],
-        "premotor:A27h:A6": args["forward_current_a"],
-    }
-    loop = BrainLoop(ctx, seed, steer, args["orn_max_hz"], ("descending:MDN", "premotor:A27h:A6"))
+    larva, bridges = make_larva(args)
+    loop = BrainLoop(ctx, seed, steer, args["orn_max_hz"], bridges, args.get("transducer_hz"), args.get("transducer_kw"))
     result = larva.run(
         field,
         posterior_touch=False,
@@ -158,15 +244,17 @@ def main(argv=None) -> int:
     parser.add_argument("--steering-current-a", type=float, default=4e-10)
     parser.add_argument("--forward-current-a", type=float, default=3e-10)
     parser.add_argument("--mdn-current-a", type=float, default=2e-10)
-    parser.add_argument("--cast-body", action="store_true", help="cast body: head-cast generator gated by PDM-DN (steering.cast_body_config)")
+    add_body_args(parser)
     parser.add_argument("--bg-hz", type=float, default=100.0)
     parser.add_argument("--bg-mv", type=float, default=6.0)
+    parser.add_argument("--pdm-input-gain", type=float, default=1.0, help="scale every synapse onto the PDM-DNs (fitted excitability; 1 = fit as is)")
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--out", type=Path, default=LOCAL / "runs" / "odor_navigation_v0.json")
     args = parser.parse_args(argv)
-    params = {k: getattr(args, k) for k in ("duration_s", "gradient", "orn_max_hz", "steering_current_a", "forward_current_a", "mdn_current_a", "cast_body")}
+    params = {k: getattr(args, k) for k in ("duration_s", "gradient", "orn_max_hz", "steering_current_a", "forward_current_a", "mdn_current_a")}
+    params.update(body_params(args))
     jobs = [(seed, c, params) for c in args.conditions for seed in args.seeds]
-    with ProcessPoolExecutor(max_workers=args.workers, initializer=_setup, initargs=(args.fit, args.bg_hz, args.bg_mv)) as pool:
+    with ProcessPoolExecutor(max_workers=args.workers, initializer=_setup, initargs=(args.fit, args.bg_hz, args.bg_mv, args.pdm_input_gain)) as pool:
         rows = list(pool.map(run_one, jobs))
     summary = {}
     for c in args.conditions:
@@ -194,7 +282,7 @@ def main(argv=None) -> int:
             paired["wilcoxon_p"] = round(float(wilcoxon(d).pvalue), 4) if np.any(d) else 1.0
         except Exception:  # noqa: BLE001
             pass
-    report = {"fit": args.fit, "parameters": params, "summary": summary, "mirror_pairs": paired, "runs": rows}
+    report = {"fit": args.fit, "pdm_input_gain": args.pdm_input_gain, "parameters": params, "summary": summary, "mirror_pairs": paired, "runs": rows}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"summary": summary, "mirror_pairs": paired}, indent=2))

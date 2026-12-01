@@ -53,8 +53,8 @@ GREANEY = ROOT / "data" / "validation" / "greaney_2026_l1_kinematics_v0.json"
 _C: dict = {}
 
 
-def _setup(fit_path, bg_hz, bg_mv):
-    _C["ctx"] = BrainContext.load(fit_path, bg_hz, bg_mv)
+def _setup(fit_path, bg_hz, bg_mv, pdm_input_gain=1.0):
+    _C["ctx"] = BrainContext.load(fit_path, bg_hz, bg_mv, {"PDM-DN": pdm_input_gain})
 
 
 def cycle_metrics(result):
@@ -234,6 +234,7 @@ def main(argv=None) -> int:
     parser.add_argument("--vnc-touch", action="store_true", help="head_touch also drives the body's anterior touch sensor (nerve-cord route)")
     parser.add_argument("--bg-hz", type=float, default=100.0)
     parser.add_argument("--bg-mv", type=float, default=6.0)
+    parser.add_argument("--pdm-input-gain", type=float, default=1.0, help="scale every synapse onto the PDM-DNs (fitted excitability; 1 = fit as is)")
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--out", type=Path, default=LOCAL / "runs" / "brain_body_crawl_v0.json")
     args = parser.parse_args(argv)
@@ -258,11 +259,12 @@ def main(argv=None) -> int:
         "stop_window_s": args.stop_window_s,
     }
     jobs = [(seed, c, params) for c in args.conditions for seed in args.seeds]
-    with ProcessPoolExecutor(max_workers=args.workers, initializer=_setup, initargs=(args.fit, args.bg_hz, args.bg_mv)) as pool:
+    with ProcessPoolExecutor(max_workers=args.workers, initializer=_setup, initargs=(args.fit, args.bg_hz, args.bg_mv, args.pdm_input_gain)) as pool:
         rows = list(pool.map(run_one, jobs))
     greaney = json.loads(GREANEY.read_text(encoding="utf-8"))["held_out_validation_targets"]["cycle_metrics"]
     report = {
         "fit": args.fit,
+        "pdm_input_gain": args.pdm_input_gain,
         "parameters": params,
         "l1_reference_held_out": {k: greaney[k] for k in ("crawl_speed_um_s", "cycle_period_s")},
         "summary": summarize(rows, args.conditions),

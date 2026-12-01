@@ -41,13 +41,13 @@ import numpy as np  # noqa: E402
 import run_brain_odor_navigation as nav  # noqa: E402
 import run_l1em_conditioning as cond  # noqa: E402
 from oraclarva.brain_body import BrainContext, BrainStepper  # noqa: E402
-from oraclarva.steering import AxialSteeringLarva, PlanarLinearField, cast_body_config  # noqa: E402
+from oraclarva.steering import PlanarLinearField  # noqa: E402
 
 _C: dict = {}
 
 
-def _setup(fit_path, bg_hz, bg_mv, eta, da_threshold, odor_a, odor_b):
-    ctx = BrainContext.load(fit_path, bg_hz, bg_mv)
+def _setup(fit_path, bg_hz, bg_mv, eta, da_threshold, odor_a, odor_b, pdm_input_gain=1.0):
+    ctx = BrainContext.load(fit_path, bg_hz, bg_mv, {"PDM-DN": pdm_input_gain})
     cond._setup(fit_path, eta, bg_hz, bg_mv, da_threshold, None, tuple(odor_a), tuple(odor_b))
     fit = ctx.fit
     with tarfile.open(fit.SNAPSHOT) as archive:
@@ -73,16 +73,8 @@ def run_one(job):
     trained = plasticity.bake(stripped)
     gy = args["gradient"] if condition == "plus_y" else -args["gradient"]
     field = PlanarLinearField(baseline=0.5, gradient_y_per_m=gy)
-    larva = AxialSteeringLarva(
-        cast_body_config() if args.get("cast_body") else None,
-        lesion_circuit_node_ids=("cast:left", "cast:right") if args.get("lesion_cast") else (),
-    )
-    larva.config["parameters"]["brain_steering_current_a"] = args["steering_current_a"]
-    larva.axial_config["parameters"]["brain_bridge_current_a_by_node"] = {
-        "descending:MDN": args["mdn_current_a"],
-        "premotor:A27h:A6": args["forward_current_a"],
-    }
-    loop = nav.BrainLoop(ctx, seed, _C["steer"], args["orn_max_hz"], ("descending:MDN", "premotor:A27h:A6"))
+    larva, bridges = nav.make_larva(args, ("cast:left", "cast:right") if args.get("lesion_cast") else ())
+    loop = nav.BrainLoop(ctx, seed, _C["steer"], args["orn_max_hz"], bridges, args.get("transducer_hz"), args.get("transducer_kw"))
     loop.brain = BrainStepper(
         trained, seed=seed, background_hz=ctx.background_hz, background_weight_mv=ctx.background_mv
     )
@@ -143,20 +135,23 @@ def main(argv=None) -> int:
     parser.add_argument("--steering-current-a", type=float, default=4e-10)
     parser.add_argument("--forward-current-a", type=float, default=2e-10)
     parser.add_argument("--mdn-current-a", type=float, default=1.5e-10)
-    parser.add_argument("--cast-body", action="store_true", help="cast body: head-cast generator gated by PDM-DN (steering.cast_body_config)")
+    nav.add_body_args(parser)
     parser.add_argument("--lesion-cast", action="store_true", help="silence both cast neurons (needs --cast-body)")
     parser.add_argument("--bg-hz", type=float, default=100.0)
     parser.add_argument("--bg-mv", type=float, default=6.0)
+    parser.add_argument("--pdm-input-gain", type=float, default=1.0, help="scale every synapse onto the PDM-DNs (fitted excitability; 1 = fit as is)")
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
-    params = {k: getattr(args, k) for k in ("duration_s", "gradient", "orn_max_hz", "steering_current_a", "forward_current_a", "mdn_current_a", "cast_body", "lesion_cast")}
+    params = {k: getattr(args, k) for k in ("duration_s", "gradient", "orn_max_hz", "steering_current_a", "forward_current_a", "mdn_current_a", "lesion_cast")}
+    params.update(nav.body_params(args))
     jobs = [(s, g, c, params) for s in args.seeds for g in ("A+", "B+") for c in ("plus_y", "minus_y")]
-    init = (args.fit, args.bg_hz, args.bg_mv, args.eta, args.da_threshold, args.odor_a, args.odor_b)
+    init = (args.fit, args.bg_hz, args.bg_mv, args.eta, args.da_threshold, args.odor_a, args.odor_b, args.pdm_input_gain)
     with ProcessPoolExecutor(max_workers=args.workers, initializer=_setup, initargs=init) as pool:
         rows = list(pool.map(run_one, jobs))
     report = {
         "fit": args.fit,
+        "pdm_input_gain": args.pdm_input_gain,
         "eta": args.eta,
         "da_threshold": args.da_threshold,
         "odor_A": args.odor_a,

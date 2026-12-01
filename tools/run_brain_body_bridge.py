@@ -44,7 +44,7 @@ _S: dict = {}
 
 def _setup(fit_path: str, top_k: int, bg_hz: float, bg_mv: float, bridge_current_a: float | None = None):
     fitted = json.loads(Path(fit_path).read_text(encoding="utf-8"))
-    state = fit.setup(tuple(fitted.get("fitted_free_signs", {})), fitted.get("shuffle"))
+    state = fit.setup(tuple(fitted.get("fitted_free_signs", {})), fitted.get("shuffle"), fitted.get("fixed_signs"))
     base = state["base"]
     names = {n["skid"]: n["name"] for n in json.loads(fit.COMPILED.read_text(encoding="utf-8"))["neurons"]}
     mdn = np.array([i for i, s in enumerate(base.skids) if names[s].startswith("MDN")], dtype=np.int64)

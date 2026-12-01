@@ -86,7 +86,9 @@ def _members(raw, annotation):
     return {s for s, items in raw["skeletons"].items() if any(str(a["id"]) in ids for a in items)}
 
 
-def setup(free_sign_skids: tuple[str, ...] = (), shuffle: dict | None = None) -> dict:
+def setup(free_sign_skids: tuple[str, ...] = (), shuffle: dict | None = None, fixed_signs: dict | None = None) -> dict:
+    """``fixed_signs`` maps neuron names to a sign applied to every sign sample
+    (a MODEL_ASSUMPTION prior, recorded in the fit JSON)."""
     compiled = json.loads(COMPILED.read_text(encoding="utf-8"))
     neurons = [n for n in compiled["neurons"] if n["winding_2023"]]
     winding = {n["skid"] for n in neurons}
@@ -116,6 +118,12 @@ def setup(free_sign_skids: tuple[str, ...] = (), shuffle: dict | None = None) ->
         seed: resolve_signs(neurons, SignPolicy(mode="sample", p_excitatory=P_EXC, seed=seed))
         for seed in TRAIN_SEEDS + TEST_SEEDS
     }
+    by_name = {names[s]: base.index[s] for s in winding if s in base.index}
+    for name, sign in (fixed_signs or {}).items():
+        if name not in by_name:
+            raise SystemExit(f"fixed sign: unknown neuron {name!r}")
+        for v in signs.values():
+            v[by_name[name]] = int(sign)
     return {
         "base": base,
         "cls": cls,
@@ -133,6 +141,7 @@ def setup(free_sign_skids: tuple[str, ...] = (), shuffle: dict | None = None) ->
         "free_idx": base.ids(free_sign_skids),
         "free_skids": [s for s in free_sign_skids if s in base.index],
         "groups": _motor_sets(raw, base, names),
+        "fixed_signs": dict(fixed_signs or {}),
     }
 
 
@@ -214,6 +223,49 @@ def path_skids(k: int, source: str, target: str) -> tuple[str, ...]:
     return tuple(base.skids[i] for i in np.argsort(-score)[:k] if score[i] > 0)
 
 
+def pdm_input_skids(k: int) -> tuple[str, ...]:
+    """Top-k unknown-sign presynaptic partners of the two PDM-DNs, by L1EM contacts."""
+    return _input_skids(k, lambda raw, base, names: _motor_sets(raw, base, names)["PDM-DN"])
+
+
+def _input_skids(k, target_fn):
+    compiled = json.loads(COMPILED.read_text(encoding="utf-8"))
+    neurons = [n for n in compiled["neurons"] if n["winding_2023"]]
+    base = build_network(compiled, SignPolicy(mode="silent"), BrainParams(), include={n["skid"] for n in neurons})
+    unknown = np.array([n["fast_sign"] is None for n in neurons])
+    with tarfile.open(SNAPSHOT) as archive:
+        raw = json.load(archive.extractfile("annotations_for_skeletons.json"))
+    target = target_fn(raw, base, {n["skid"]: n["name"] for n in neurons})
+    into = np.asarray(base.contacts[:, target].sum(axis=1)).ravel()
+    into[target] = 0
+    into[~unknown] = 0
+    return tuple(base.skids[i] for i in np.argsort(-into)[:k] if into[i] > 0)
+
+
+def homolog_name(name: str) -> str | None:
+    """Left/right homolog name by swapping the side token, or None."""
+    import re  # noqa: PLC0415
+
+    swapped = re.sub(r"(?<![A-Za-z])(left|right|Left|Right|L|R)(?![A-Za-z])",
+                     lambda m: {"left": "right", "right": "left", "Left": "Right", "Right": "Left", "L": "R", "R": "L"}[m.group(1)], name)
+    return swapped if swapped != name else None
+
+
+def pair_groups(skids, names) -> list[list[int]]:
+    """Positions in ``skids`` grouped by left/right homolog (singletons stay alone)."""
+    pos = {names[s]: i for i, s in enumerate(skids)}
+    seen, groups = set(), []
+    for i, s in enumerate(skids):
+        if i in seen:
+            continue
+        other = homolog_name(names[s])
+        j = pos.get(other) if other else None
+        group = [i] if j is None or j in seen or j == i else [i, j]
+        seen.update(group)
+        groups.append(group)
+    return groups
+
+
 def mdn_input_skids(k: int) -> tuple[str, ...]:
     """Top-k unknown-sign presynaptic partners of the MDNs, by L1EM contacts."""
     compiled = json.loads(COMPILED.read_text(encoding="utf-8"))
@@ -247,8 +299,12 @@ def background_rates(state, hz, orn_hz=None):
 def _init_worker(
     free_sign_skids=(), reward_contrast=False, bg_hz=0.0, bg_mv=0.0, shuffle=None, motor_targets=False,
     x_fixed=None, free_dims=None, pdm_targets=False, strict_laterality=False, orn_bg_hz=None,
+    fixed_signs=None, dim_groups=None, pdm_weight=1.0,
 ):
-    _STATE.update(setup(tuple(free_sign_skids), shuffle))
+    _STATE.update(setup(tuple(free_sign_skids), shuffle, fixed_signs))
+    _STATE["pdm_weight"] = pdm_weight
+    if dim_groups is not None:
+        _STATE["dim_groups"] = [np.asarray(g, dtype=np.int64) for g in dim_groups]
     _STATE["pdm_targets"] = pdm_targets
     _STATE["orn_bg_hz"] = orn_bg_hz
     _STATE["strict_laterality"] = strict_laterality
@@ -263,9 +319,18 @@ def _init_worker(
 
 def evaluate_free(z):
     """Evaluate with only the unfrozen dimensions varied (``--freeze-classes``)."""
-    x = _STATE["x_fixed"].copy()
-    x[_STATE["free_dims"]] = z
-    return evaluate(x)
+    return evaluate(expand(_STATE["x_fixed"], z, _STATE.get("dim_groups"), _STATE["free_dims"]))
+
+
+def expand(x_fixed, z, dim_groups, free_dims):
+    """Write CMA coordinates into x; a tied group shares one coordinate."""
+    x = np.asarray(x_fixed, dtype=float).copy()
+    if dim_groups is None:
+        x[free_dims] = z
+    else:
+        for value, group in zip(z, dim_groups):
+            x[group] = value
+    return x
 
 
 def _hinge(value, low=None, high=None, scale=1.0):
@@ -396,7 +461,7 @@ def evaluate(x, seeds=TRAIN_SEEDS, side="left", state=None, detail=False):
             + _hinge(max_rate, None, 300.0, 50.0)
             + contrast
             + motor_loss
-            + pdm_loss
+            + s.get("pdm_weight", 1.0) * pdm_loss
             + (_hinge(float(ppam_base.mean()), None, 15.0, 5.0) if b is not None else 0.0)
         )
         total += loss
@@ -456,6 +521,11 @@ def main(argv=None) -> int:
         help="comma list of presynaptic classes whose scales stay at --init (e.g. the MB learning block)",
     )
     parser.add_argument("--freeze-init-signs", action="store_true", help="keep the free signs inherited from --init fixed")
+    parser.add_argument("--fixed-signs", default="", help="comma list NAME=+1|-1: sign fixed for every sample (MODEL_ASSUMPTION prior)")
+    parser.add_argument("--free-pdm-input-signs", type=int, default=0, help="also fit signs of the top-K unknown direct inputs to PDM-DN")
+    parser.add_argument("--thaw-pdm-signs", action="store_true", help="with --freeze-init-signs: keep PDM path/input signs free")
+    parser.add_argument("--tie-pairs", action="store_true", help="free signs of left/right homologs share one parameter")
+    parser.add_argument("--pdm-weight", type=float, default=1.0, help="weight of the PDM-DN target terms")
     args = parser.parse_args(argv)
 
     free = ()
@@ -466,13 +536,26 @@ def main(argv=None) -> int:
         free = free + tuple(k for k in mdn_input_skids(args.free_mdn_input_signs) if k not in free)
     if args.free_touch_path_signs:
         free = free + tuple(k for k in touch_path_skids(args.free_touch_path_signs) if k not in free)
+    pdm_set = set()
     if args.free_pdm_path_signs:
+        pdm_set |= set(pdm_path_skids(args.free_pdm_path_signs))
         free = free + tuple(k for k in pdm_path_skids(args.free_pdm_path_signs) if k not in free)
+    if args.free_pdm_input_signs:
+        pdm_set |= set(pdm_input_skids(args.free_pdm_input_signs))
+        free = free + tuple(k for k in pdm_input_skids(args.free_pdm_input_signs) if k not in free)
+    fixed_signs = {}
+    for item in filter(None, (t.strip() for t in args.fixed_signs.split(","))):
+        name, value = item.rsplit("=", 1)
+        fixed_signs[name.strip()] = 1 if float(value) > 0 else -1
+    if fixed_signs:
+        compiled_names = {n["skid"]: n["name"] for n in json.loads(COMPILED.read_text(encoding="utf-8"))["neurons"]}
+        free = tuple(k for k in free if compiled_names.get(k) not in fixed_signs)
     shuffle = None
     if args.shuffle:
         mode, seed = args.shuffle.split(":")
         shuffle = {"mode": mode, "seed": int(seed)}
-    state = setup(free, shuffle)
+    state = setup(free, shuffle, fixed_signs)
+    state["pdm_weight"] = args.pdm_weight
     state["reward_contrast"] = args.reward_contrast
     state["motor_targets"] = args.motor_targets
     state["pdm_targets"] = args.pdm_targets
@@ -512,15 +595,31 @@ def main(argv=None) -> int:
     for i, (name, _) in enumerate(CLASSES):
         fixed_mask[i] = name in frozen
     if args.freeze_init_signs:
-        fixed_mask |= reused
+        thaw = np.zeros(dims, dtype=bool)
+        if args.thaw_pdm_signs:
+            for i, skid in enumerate(state["free_skids"]):
+                thaw[n_scale + i] = skid in pdm_set
+        fixed_mask |= reused & ~thaw
     free_dims = np.flatnonzero(~fixed_mask)
+    dim_groups = None
+    if args.tie_pairs:
+        compiled_names = {n["skid"]: n["name"] for n in json.loads(COMPILED.read_text(encoding="utf-8"))["neurons"]}
+        free_sign_dims = [d for d in free_dims if d >= n_scale]
+        groups = pair_groups([state["free_skids"][d - n_scale] for d in free_sign_dims], compiled_names)
+        dim_groups = [[int(d)] for d in free_dims if d < n_scale]
+        for g in groups:
+            members = [int(free_sign_dims[i]) for i in g]
+            # Start a tied pair at the mean of its members (disagreeing pairs start undecided).
+            x0[members] = float(np.mean(x0[members]))
+            dim_groups.append(members)
     baseline = {
         "start_point_train": evaluate(x0, state=state, detail=True),
     }
-    es = CMAES(mean=x0[free_dims], sigma=0.4, seed=0)
+    mean0 = x0[free_dims] if dim_groups is None else np.array([x0[g[0]] for g in dim_groups])
+    es = CMAES(mean=mean0, sigma=0.4, seed=0)
     history = []
     started = time.time()
-    initargs = (free, args.reward_contrast, args.bg_hz, args.bg_mv, shuffle, args.motor_targets, x0, free_dims, args.pdm_targets, args.strict_laterality, args.orn_bg_hz)
+    initargs = (free, args.reward_contrast, args.bg_hz, args.bg_mv, shuffle, args.motor_targets, x0, free_dims, args.pdm_targets, args.strict_laterality, args.orn_bg_hz, fixed_signs, dim_groups, args.pdm_weight)
     with ProcessPoolExecutor(max_workers=args.workers, initializer=_init_worker, initargs=initargs) as pool:
         for gen in range(args.generations):
             xs = es.ask()
@@ -528,8 +627,7 @@ def main(argv=None) -> int:
             es.tell(xs, losses)
             history.append({"generation": gen, "best": round(float(losses.min()), 4), "median": round(float(np.median(losses)), 4), "sigma": round(es.sigma, 4)})
             print(json.dumps(history[-1] | {"elapsed_s": round(time.time() - started)}), flush=True)
-    best = x0.copy()
-    best[free_dims] = es.best_x
+    best = expand(x0, es.best_x, dim_groups, free_dims)
     train_loss, train_rows = evaluate(best, TRAIN_SEEDS, "left", state, detail=True)
     held_loss, held_rows = evaluate(best, TEST_SEEDS, "right", state, detail=True)
     scales = {name: round(float(np.exp(best[i])), 4) for i, (name, _) in enumerate(CLASSES)}
@@ -550,6 +648,9 @@ def main(argv=None) -> int:
         "background_hz": args.bg_hz,
         "background_mv": args.bg_mv if args.bg_hz > 0 else None,
         "orn_background_hz": args.orn_bg_hz,
+        "fixed_signs": fixed_signs,
+        "tied_pairs": bool(args.tie_pairs),
+        "pdm_weight": args.pdm_weight,
         "class_sizes": state["class_sizes"],
         "fitted_scale_by_presynaptic_class": scales,
         "fitted_mv_per_contact_by_class": {k: round(v * W_BASE, 4) for k, v in scales.items()},

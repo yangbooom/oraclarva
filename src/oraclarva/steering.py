@@ -158,6 +158,8 @@ def load_axial_steering_config(
 #   slow trace; with PDM-DN driven near 100 Hz they alternate about 0.3 Hz
 #   (lateral head oscillation, Wystrach et al. 2016, L3) and are silent at the
 #   resting PDM-DN rate. The neurons are reduced and unidentified.
+OTHER_SIDE = {"left": "right", "right": "left"}
+
 CAST_BODY_PARAMETERS: dict[str, Any] = {
     "active_curvature_gain": 0.18,
     "contralateral_relaxation_s_1": 10.0,
@@ -482,6 +484,7 @@ class BilateralSteeringCircuit:
         else:
             rectified = {side: 0.0 for side in SIDES}
             external = {}
+            crossed = float(p.get("brain_steering_crossed_inhibition_a", 0.0))
             for side in SIDES:
                 count = int(brain_side_counts.get(side, 0))
                 if count > 0:
@@ -489,6 +492,13 @@ class BilateralSteeringCircuit:
                     self.network.excitatory_current_a[index] += count * float(
                         p["brain_steering_current_a"]
                     )
+                    if crossed > 0.0:
+                        # Feedforward crossed inhibition: a steering-DN spike
+                        # also inhibits the opposite relay, so bilateral tonic
+                        # DN activity cancels and the left-right difference
+                        # drives the relays (reduced, unidentified interneuron).
+                        other = self.index_by_id[f"field_sensory:{OTHER_SIDE[side]}"]
+                        self.network.inhibitory_current_a[other] += count * crossed
         if self.cast is not None:
             c = self.cast
             dt = self.network.config.dt_s
@@ -632,9 +642,13 @@ class AxialSteeringLarva:
         lesion_attachment_channels: Iterable[tuple[str, str]] = (),
         lesion_axial_node_ids: Iterable[str] = (),
         lesion_circuit_node_ids: Iterable[str] = (),
+        axial_parameter_overrides: Mapping[str, Any] | None = None,
     ) -> None:
         self.config = config or load_axial_steering_config()
         self.axial_config = load_axial_locomotion_config()
+        # Axial-circuit options that must exist when the axial circuit is
+        # built (e.g. the SEZ-DN1 relay, ``sez_dn1_inhibitory_current_a``).
+        self.axial_config["parameters"].update(dict(axial_parameter_overrides or {}))
         self.force_projection_mode = str(
             self.config["mechanics"].get(
                 "force_projection_mode",
