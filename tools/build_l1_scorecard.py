@@ -42,35 +42,102 @@ def shuffle_mean(values):
     return (round(float(np.mean(values)), 2), len(values)) if values else (None, 0)
 
 
+# Natural-movement rows: published values with the larval stage checked
+# (docs/L1_RUN_TURN_CHEMOTAXIS_V0.md). Pass bands were fixed before the
+# held-out runs: point values +/- 15 percentage points (fractions) or +/- 25 %
+# (counts, sizes), ranges widened by 25 %.
+NATURAL = {
+    "toward": (0.794, 0.644, 0.944, "79.4% of turns toward the local odor gradient (L1, Almeida-Carvalho 2017)"),
+    "down": (0.816, 0.666, 0.966, "81.6% of turns start at down-gradient bearings (L3, Gomez-Marin 2011)"),
+    "sweeps": (1.5, 1.125, 1.875, "mean about 1.5 head sweeps per turn (L1, Luo 2010)"),
+    "rate": (3.5, 2.4, 4.75, "3.2-3.8 turns/min (L2, Lahiri 2011)"),
+    "bent": (0.30, 0.225, 0.375, "body bent >= 30 deg in about 30% of frames (L1, Almeida-Carvalho 2017)"),
+    "sweep_size": (55.0, 39.75, 71.25, "first head sweep 53-57 deg (L2, Lahiri 2011)"),
+}
+
+
+def chemo_turn_stats(report):
+    turns = [t for r in report["runs"] for t in r["turns"]]
+    if not turns:
+        return {"toward": None, "down": None, "sweeps": None, "n_turns": 0}
+    return {
+        "toward": round(float(np.mean([t["bearing_improved"] for t in turns])), 3),
+        "down": round(float(np.mean([abs(t["bearing_before_deg"]) > 90 for t in turns])), 3),
+        "sweeps": round(float(np.mean([t["head_sweeps"] for t in turns])), 2),
+        "n_turns": len(turns),
+    }
+
+
+def natural_rows(add, L, shuffles, specific):
+    chemo, free = L("chemo_intact.json"), L("chemo_free_intact.json")
+    if not chemo or not free:
+        return
+    stats = chemo_turn_stats(chemo)
+    null_stats = [chemo_turn_stats(d) if d else None for d in (L(f"chemo_{k}.json") for k in shuffles)]
+    f = free["summary"]["None"]
+    null_free = [d["summary"]["None"] if d else None for d in (L(f"chemo_free_{k}.json") for k in shuffles)]
+
+    def row(key, metric, unit, value, nulls, note):
+        ref, lo, hi, text = NATURAL[key]
+        ok = lambda v: v is not None and lo <= v <= hi  # noqa: E731
+        add("Natural movement", metric, unit, {"text": f"{text}; pass {lo:g}-{hi:g}"}, value,
+            "pass" if ok(value) else "fail", shuffle_mean(nulls), note, specific(ok(value), nulls, ok))
+
+    note = f"Gradient runs, start bearing 0 and 180 deg, 60 s, {stats['n_turns']} turns."
+    row("toward", "Turns that improve the bearing to the odor", "fraction", stats["toward"],
+        [s["toward"] if s else None for s in null_stats], note)
+    row("down", "Turns that start heading down the gradient", "fraction", stats["down"],
+        [s["down"] if s else None for s in null_stats], note)
+    row("sweeps", "Head sweeps per turn", "sweeps", stats["sweeps"],
+        [s["sweeps"] if s else None for s in null_stats], note)
+    note = "No odor, 60 s."
+    row("rate", "Turn rate without odor", "per min", f["turns_per_min"],
+        [d["turns_per_min"] if d else None for d in null_free], note)
+    row("bent", "Frames with the body bent >= 30 deg (no odor)", "fraction", f["bent_over_30deg_frac_mean"],
+        [d["bent_over_30deg_frac_mean"] if d else None for d in null_free], note)
+    row("sweep_size", "Head-sweep size (no odor)", "deg", f["head_sweep_abs_peak_deg_median"],
+        [d["head_sweep_abs_peak_deg_median"] if d else None for d in null_free], note)
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, default=RUNS / "scorecard_v0.json")
     parser.add_argument("--control", default="joint_v7_orn", help="tag of a run_shuffle_control.py run")
     parser.add_argument("--shuffles", nargs="+", default=["1", "2", "3"])
+    parser.add_argument("--base-control", default=None,
+                        help="read files missing from --control here (a run that changes only the body or bridges)")
     parser.add_argument("--body", choices=("cast", "v1"), default="cast",
                         help="steering body of the odor rows: cast body (nav_castbody_*, m4_castbody_*) or v1")
     args = parser.parse_args(argv)
     ctl = RUNS / "control" / args.control
+    base_ctl = RUNS / "control" / args.base_control if args.base_control else None
+
+    def L(name):
+        """Load a run file from the control run, else from --base-control."""
+        out = load(ctl / name)
+        return out if out is not None or base_ctl is None else load(base_ctl / name)
 
     ref = load(GREANEY)["held_out_validation_targets"]["cycle_metrics"]
-    crawl = dict(load(ctl / "crawl_intact.json")["summary"])
-    reflex = load(ctl / "crawl_intact_reflex.json")  # head_touch, forward_cut (older runs; newer ones have forward_cut in crawl_intact)
+    crawl = dict(L("crawl_intact.json")["summary"])
+    reflex = L("crawl_intact_reflex.json")  # head_touch, forward_cut (older runs; newer ones have forward_cut in crawl_intact)
     if reflex:
         crawl.update({k: v for k, v in reflex["summary"].items() if k not in crawl})
     cycles = crawl["spontaneous"]
-    cond = load(ctl / "cond_intact.json")["summary"]
-    fits = {n: load(ctl / f"fit_{n}.json") for n in ["intact", *args.shuffles]}
-    probe = load(ctl / "probe_intact.json")["summary"]["PDM-DN"]
+    cond = L("cond_intact.json")["summary"]
+    fits = {n: L(f"fit_{n}.json") for n in ["intact", *args.shuffles]}
+    probe_file = L("probe_intact.json")
+    probe = probe_file["summary"]["PDM-DN"]
+    probe_gain = probe_file.get("pdm_input_gain")
     tag = "_castbody" if args.body == "cast" else ""
-    nav = load(ctl / f"nav{tag}_intact.json")["mirror_pairs"]
+    nav = L(f"nav{tag}_intact.json")["mirror_pairs"]
     delay = load(AXIAL)["parameters"]["intersegmental_delay_s"]
 
     # Learning parameters and the forward bridge current were reselected per
     # network on train seeds 0-3 by run_shuffle_control.py.
-    null_crawl = [load(ctl / f"crawl_{k}.json") for k in args.shuffles]
-    null_cond = [load(ctl / f"cond_{k}.json") for k in args.shuffles]
-    null_probe = [d["summary"]["PDM-DN"]["seeds_increase_gt_1hz"] if d else None for d in (load(ctl / f"probe_{k}.json") for k in args.shuffles)]
-    null_nav = [d["mirror_pairs"]["toward_odor_runs"] if d else None for d in (load(ctl / f"nav{tag}_{k}.json") for k in args.shuffles)]
+    null_crawl = [L(f"crawl_{k}.json") for k in args.shuffles]
+    null_cond = [L(f"cond_{k}.json") for k in args.shuffles]
+    null_probe = [d["summary"]["PDM-DN"]["seeds_increase_gt_1hz"] if d else None for d in (L(f"probe_{k}.json") for k in args.shuffles)]
+    null_nav = [d["mirror_pairs"]["toward_odor_runs"] if d else None for d in (L(f"nav{tag}_{k}.json") for k in args.shuffles)]
     nc = lambda cond_, key: [d["summary"][cond_].get(key) for d in null_crawl if d and cond_ in d["summary"]]  # noqa: E731
     nl = lambda cond_: [d["summary"][cond_]["LI_mean"] for d in null_cond if d]  # noqa: E731
 
@@ -142,13 +209,13 @@ def main(argv=None) -> int:
         {"text": "control: no brain drive, no crawl"}, crawl["forward_cut"]["runs_net_forward"],
         "pass" if crawl["forward_cut"]["runs_net_forward"] == 0 else "fail")
 
-    vnc = load(ctl / "crawl_vnc_intact.json")
+    vnc = L("crawl_vnc_intact.json")
     brain_only = crawl.get("head_touch", {}).get("backup_after_touch")
     if vnc:
         # Head touch reaches MDN both through the brain and through the body's
         # reduced nerve-cord route (body-wall class III da -> MDN).
         touch = vnc["summary"]["head_touch"]
-        null_vnc = [d["summary"]["head_touch"] if d else None for d in (load(ctl / f"crawl_vnc_{k}.json") for k in args.shuffles)]
+        null_vnc = [d["summary"]["head_touch"] if d else None for d in (L(f"crawl_vnc_{k}.json") for k in args.shuffles)]
         null_back = [d["backup_after_touch"] if d else None for d in null_vnc]
         add("Reflexes", "Head touch makes the larva back up", "runs of 10",
             {"text": "larvae back up on anterior touch"}, touch["backup_after_touch"],
@@ -157,7 +224,7 @@ def main(argv=None) -> int:
             + (f"; brain route alone: {brain_only}/10. " if brain_only is not None else ". ") +
             "The route is in the body, so this tests the body, not the brain wiring.",
             specific(touch["backup_after_touch"] >= 5, null_back, lambda v: v >= 5))
-        lesion = load(ctl / "crawl_vnc_mdn_lesion_intact.json")
+        lesion = L("crawl_vnc_mdn_lesion_intact.json")
         if lesion:
             n = lesion["summary"]["head_touch"]["backup_after_touch"]
             add("Reflexes", "Without MDN, head touch does not cause backing up", "runs backing up of 10",
@@ -192,7 +259,11 @@ def main(argv=None) -> int:
     add("Odor", "Odor decrease raises PDM-DN", "seeds of 10",
         {"text": "inferred from behaviour (Tastekin 2018)"}, probe["seeds_increase_gt_1hz"],
         "pass" if probe["seeds_increase_gt_1hz"] >= 5 else "fail", shuffle_mean(null_probe),
-        ("ORNs rest at the measured rate (Hoare 2011), so an odor decrease gives a real OFF signal; "
+        (f"PDM-DN input gain {probe_gain} (fitted excitability, chosen on train seeds for a resting rate >= 2 Hz); "
+         f"median OFF step {probe['step_response_control_corrected_median']} Hz, odor onset "
+         f"{probe['onset_response_control_corrected_median']} Hz."
+         if probe_gain and probe_gain != 1.0 else
+         "ORNs rest at the measured rate (Hoare 2011), so an odor decrease gives a real OFF signal; "
          "the ORN -> PDM-DN path still does not turn it into a PDM-DN rise."
          if fits["intact"].get("orn_background_hz") else
          "Model ORNs fire only 0.36 Hz at rest, so there is no OFF signal."),
@@ -203,12 +274,12 @@ def main(argv=None) -> int:
         f"Mirror-pair test, Wilcoxon p = {nav['wilcoxon_p']}. Steering current reselected on train seeds for every network"
         + ("; cast body." if tag else "."),
         specific(nav["toward_odor_runs"] >= 8, null_nav, lambda v: v >= 8))
-    casts = load(ctl / "cast_intact.json")
+    casts = L("cast_intact.json")
     if casts:
         cs = casts["summary"]
         on = cs["pdm_activation"]
         null_cast = [d["summary"]["pdm_activation"]["runs_alternating_during"] if d else None
-                     for d in (load(ctl / f"cast_{k}.json") for k in args.shuffles)]
+                     for d in (L(f"cast_{k}.json") for k in args.shuffles)]
         ok = on["runs_alternating_during"] >= 8
         lesion = cs.get("pdm_activation_cast_lesion", {})
         spont = cs.get("spontaneous", {})
@@ -235,11 +306,11 @@ def main(argv=None) -> int:
         shuffle_mean(nl("fictive_punishment")),
         "A shuffle that learns attraction to punishment has a memory without valence.",
         specific(cond["fictive_punishment"]["LI_mean"] < -0.3, nl("fictive_punishment"), lambda v: v < -0.3))
-    m4 = load(ctl / f"m4{tag}_intact.json")
-    m4_lesion = load(ctl / "m4_castbody_lesion_intact.json") if tag else None
+    m4 = L(f"m4{tag}_intact.json")
+    m4_lesion = L("m4_castbody_lesion_intact.json") if tag else None
     if m4:
         m = m4["m4"]
-        null_m4 = [d["m4"]["m4_positive_seeds"] if d else None for d in (load(ctl / f"m4{tag}_{k}.json") for k in args.shuffles)]
+        null_m4 = [d["m4"]["m4_positive_seeds"] if d else None for d in (L(f"m4{tag}_{k}.json") for k in args.shuffles)]
         ok = m["m4_positive_seeds"] >= 8
         add("Learning", "Learned preference changes navigation (M4)", "seeds of 10",
             {"text": "trained larvae approach the sugar-paired odor"}, m["m4_positive_seeds"],
@@ -253,8 +324,23 @@ def main(argv=None) -> int:
     else:
         add("Learning", "Learned preference changes navigation (M4)", "", {"text": "the goal"}, None, "not built")
 
+    natural_rows(add, L, args.shuffles, specific)
+    nav_file = L(f"nav{tag}_intact.json")
+    if nav_file and "uniform" in nav_file["summary"]:
+        dur = nav_file["parameters"]["duration_s"]
+        v = round(nav_file["summary"]["uniform"]["forward_um_mean"] / dur, 1)
+        nulls = [round(d["summary"]["uniform"]["forward_um_mean"] / dur, 1) if d and "uniform" in d["summary"] else None
+                 for d in (L(f"nav{tag}_{k}.json") for k in args.shuffles)]
+        lo, hi = ref["crawl_speed_um_s"]["p10"], ref["crawl_speed_um_s"]["p90"]
+        ok = lambda x: x is not None and lo <= x <= hi  # noqa: E731
+        add("Natural movement", "Crawl speed of the steering body in odor", "µm/s", g("crawl_speed_um_s"), v,
+            "pass" if ok(v) else "fail", shuffle_mean(nulls),
+            "Uniform odor (field 0.5), 20 s, net forward displacement / time. Brain steering-DN activity "
+            "drives the A1-A3 relays and adds propulsion; crossed inhibition halves it.",
+            specific(ok(v), nulls, ok))
+
     report = {
-        "model": f"intact network of shuffle-control run {args.control} + brain-body bridge {load(ctl / 'crawl_intact.json')['parameters']}, held-out seeds 100-109",
+        "model": f"intact network of shuffle-control run {args.control} + brain-body bridge {L('crawl_intact.json')['parameters']}, held-out seeds 100-109",
         "shuffles_run": [k for k, d in zip(args.shuffles, null_crawl) if d],
         "l1_reference": "Greaney 2026 held-out animals (p10/median/p90); qualitative rows cite the paper",
         "rows": rows,

@@ -62,12 +62,17 @@ class BrainContext:
     background_hz: np.ndarray
     background_mv: float
     fitted: dict = field(default_factory=dict)
+    # Postsynaptic input gain per group (e.g. {"PDM-DN": 3.0}): every synapse
+    # onto the group's neurons is scaled (MODEL_FITTED excitability parameter).
+    input_gain: dict = field(default_factory=dict)
 
     @classmethod
-    def load(cls, fit_path: str | Path, bg_hz: float = 100.0, bg_mv: float = 6.0) -> "BrainContext":
+    def load(
+        cls, fit_path: str | Path, bg_hz: float = 100.0, bg_mv: float = 6.0, input_gain: Mapping[str, float] | None = None
+    ) -> "BrainContext":
         fit = _fit_module()
         fitted = json.loads(Path(fit_path).read_text(encoding="utf-8"))
-        state = fit.setup(tuple(fitted.get("fitted_free_signs", {})), fitted.get("shuffle"))
+        state = fit.setup(tuple(fitted.get("fitted_free_signs", {})), fitted.get("shuffle"), fitted.get("fixed_signs"))
         base = state["base"]
         names = {n["skid"]: n["name"] for n in json.loads(fit.COMPILED.read_text(encoding="utf-8"))["neurons"]}
         listed = [names[s] for s in base.skids]
@@ -85,12 +90,24 @@ class BrainContext:
             background_hz=fit.background_rates(state, bg_hz, fitted.get("orn_background_hz")),
             background_mv=bg_mv,
             fitted=fitted,
+            input_gain={k: float(v) for k, v in (input_gain or {}).items() if float(v) != 1.0},
         )
 
     def network(self, seed: int):
         signs = self.state["signs"][seed].copy()
         signs[self.state["free_idx"]] = self.free_signs
-        return self.state["base"].reweighted(signs=signs, row_scale=self.scale, w_syn_mv=self.fit.W_BASE)
+        net = self.state["base"].reweighted(signs=signs, row_scale=self.scale, w_syn_mv=self.fit.W_BASE)
+        if not self.input_gain:
+            return net
+        from scipy import sparse  # noqa: PLC0415
+
+        from .brain_sim import BrainNetwork  # noqa: PLC0415
+
+        column = np.ones(net.weights.shape[1])
+        for group, gain in self.input_gain.items():
+            column[self.groups[group]] = gain
+        weights = (net.weights @ sparse.diags(column)).tocsr()
+        return BrainNetwork(skids=net.skids, signs=net.signs, weights=weights, contacts=net.contacts)
 
     def stepper(self, seed: int, plasticity=None) -> BrainStepper:
         return BrainStepper(

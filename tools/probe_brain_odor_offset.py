@@ -43,8 +43,8 @@ WINDOWS = {"baseline": (1.0, 3.0), "on_early": (3.0, 4.0), "on_late": (5.0, 6.0)
 _C: dict = {}
 
 
-def _setup(fit_path, bg_hz, bg_mv):
-    _C["ctx"] = BrainContext.load(fit_path, bg_hz, bg_mv)
+def _setup(fit_path, bg_hz, bg_mv, pdm_input_gain=1.0):
+    _C["ctx"] = BrainContext.load(fit_path, bg_hz, bg_mv, {"PDM-DN": pdm_input_gain})
 
 
 def window_rates(source, name, n):
@@ -87,11 +87,12 @@ def main(argv=None) -> int:
     parser.add_argument("--transducer", action="store_true", help="drive ORNs through OrnTransducer (adaptation + offset inhibition)")
     parser.add_argument("--bg-hz", type=float, default=100.0)
     parser.add_argument("--bg-mv", type=float, default=6.0)
+    parser.add_argument("--pdm-input-gain", type=float, default=1.0, help="scale every synapse onto the PDM-DNs (fitted excitability; 1 = fit as is)")
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
     jobs = [(s, odor, args.high_hz, args.low_hz, args.transducer) for s in args.seeds for odor in (True, False)]
-    with ProcessPoolExecutor(max_workers=args.workers, initializer=_setup, initargs=(args.fit, args.bg_hz, args.bg_mv)) as pool:
+    with ProcessPoolExecutor(max_workers=args.workers, initializer=_setup, initargs=(args.fit, args.bg_hz, args.bg_mv, args.pdm_input_gain)) as pool:
         rows = list(pool.map(run_one, jobs))
     summary = {}
     for g in GROUPS:
@@ -112,7 +113,7 @@ def main(argv=None) -> int:
             "seeds_decrease_lt_minus_1hz": int(sum(v < -1.0 for v in corrected)),
             "onset_response_control_corrected_median": round(float(np.median(onset)), 2),
         }
-    report = {"fit": args.fit, "transducer": args.transducer, "high_hz": args.high_hz, "low_hz": args.low_hz, "windows_s": WINDOWS, "summary": summary, "runs": rows}
+    report = {"fit": args.fit, "pdm_input_gain": args.pdm_input_gain, "transducer": args.transducer, "high_hz": args.high_hz, "low_hz": args.low_hz, "windows_s": WINDOWS, "summary": summary, "runs": rows}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))

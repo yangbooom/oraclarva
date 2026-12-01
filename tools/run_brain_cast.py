@@ -39,12 +39,7 @@ import numpy as np  # noqa: E402
 
 import run_brain_odor_navigation as nav  # noqa: E402
 from oraclarva.brain_body import BrainContext  # noqa: E402
-from oraclarva.steering import (  # noqa: E402
-    AxialSteeringLarva,
-    PlanarLinearField,
-    cast_body_config,
-    load_axial_steering_config,
-)
+from oraclarva.steering import PlanarLinearField  # noqa: E402
 
 LOCAL = ROOT / "data" / "local" / "l1em_public_connectome"
 CONDITIONS = ("spontaneous", "pdm_activation", "pdm_activation_cast_lesion", "odor_drop")
@@ -117,23 +112,17 @@ def window_metrics(bend, times, sweeps, lo, hi):
     }
 
 
-def _setup(fit_path, bg_hz, bg_mv):
-    ctx = BrainContext.load(fit_path, bg_hz, bg_mv)
+def _setup(fit_path, bg_hz, bg_mv, pdm_input_gain=1.0):
+    ctx = BrainContext.load(fit_path, bg_hz, bg_mv, {"PDM-DN": pdm_input_gain})
     _C.update(ctx=ctx, steer=nav.steering_groups(ctx))
 
 
 def run_one(job):
     seed, condition, a = job
     ctx = _C["ctx"]
-    config = cast_body_config() if a["cast_body"] else load_axial_steering_config()
     lesion = ("cast:left", "cast:right") if condition == "pdm_activation_cast_lesion" else ()
-    larva = AxialSteeringLarva(config, lesion_circuit_node_ids=lesion)
-    larva.config["parameters"]["brain_steering_current_a"] = a["steering_current_a"]
-    larva.axial_config["parameters"]["brain_bridge_current_a_by_node"] = {
-        "descending:MDN": a["mdn_current_a"],
-        "premotor:A27h:A6": a["forward_current_a"],
-    }
-    loop = nav.BrainLoop(ctx, seed, _C["steer"], a["orn_max_hz"], ("descending:MDN", "premotor:A27h:A6"))
+    larva, bridges = nav.make_larva(a, lesion)
+    loop = nav.BrainLoop(ctx, seed, _C["steer"], a["orn_max_hz"], bridges, a.get("transducer_hz"), a.get("transducer_kw"))
     t0, t1 = a["pdm_at"], a["pdm_at"] + a["pdm_s"]
     if condition.startswith("pdm_activation"):
         pdm = {int(i): a["pdm_hz"] for i in ctx.groups["PDM-DN"]}
@@ -154,6 +143,11 @@ def run_one(job):
     counts = larva.circuit.spike_counts
     centers = np.array([np.mean(np.asarray(s["nodes_um"])[:, :2], axis=0) for s in samples])
 
+
+    def net(lo, hi):
+        idx = [i for i, t in enumerate(times) if lo <= t < hi]
+        return round(float(np.linalg.norm(centers[idx[-1]] - centers[idx[0]])), 1) if len(idx) > 1 else 0.0
+
     def path(lo, hi):
         idx = [i for i, t in enumerate(times) if lo <= t < hi]
         return round(float(np.linalg.norm(np.diff(centers[idx], axis=0), axis=1).sum()), 1) if len(idx) > 1 else 0.0
@@ -165,6 +159,9 @@ def run_one(job):
         "during": window_metrics(bend, times, sweeps, t0, t1),
         "path_um_before": path(max(0.0, t0 - a["pdm_s"]), t0),
         "path_um_during": path(t0, t1),
+        # Net centroid displacement: casting swings the body but goes nowhere.
+        "net_um_before": net(max(0.0, t0 - a["pdm_s"]), t0),
+        "net_um_during": net(t0, t1),
         "heading_change_deg": round(result.heading_change_deg, 1),
         "cast_spikes": {s: counts.get(f"cast:{s}", 0) for s in ("left", "right")},
         "pdm_dn_spikes": int(loop.totals.get("gate", 0)),
@@ -186,6 +183,8 @@ def summarize(rows):
             "runs_alternating_during": int(sum(r["during"]["sweep_side_alternations"] >= 2 for r in rs)),
             "path_um_before_median": float(np.median([r["path_um_before"] for r in rs])),
             "path_um_during_median": float(np.median([r["path_um_during"] for r in rs])),
+            "net_um_before_median": float(np.median([r["net_um_before"] for r in rs])),
+            "net_um_during_median": float(np.median([r["net_um_during"] for r in rs])),
         }
     return out
 
@@ -195,7 +194,9 @@ def main(argv=None) -> int:
     parser.add_argument("--fit", required=True)
     parser.add_argument("--seeds", type=int, nargs="+", default=list(range(100, 110)))
     parser.add_argument("--conditions", nargs="+", default=list(CONDITIONS), choices=CONDITIONS)
+    nav.add_body_args(parser)
     parser.add_argument("--no-cast-body", dest="cast_body", action="store_false", help="use the v1 steering body (control)")
+    parser.set_defaults(cast_body=True)
     parser.add_argument("--duration-s", type=float, default=20.0)
     parser.add_argument("--pdm-at", type=float, default=8.0)
     parser.add_argument("--pdm-s", type=float, default=8.0)
@@ -206,15 +207,17 @@ def main(argv=None) -> int:
     parser.add_argument("--mdn-current-a", type=float, default=1.5e-10)
     parser.add_argument("--bg-hz", type=float, default=100.0)
     parser.add_argument("--bg-mv", type=float, default=6.0)
+    parser.add_argument("--pdm-input-gain", type=float, default=1.0, help="scale every synapse onto the PDM-DNs (fitted excitability; 1 = fit as is)")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
-    keys = ("cast_body", "duration_s", "pdm_at", "pdm_s", "pdm_hz", "orn_max_hz", "steering_current_a", "forward_current_a", "mdn_current_a")
+    keys = ("duration_s", "pdm_at", "pdm_s", "pdm_hz", "orn_max_hz", "steering_current_a", "forward_current_a", "mdn_current_a")
     params = {k: getattr(args, k) for k in keys}
+    params.update(nav.body_params(args))
     jobs = [(s, c, params) for s in args.seeds for c in args.conditions]
-    with ProcessPoolExecutor(max_workers=args.workers, initializer=_setup, initargs=(args.fit, args.bg_hz, args.bg_mv)) as pool:
+    with ProcessPoolExecutor(max_workers=args.workers, initializer=_setup, initargs=(args.fit, args.bg_hz, args.bg_mv, args.pdm_input_gain)) as pool:
         rows = list(pool.map(run_one, jobs))
-    report = {"fit": args.fit, "parameters": params, "summary": summarize(rows), "runs": rows}
+    report = {"fit": args.fit, "pdm_input_gain": args.pdm_input_gain, "parameters": params, "summary": summarize(rows), "runs": rows}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report["summary"], indent=2))
