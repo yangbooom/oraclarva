@@ -35,7 +35,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import numpy as np  # noqa: E402
 
 from oraclarva.brain_body import BrainContext  # noqa: E402
-from oraclarva.steering import AxialSteeringLarva, PlanarLinearField  # noqa: E402
+from oraclarva.steering import AxialSteeringLarva, PlanarLinearField, cast_body_config  # noqa: E402
 
 LOCAL = ROOT / "data" / "local" / "l1em_public_connectome"
 STEERING_ANNOTATION = "lv dVNC to T3+A1"
@@ -77,6 +77,8 @@ class BrainLoop:
         self.pending_side = {"left": 0, "right": 0}
         self.pending: dict[str, int] = {}
         self.totals = {"left": 0, "right": 0, "MDN": 0, "forward": 0}
+        # Optional ``extra_rates(time_s) -> {neuron index: Hz}`` stimulation.
+        self.extra_rates = None
 
     def descending(self, time_s, dt_s, field_sample):
         rates = {}
@@ -84,12 +86,18 @@ class BrainLoop:
             rates[int(i)] = self.orn_max_hz * field_sample.left_intensity
         for i in self.right_orn:
             rates[int(i)] = self.orn_max_hz * field_sample.right_intensity
+        if self.extra_rates is not None:
+            rates.update(self.extra_rates(time_s))
         # Deliver the previous brain step's spikes (one-step causal delay).
         previous = self.pending
         counts = self.brain.advance(dt_s * 1000.0, rates)
         g = self.ctx.groups
         self.side_counts = self.pending_side
         self.pending_side = {side: int(counts[idx].sum()) for side, idx in self.steer.items()}
+        # PDM-DN spikes gate the optional nerve-cord cast generator (ignored
+        # when the steering circuit has none).
+        self.pending_side["gate"] = int(counts[self.ctx.groups["PDM-DN"]].sum())
+        self.totals["gate"] = self.totals.get("gate", 0) + self.pending_side["gate"]
         for side in ("left", "right"):
             self.totals[side] += self.pending_side[side]
         mdn = int(counts[g["MDN"]].sum())
@@ -108,7 +116,7 @@ def run_one(job):
     ctx, steer = _C["ctx"], _C["steer"]
     gy = {"plus_y": args["gradient"], "minus_y": -args["gradient"], "uniform": 0.0}[condition]
     field = PlanarLinearField(baseline=0.5, gradient_y_per_m=gy)
-    larva = AxialSteeringLarva()
+    larva = AxialSteeringLarva(cast_body_config() if args.get("cast_body") else None)
     larva.config["parameters"]["brain_steering_current_a"] = args["steering_current_a"]
     larva.axial_config["parameters"]["brain_bridge_current_a_by_node"] = {
         "descending:MDN": args["mdn_current_a"],
@@ -150,12 +158,13 @@ def main(argv=None) -> int:
     parser.add_argument("--steering-current-a", type=float, default=4e-10)
     parser.add_argument("--forward-current-a", type=float, default=3e-10)
     parser.add_argument("--mdn-current-a", type=float, default=2e-10)
+    parser.add_argument("--cast-body", action="store_true", help="cast body: head-cast generator gated by PDM-DN (steering.cast_body_config)")
     parser.add_argument("--bg-hz", type=float, default=100.0)
     parser.add_argument("--bg-mv", type=float, default=6.0)
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--out", type=Path, default=LOCAL / "runs" / "odor_navigation_v0.json")
     args = parser.parse_args(argv)
-    params = {k: getattr(args, k) for k in ("duration_s", "gradient", "orn_max_hz", "steering_current_a", "forward_current_a", "mdn_current_a")}
+    params = {k: getattr(args, k) for k in ("duration_s", "gradient", "orn_max_hz", "steering_current_a", "forward_current_a", "mdn_current_a", "cast_body")}
     jobs = [(seed, c, params) for c in args.conditions for seed in args.seeds]
     with ProcessPoolExecutor(max_workers=args.workers, initializer=_setup, initargs=(args.fit, args.bg_hz, args.bg_mv)) as pool:
         rows = list(pool.map(run_one, jobs))
