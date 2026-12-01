@@ -199,6 +199,9 @@ Untraced frames, at most: 660 for intact spontaneous crawling, 426 for shuffle 1
 
 ## Next
 
+Head casts are now built, and M4 passes with the cast body: see `L1_HEAD_CAST_BODY_V0.md`.
+
+
 - Forward restart latency after backing up (about 11-15 s): the brain's forward drive restarts crawling slowly once the body's recovery loop is broken.
 - Head casts and turn-rate modulation driven by PDM-DN and the MBONs. M4 and the odor OFF response both need this behaviour pathway. A brain-only check (v6, train seeds 0-3) shows the brain does not generate casts:
   - Driving PDM-DN at 150 Hz for 3 s raises the 100 ms left-right steering-DN difference by about 15% (SD 2.6 to 3.1 spikes).

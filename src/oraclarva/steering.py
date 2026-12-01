@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import argparse
 import json
-from dataclasses import dataclass
-from math import acos, atan2, degrees, isfinite, sqrt
+from dataclasses import dataclass, field as dc_field
+from math import acos, atan2, degrees, exp, isfinite, sqrt
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Protocol
 
@@ -144,6 +144,54 @@ def load_axial_steering_config(
     return raw
 
 
+# "Cast body": the axial-steering body plus head casts. Parameters were set on
+# stopped-body probes (MODEL_FITTED, not measured):
+# - active_curvature_gain 0.18: an alternating unilateral sweep of about 1.65 s
+#   bends the head-midpoint/midpoint-tail angle to about +/-52-57 deg, matching
+#   the first head-sweep size of L2 larvae (53-57 deg, Lahiri et al. 2011) and
+#   L1 head swings that are on average well above 45 deg (Luo et al. 2010).
+# - contralateral relaxation: a cast-neuron spike relaxes the opposite A1-A3
+#   hemisegments, so the latched muscle state can switch sides. (Driven by
+#   every steering premotor spike instead, it erased crawl contractions.)
+# - cast_generator: two nerve-cord LIF interneurons (Berni 2012, 2015: turning
+#   is generated in the thoracic/anterior nerve cord) gated by PDM-DN through a
+#   slow trace; with PDM-DN driven near 100 Hz they alternate about 0.3 Hz
+#   (lateral head oscillation, Wystrach et al. 2016, L3) and are silent at the
+#   resting PDM-DN rate. The neurons are reduced and unidentified.
+CAST_BODY_PARAMETERS: dict[str, Any] = {
+    "active_curvature_gain": 0.18,
+    "contralateral_relaxation_s_1": 10.0,
+    "contralateral_relaxation_tau_s": 0.3,
+    "cast_generator": {
+        "gate_tau_s": 0.5,
+        "gate_current_a": 1e-11,
+        "adaptation_tau_s": 1.0,
+        "adaptation_current_a": 8e-12,
+        "mutual_inhibition_a": 1e-9,
+        "output_current_a": 4e-9,
+        "crossed_relay_inhibition_a": 2e-9,
+        "steering_input_current_a": 1e-10,
+    },
+}
+
+
+def cast_body_config(
+    overrides: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Axial-steering config with the cast-body parameters (see above)."""
+    import copy  # noqa: PLC0415
+
+    config = copy.deepcopy(load_axial_steering_config())
+    parameters = config["parameters"]
+    parameters.update(copy.deepcopy(CAST_BODY_PARAMETERS))
+    for key, value in (overrides or {}).items():
+        if key == "cast_generator":
+            parameters["cast_generator"].update(value)
+        else:
+            parameters[key] = value
+    return config
+
+
 class ScalarField(Protocol):
     def sample(self, position_m: Vec3, time_s: float) -> float:
         """Return a bounded environmental intensity at a world position."""
@@ -227,6 +275,9 @@ class SteeringCircuitFrame:
     motor_origin_by_source: Mapping[str, Mapping[str, object]]
     field_sample: BilateralFieldSample
     rectified_contrast_by_side: Mapping[str, float]
+    contralateral_relaxation_by_channel: Mapping[tuple[str, str], float] = (
+        dc_field(default_factory=dict)
+    )
 
 
 class BilateralSteeringCircuit:
@@ -301,6 +352,15 @@ class BilateralSteeringCircuit:
             for segment in self.segments
             for side in SIDES
         )
+        # Optional nerve-cord cast generator (Berni 2012/2015: turning is
+        # generated in the thoracic/anterior nerve cord). Two LIF interneurons
+        # with mutual inhibition and spike-frequency adaptation, excited
+        # tonically through a slow synaptic trace of descending "gate" spikes
+        # (PDM-DN) and each exciting the same-side steering relay. Reduced and
+        # unidentified; absent unless ``cast_generator`` is configured.
+        self.cast = self.parameters.get("cast_generator") or None
+        if self.cast is not None:
+            labels.extend(f"cast:{side}" for side in SIDES)
         if len(labels) != len(set(labels)):
             raise ValueError("steering neural labels must be unique")
         self.labels = tuple(labels)
@@ -322,6 +382,35 @@ class BilateralSteeringCircuit:
                         delay_steps=premotor_delay,
                     )
                 )
+        if self.cast is not None:
+            for side, other in (("left", "right"), ("right", "left")):
+                synapses.append(
+                    Synapse(
+                        self.index_by_id[f"cast:{side}"],
+                        self.index_by_id[f"cast:{other}"],
+                        float(self.cast["mutual_inhibition_a"]),
+                        kind="inhibitory",
+                    )
+                )
+                synapses.append(
+                    Synapse(
+                        self.index_by_id[f"cast:{side}"],
+                        self.index_by_id[f"field_sensory:{side}"],
+                        float(self.cast["output_current_a"]),
+                    )
+                )
+                crossed_relay = float(self.cast.get("crossed_relay_inhibition_a", 0.0))
+                if crossed_relay > 0.0:
+                    synapses.append(
+                        Synapse(
+                            self.index_by_id[f"cast:{side}"],
+                            self.index_by_id[f"field_sensory:{other}"],
+                            crossed_relay,
+                            kind="inhibitory",
+                        )
+                    )
+        self.cast_gate = 0.0
+        self.cast_adaptation = dict.fromkeys(SIDES, 0.0)
         self.network = SparseLIFNetwork(len(labels), synapses)
         lesions = tuple(lesion_node_ids)
         if len(lesions) != len(set(lesions)):
@@ -400,8 +489,36 @@ class BilateralSteeringCircuit:
                     self.network.excitatory_current_a[index] += count * float(
                         p["brain_steering_current_a"]
                     )
+        if self.cast is not None:
+            c = self.cast
+            dt = self.network.config.dt_s
+            self.cast_gate *= exp(-dt / float(c["gate_tau_s"]))
+            if brain_side_counts is not None:
+                self.cast_gate += int(brain_side_counts.get("gate", 0))
+                # Same-side steering DN spikes also excite the cast neuron,
+                # which breaks the left-right symmetry and biases direction.
+                for side in SIDES:
+                    count = int(brain_side_counts.get(side, 0))
+                    if count > 0:
+                        self.network.excitatory_current_a[
+                            self.index_by_id[f"cast:{side}"]
+                        ] += count * float(c.get("steering_input_current_a", 0.0))
+            for side in SIDES:
+                self.cast_adaptation[side] *= exp(
+                    -dt / float(c["adaptation_tau_s"])
+                )
+                index = self.index_by_id[f"cast:{side}"]
+                external[index] = external.get(index, 0.0) + (
+                    float(c["gate_current_a"]) * self.cast_gate
+                    - float(c["adaptation_current_a"])
+                    * self.cast_adaptation[side]
+                )
         spikes = self.network.step(external)
         spiked = tuple(self.labels[index] for index in spikes)
+        if self.cast is not None:
+            for side in SIDES:
+                if f"cast:{side}" in spiked:
+                    self.cast_adaptation[side] += 1.0
         for label in spiked:
             self.spike_counts[label] += 1
             if self.first_spike_s[label] is None:
@@ -443,11 +560,23 @@ class BilateralSteeringCircuit:
                                 {**premotor_origin, "motor_node_id": source},
                             )
                         )
+        # Crossed inhibition from the cast generator: a cast-neuron spike
+        # relaxes the opposite A1-A3 hemisegments (reduced, unidentified
+        # inhibitory premotor; 0 = off). Steering during crawling is not
+        # affected, because crawl contractions would be erased otherwise.
+        crossed = float(p.get("contralateral_relaxation_s_1", 0.0))
+        relaxation: dict[tuple[str, str], float] = {}
+        if crossed > 0.0 and self.cast is not None:
+            for side, other in (("left", "right"), ("right", "left")):
+                if f"cast:{side}" in spiked:
+                    for segment in self.segments:
+                        relaxation[(segment, other)] = crossed
         return SteeringCircuitFrame(
             motor_current_by_source=motor_current,
             motor_origin_by_source=motor_origins,
             field_sample=sample,
             rectified_contrast_by_side=rectified,
+            contralateral_relaxation_by_channel=relaxation,
         )
 
 
@@ -502,6 +631,7 @@ class AxialSteeringLarva:
         lesion_muscle_channels: Iterable[tuple[str, str]] = (),
         lesion_attachment_channels: Iterable[tuple[str, str]] = (),
         lesion_axial_node_ids: Iterable[str] = (),
+        lesion_circuit_node_ids: Iterable[str] = (),
     ) -> None:
         self.config = config or load_axial_steering_config()
         self.axial_config = load_axial_locomotion_config()
@@ -595,6 +725,7 @@ class AxialSteeringLarva:
             f"premotor:steering:{segment}:{side}"
             for segment, side in premotor_lesions
         )
+        circuit_lesions.extend(lesion_circuit_node_ids)
         self.circuit = BilateralSteeringCircuit(
             self.config,
             self.axial.projection,
@@ -903,6 +1034,12 @@ class AxialSteeringLarva:
                 ),
                 additional_motor_origin_by_source=(
                     circuit_frame.motor_origin_by_source
+                ),
+                side_relaxation_impulse_by_channel=(
+                    circuit_frame.contralateral_relaxation_by_channel
+                ),
+                side_relaxation_tau_s=self.config["parameters"].get(
+                    "contralateral_relaxation_tau_s"
                 ),
             )
             for source in self.circuit.motor_source_ids.intersection(

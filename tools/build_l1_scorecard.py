@@ -47,6 +47,8 @@ def main(argv=None) -> int:
     parser.add_argument("--out", type=Path, default=RUNS / "scorecard_v0.json")
     parser.add_argument("--control", default="joint_v7_orn", help="tag of a run_shuffle_control.py run")
     parser.add_argument("--shuffles", nargs="+", default=["1", "2", "3"])
+    parser.add_argument("--body", choices=("cast", "v1"), default="cast",
+                        help="steering body of the odor rows: cast body (nav_castbody_*, m4_castbody_*) or v1")
     args = parser.parse_args(argv)
     ctl = RUNS / "control" / args.control
 
@@ -59,7 +61,8 @@ def main(argv=None) -> int:
     cond = load(ctl / "cond_intact.json")["summary"]
     fits = {n: load(ctl / f"fit_{n}.json") for n in ["intact", *args.shuffles]}
     probe = load(ctl / "probe_intact.json")["summary"]["PDM-DN"]
-    nav = load(ctl / "nav_intact.json")["mirror_pairs"]
+    tag = "_castbody" if args.body == "cast" else ""
+    nav = load(ctl / f"nav{tag}_intact.json")["mirror_pairs"]
     delay = load(AXIAL)["parameters"]["intersegmental_delay_s"]
 
     # Learning parameters and the forward bridge current were reselected per
@@ -67,7 +70,7 @@ def main(argv=None) -> int:
     null_crawl = [load(ctl / f"crawl_{k}.json") for k in args.shuffles]
     null_cond = [load(ctl / f"cond_{k}.json") for k in args.shuffles]
     null_probe = [d["summary"]["PDM-DN"]["seeds_increase_gt_1hz"] if d else None for d in (load(ctl / f"probe_{k}.json") for k in args.shuffles)]
-    null_nav = [d["mirror_pairs"]["toward_odor_runs"] if d else None for d in (load(ctl / f"nav_{k}.json") for k in args.shuffles)]
+    null_nav = [d["mirror_pairs"]["toward_odor_runs"] if d else None for d in (load(ctl / f"nav{tag}_{k}.json") for k in args.shuffles)]
     nc = lambda cond_, key: [d["summary"][cond_].get(key) for d in null_crawl if d and cond_ in d["summary"]]  # noqa: E731
     nl = lambda cond_: [d["summary"][cond_]["LI_mean"] for d in null_cond if d]  # noqa: E731
 
@@ -197,9 +200,29 @@ def main(argv=None) -> int:
     add("Odor", "Turns toward an odor gradient", "runs of 10",
         {"text": "L1 larvae climb odor gradients"}, nav["toward_odor_runs"],
         "pass" if nav["toward_odor_runs"] >= 8 else "fail", shuffle_mean(null_nav),
-        f"Mirror-pair test, Wilcoxon p = {nav['wilcoxon_p']}. Steering current reselected on train seeds for every network.",
+        f"Mirror-pair test, Wilcoxon p = {nav['wilcoxon_p']}. Steering current reselected on train seeds for every network"
+        + ("; cast body." if tag else "."),
         specific(nav["toward_odor_runs"] >= 8, null_nav, lambda v: v >= 8))
-    add("Odor", "Head casts", "", {"text": "cast after a stop (Tastekin 2018)"}, None, "not built")
+    casts = load(ctl / "cast_intact.json")
+    if casts:
+        cs = casts["summary"]
+        on = cs["pdm_activation"]
+        null_cast = [d["summary"]["pdm_activation"]["runs_alternating_during"] if d else None
+                     for d in (load(ctl / f"cast_{k}.json") for k in args.shuffles)]
+        ok = on["runs_alternating_during"] >= 8
+        lesion = cs.get("pdm_activation_cast_lesion", {})
+        spont = cs.get("spontaneous", {})
+        add("Odor", "PDM-DN activation makes the head cast left and right", "runs of 10",
+            {"text": "stops and casts (Tastekin 2018); sweeps 53-57° (L2, Lahiri 2011)"},
+            on["runs_alternating_during"], "pass" if ok else "fail", shuffle_mean(null_cast),
+            f"Cast body; sweep peak median {on['sweep_peak_deg_during_median']}°, "
+            f"{on['sweeps_per_min_during_median']} sweeps/min during activation vs "
+            f"{spont.get('sweeps_per_min_during_median')} without; cast neurons silenced: "
+            f"{lesion.get('runs_alternating_during')}/10. The generator is in the body, so this "
+            "tests the body and the PDM-DN gate, not the brain wiring.",
+            specific(ok, null_cast, lambda v: v >= 8))
+    else:
+        add("Odor", "Head casts", "", {"text": "cast after a stop (Tastekin 2018)"}, None, "not built")
 
     add("Learning", "Odor-sugar conditioning (paired LI)", "LI",
         {"text": "positive: larvae approach the paired odor"}, cond["paired"]["LI_mean"],
@@ -212,16 +235,20 @@ def main(argv=None) -> int:
         shuffle_mean(nl("fictive_punishment")),
         "A shuffle that learns attraction to punishment has a memory without valence.",
         specific(cond["fictive_punishment"]["LI_mean"] < -0.3, nl("fictive_punishment"), lambda v: v < -0.3))
-    m4 = load(ctl / "m4_intact.json")
+    m4 = load(ctl / f"m4{tag}_intact.json")
+    m4_lesion = load(ctl / "m4_castbody_lesion_intact.json") if tag else None
     if m4:
         m = m4["m4"]
-        null_m4 = [d["m4"]["m4_positive_seeds"] if d else None for d in (load(ctl / f"m4_{k}.json") for k in args.shuffles)]
+        null_m4 = [d["m4"]["m4_positive_seeds"] if d else None for d in (load(ctl / f"m4{tag}_{k}.json") for k in args.shuffles)]
         ok = m["m4_positive_seeds"] >= 8
         add("Learning", "Learned preference changes navigation (M4)", "seeds of 10",
             {"text": "trained larvae approach the sugar-paired odor"}, m["m4_positive_seeds"],
             "pass" if ok else "fail", shuffle_mean(null_m4),
             f"Gradient of odor A after A+ vs B+ training; mean score {m['m4_score_um_mean']} µm, "
-            f"Wilcoxon p = {m.get('wilcoxon_p')}.",
+            f"Wilcoxon p = {m.get('wilcoxon_p')}."
+            + (f" Cast neurons silenced: {m4_lesion['m4']['m4_positive_seeds']}/10, so the effect comes from the "
+               "cast body's stronger lateral bending (gain set to cast-sweep size), not from casting; "
+               "cast acceptance (Schleyer 2015) is not reproduced." if m4_lesion else ""),
             specific(ok, null_m4, lambda v: v >= 8))
     else:
         add("Learning", "Learned preference changes navigation (M4)", "", {"text": "the goal"}, None, "not built")

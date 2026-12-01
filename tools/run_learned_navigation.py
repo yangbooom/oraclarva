@@ -41,7 +41,7 @@ import numpy as np  # noqa: E402
 import run_brain_odor_navigation as nav  # noqa: E402
 import run_l1em_conditioning as cond  # noqa: E402
 from oraclarva.brain_body import BrainContext, BrainStepper  # noqa: E402
-from oraclarva.steering import AxialSteeringLarva, PlanarLinearField  # noqa: E402
+from oraclarva.steering import AxialSteeringLarva, PlanarLinearField, cast_body_config  # noqa: E402
 
 _C: dict = {}
 
@@ -73,7 +73,10 @@ def run_one(job):
     trained = plasticity.bake(stripped)
     gy = args["gradient"] if condition == "plus_y" else -args["gradient"]
     field = PlanarLinearField(baseline=0.5, gradient_y_per_m=gy)
-    larva = AxialSteeringLarva()
+    larva = AxialSteeringLarva(
+        cast_body_config() if args.get("cast_body") else None,
+        lesion_circuit_node_ids=("cast:left", "cast:right") if args.get("lesion_cast") else (),
+    )
     larva.config["parameters"]["brain_steering_current_a"] = args["steering_current_a"]
     larva.axial_config["parameters"]["brain_bridge_current_a_by_node"] = {
         "descending:MDN": args["mdn_current_a"],
@@ -140,12 +143,14 @@ def main(argv=None) -> int:
     parser.add_argument("--steering-current-a", type=float, default=4e-10)
     parser.add_argument("--forward-current-a", type=float, default=2e-10)
     parser.add_argument("--mdn-current-a", type=float, default=1.5e-10)
+    parser.add_argument("--cast-body", action="store_true", help="cast body: head-cast generator gated by PDM-DN (steering.cast_body_config)")
+    parser.add_argument("--lesion-cast", action="store_true", help="silence both cast neurons (needs --cast-body)")
     parser.add_argument("--bg-hz", type=float, default=100.0)
     parser.add_argument("--bg-mv", type=float, default=6.0)
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
-    params = {k: getattr(args, k) for k in ("duration_s", "gradient", "orn_max_hz", "steering_current_a", "forward_current_a", "mdn_current_a")}
+    params = {k: getattr(args, k) for k in ("duration_s", "gradient", "orn_max_hz", "steering_current_a", "forward_current_a", "mdn_current_a", "cast_body", "lesion_cast")}
     jobs = [(s, g, c, params) for s in args.seeds for g in ("A+", "B+") for c in ("plus_y", "minus_y")]
     init = (args.fit, args.bg_hz, args.bg_mv, args.eta, args.da_threshold, args.odor_a, args.odor_b)
     with ProcessPoolExecutor(max_workers=args.workers, initializer=_setup, initargs=init) as pool:

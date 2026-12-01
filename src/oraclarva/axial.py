@@ -530,6 +530,11 @@ class AxialLocomotionProtocol:
         self.pair1_gate = 0.0
         self.gvli_gate = dict.fromkeys(self.gvli_inputs, 0.0)
         self.relaxation_drive = dict.fromkeys(AXIAL_SEGMENTS, 0.0)
+        # Side-resolved inhibitory relaxation (s^-1) by (segment, side). It is
+        # driven only by spikes a caller reports (the steering circuit's
+        # crossed inhibition) and scales both the activation and the residual
+        # excitation of that hemisegment's fibers. Empty: no effect.
+        self.side_relaxation_drive: dict[tuple[str, str], float] = {}
         self.pending_origins = {
             (direction, segment): []
             for direction in ("forward", "backward")
@@ -704,6 +709,17 @@ class AxialLocomotionProtocol:
             )
             for mapping in self.projection.mappings
         }
+        if self.side_relaxation_drive:
+            excitations = self.activation_model.excitations
+            for mapping in self.projection.mappings:
+                drive = self.side_relaxation_drive.get(
+                    (mapping.segment_id, mapping.side), 0.0
+                )
+                if drive > 0.0:
+                    factor = exp(-dt * drive)
+                    adjusted[mapping.fiber_id] *= factor
+                    if mapping.fiber_id in excitations:
+                        excitations[mapping.fiber_id] *= factor
         self.activation_model.activations.update(adjusted)
         return NeuralMuscleActivationFrame(
             time_s=frame.time_s,
@@ -727,6 +743,10 @@ class AxialLocomotionProtocol:
             str, Mapping[str, object]
         ] | None = None,
         descending_spikes: Mapping[str, int] | None = None,
+        side_relaxation_impulse_by_channel: Mapping[
+            tuple[str, str], float
+        ] | None = None,
+        side_relaxation_tau_s: float | None = None,
     ) -> NeuralMuscleActivationFrame:
         p = self.parameters
         dt = float(p["dt_s"])
@@ -736,6 +756,17 @@ class AxialLocomotionProtocol:
         relaxation_decay = exp(-dt / float(p["relaxation_decay_tau_s"]))
         for segment in AXIAL_SEGMENTS:
             self.relaxation_drive[segment] *= relaxation_decay
+        if self.side_relaxation_drive:
+            side_decay = exp(-dt / float(side_relaxation_tau_s or 1.0))
+            for channel in self.side_relaxation_drive:
+                self.side_relaxation_drive[channel] *= side_decay
+        for channel, impulse in (side_relaxation_impulse_by_channel or {}).items():
+            segment, side = channel
+            if segment not in AXIAL_SEGMENTS or side not in ("left", "right"):
+                raise ValueError(f"unknown side-relaxation channel {channel}")
+            self.side_relaxation_drive[channel] = max(
+                self.side_relaxation_drive.get(channel, 0.0), float(impulse)
+            )
         external = self._sensory_external(
             time_s,
             body_state,
