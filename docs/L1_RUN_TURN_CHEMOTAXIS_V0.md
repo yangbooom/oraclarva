@@ -192,6 +192,9 @@ The natural-movement rows that pass (turn rate, bending, sweep size) also pass i
 
 ## Next
 
+Follow-up: `L1_DERIVATIVE_ORN_CHEMOTAXIS_V0.md` (derivative ORN front end; brain OFF signal fixed, body chemotaxis still negative).
+
+
 1. Add a PDM-DN OFF target to the fit (rise after odor removal, Tastekin 2018), with the input gain fitted jointly, then rerun chemotaxis on train seeds.
 2. Steering relays that bend without propelling (non-latching lateral activity), so the steering body meets the speed bound.
 

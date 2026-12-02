@@ -83,3 +83,18 @@ def test_crossed_inhibition_cancels_bilateral_steering_input():
     assert sum(cancelled) < 0.25 * sum(tonic)
     left, right = relay_spikes(4e-10, 120.0, 20.0)
     assert left > right
+
+
+def test_transducer_log_compression_and_name_gain_targets():
+    from oraclarva.brain_body import OrnTransducer
+
+    class _Brain:
+        bg_prob = np.zeros(4)
+        state = [None] * 5
+        step = 0
+
+    tr = OrnTransducer(_Brain(), np.array([0, 1]), log_c0=0.05)
+    assert tr.compress(0.0) == 0.0 and abs(tr.compress(1.0) - 1.0) < 1e-12
+    # equal relative steps give closer F steps than linear
+    assert (tr.compress(0.2) - tr.compress(0.1)) > (tr.compress(0.9) - tr.compress(0.8))
+    assert OrnTransducer(_Brain(), np.array([0]), log_c0=None).compress(0.3) == 0.3
