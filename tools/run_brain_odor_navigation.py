@@ -171,6 +171,7 @@ def add_body_args(parser):
     """Body and sensory options shared by the navigation tools."""
     parser.add_argument("--cast-body", action="store_true", help="cast body: head-cast generator gated by PDM-DN (steering.cast_body_config)")
     parser.add_argument("--gate-current-a", type=float, default=None, help="cast body: PDM-DN gate current per trace unit (default: cast_body_config)")
+    parser.add_argument("--cast-steering-input-a", type=float, default=None, help="cast body: steering-DN spike -> same-side cast neuron current (default: cast_body_config)")
     parser.add_argument("--steering-crossed-inhibition-a", type=float, default=0.0, help="steering-DN spike -> opposite relay inhibition (0 = none)")
     parser.add_argument("--gvli-current-a", type=float, default=0.0, help="GVLI -> MN inhibition (model of record: 1e-9; 0 = no GVLI)")
     parser.add_argument("--gvli-tau-s", type=float, default=1.2, help="GVLI gate decay")
@@ -180,6 +181,7 @@ def add_body_args(parser):
     parser.add_argument("--transducer-beta", type=float, default=None, help="OrnTransducer adaptation depth (default 0.7)")
     parser.add_argument("--transducer-tau-s", type=float, default=None, help="OrnTransducer adaptation time constant (default 1 s)")
     parser.add_argument("--transducer-inhibition", type=float, default=None, help="OrnTransducer offset-inhibition scale (default 0.2)")
+    parser.add_argument("--transducer-log-c0", type=float, default=None, help="OrnTransducer Weber compression constant (default: linear)")
 
 
 def body_params(args):
@@ -195,10 +197,16 @@ def body_params(args):
             "beta": args.transducer_beta,
             "tau_s": args.transducer_tau_s,
             "inhibition_scale": args.transducer_inhibition,
+            "log_c0": args.transducer_log_c0,
         },
     }
+    cast = {}
     if args.gate_current_a is not None:
-        out["cast_overrides"] = {"cast_generator": {"gate_current_a": args.gate_current_a}}
+        cast["gate_current_a"] = args.gate_current_a
+    if args.cast_steering_input_a is not None:
+        cast["steering_input_current_a"] = args.cast_steering_input_a
+    if cast:
+        out["cast_overrides"] = {"cast_generator": cast}
     return out
 
 

@@ -105,9 +105,19 @@ class BrainContext:
 
         column = np.ones(net.weights.shape[1])
         for group, gain in self.input_gain.items():
-            column[self.groups[group]] = gain
+            column[self.gain_targets(group)] = gain
         weights = (net.weights @ sparse.diags(column)).tocsr()
         return BrainNetwork(skids=net.skids, signs=net.signs, weights=weights, contacts=net.contacts)
+
+    def gain_targets(self, key: str) -> np.ndarray:
+        """Neurons of a group, or with ``name:<prefix>``, neurons whose name starts with it."""
+        if key.startswith("name:"):
+            prefix = key[len("name:") :]
+            idx = np.array([i for i, n in enumerate(self.names) if n.startswith(prefix)], dtype=np.int64)
+            if idx.size == 0:
+                raise KeyError(f"no neuron name starts with {prefix!r}")
+            return idx
+        return np.asarray(self.groups[key], dtype=np.int64)
 
     def stepper(self, seed: int, plasticity=None) -> BrainStepper:
         return BrainStepper(
@@ -185,7 +195,8 @@ class OrnTransducer:
     """
 
     def __init__(self, brain: BrainStepper, orns: np.ndarray, gain_hz: float = 150.0, beta: float = 0.7,
-                 tau_s: float = 1.0, inhibition_scale: float = 0.2, seed: int = 0) -> None:
+                 tau_s: float = 1.0, inhibition_scale: float = 0.2, seed: int = 0,
+                 log_c0: float | None = None) -> None:
         self.brain = brain
         self.orns = np.asarray(orns, dtype=np.int64)
         self.base_prob = brain.bg_prob[self.orns].copy()
@@ -193,6 +204,10 @@ class OrnTransducer:
         self.beta = float(beta)
         self.tau_s = float(tau_s)
         self.inhibition_scale = float(inhibition_scale)
+        # Optional Weber-like compression: F = log(1 + C/c0) / log(1 + 1/c0),
+        # so equal relative changes of C give similar changes of F (larval
+        # ORN dose-response curves span log units; MODEL_ASSUMPTION form).
+        self.log_c0 = None if log_c0 is None else float(log_c0)
         self.adapted = 0.0
         self.drive = 0.0
         self.factor = 1.0
@@ -210,11 +225,17 @@ class OrnTransducer:
         for i, p in zip(self.orns, prob):
             bg_next[i] = never if p <= 0.0 else self.brain.step + int(self.rng.geometric(min(p, 1.0))) - 1
 
+    def compress(self, concentration: float) -> float:
+        c = max(0.0, float(concentration))
+        if self.log_c0 is None:
+            return c
+        return float(np.log1p(c / self.log_c0) / np.log1p(1.0 / self.log_c0))
+
     def reset(self, concentration: float) -> None:
-        self.adapted = float(concentration)
+        self.adapted = self.compress(concentration)
 
     def __call__(self, concentration: float, dt_s: float) -> dict[int, float]:
-        f = float(concentration)
+        f = self.compress(concentration)
         self.adapted += dt_s / self.tau_s * (f - self.adapted)
         d = f - self.beta * self.adapted
         self.drive = d
