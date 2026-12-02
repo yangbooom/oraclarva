@@ -53,7 +53,7 @@ def window_rates(source, name, n):
 
 
 def run_one(job):
-    seed, odor, high, low, transducer = job
+    seed, odor, high, low, transducer, kw = job
     ctx = _C["ctx"]
     orns = np.concatenate([ctx.state["odor_left"], ctx.state["odor_right"]])
     groups = dict(ctx.groups, ORN_appetitive=orns)
@@ -61,7 +61,7 @@ def run_one(job):
     schedule, dynamic = [], None
     if transducer:
         # Concentration 0 -> 1 at 3 s -> low/high at 6 s, through the ORN model.
-        orn = OrnTransducer(brain, orns, gain_hz=high)
+        orn = OrnTransducer(brain, orns, gain_hz=high, **kw)
         level = lambda t: 0.0 if (not odor or t < 3.0) else (1.0 if t < 6.0 else low / high)  # noqa: E731
         dynamic = lambda t: orn(level(t), 1e-3)  # noqa: E731
     elif odor:
@@ -85,13 +85,17 @@ def main(argv=None) -> int:
     parser.add_argument("--high-hz", type=float, default=150.0)
     parser.add_argument("--low-hz", type=float, default=0.0)
     parser.add_argument("--transducer", action="store_true", help="drive ORNs through OrnTransducer (adaptation + offset inhibition)")
+    parser.add_argument("--transducer-beta", type=float, default=None, help="OrnTransducer adaptation depth (default 0.7)")
+    parser.add_argument("--transducer-tau-s", type=float, default=None, help="OrnTransducer adaptation time constant (default 1 s)")
+    parser.add_argument("--transducer-inhibition", type=float, default=None, help="OrnTransducer offset-inhibition scale (default 0.2)")
     parser.add_argument("--bg-hz", type=float, default=100.0)
     parser.add_argument("--bg-mv", type=float, default=6.0)
     parser.add_argument("--pdm-input-gain", type=float, default=1.0, help="scale every synapse onto the PDM-DNs (fitted excitability; 1 = fit as is)")
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
-    jobs = [(s, odor, args.high_hz, args.low_hz, args.transducer) for s in args.seeds for odor in (True, False)]
+    kw = {k: v for k, v in (("beta", args.transducer_beta), ("tau_s", args.transducer_tau_s), ("inhibition_scale", args.transducer_inhibition)) if v is not None}
+    jobs = [(s, odor, args.high_hz, args.low_hz, args.transducer, kw) for s in args.seeds for odor in (True, False)]
     with ProcessPoolExecutor(max_workers=args.workers, initializer=_setup, initargs=(args.fit, args.bg_hz, args.bg_mv, args.pdm_input_gain)) as pool:
         rows = list(pool.map(run_one, jobs))
     summary = {}
@@ -113,7 +117,7 @@ def main(argv=None) -> int:
             "seeds_decrease_lt_minus_1hz": int(sum(v < -1.0 for v in corrected)),
             "onset_response_control_corrected_median": round(float(np.median(onset)), 2),
         }
-    report = {"fit": args.fit, "pdm_input_gain": args.pdm_input_gain, "transducer": args.transducer, "high_hz": args.high_hz, "low_hz": args.low_hz, "windows_s": WINDOWS, "summary": summary, "runs": rows}
+    report = {"fit": args.fit, "pdm_input_gain": args.pdm_input_gain, "transducer": args.transducer, "transducer_kw": kw, "high_hz": args.high_hz, "low_hz": args.low_hz, "windows_s": WINDOWS, "summary": summary, "runs": rows}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(summary, indent=2))

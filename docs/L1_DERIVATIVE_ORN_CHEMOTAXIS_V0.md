@@ -84,6 +84,41 @@ Sideways resistance alone makes the trunk slide backward while it straightens: 4
 
 Navigation is still absent (eligible: tau 1 s, mean NI −0.10), so nothing is adopted. With about 5 turns per minute of about 20°, a larva cannot reverse its heading within 60 s even if every turn were correct. What matters now is turn direction: which side the larva resumes running on.
 
+## 6. Sweep acceptance and a longer assay (train seeds, negative)
+
+The sweep-by-sweep diagnosis used the ground-slip body (tau 1 s + backward), 4 seeds × 4 bearings, 60 s, 106 head sweeps, split into quartiles of the odor change at the head during the sweep:
+
+| Odor change during sweep | PDM-DN during sweep | Run resumes (gap ≥ 2 s) |
+|---|---|---|
+| strongest fall | 6.2 Hz | 41% |
+| mild fall | 5.8 Hz | 77% |
+| mild rise | 5.5 Hz | 58% |
+| strongest rise | 4.3 Hz | 70% |
+
+The sweep signal reaches PDM-DN (about 2 Hz between the extreme quartiles). Acceptance leans the right way at the extremes, but not monotonically.
+
+The 180 s assay was fixed before running. The gradient is 80/m, so the concentration stays inside [0, 1]. Mean NI over 4 bearings × 4 seeds:
+
+| Body | NI 0 / 90 / 180 / 270 | Mean |
+|---|---|---|
+| ground slip (tau 1 s + backward) | +0.10 / 0.00 / −0.07 / +0.21 | +0.06 |
+| isotropic ground | +0.40 / −0.14 / −0.41 / +0.26 | +0.03 |
+
+Both are below 0.15. The ground-slip body loses its start heading (0 and 180 converge), but it does not head up the gradient. In both bodies, bearing 270 is positive and bearing 90 is not, which points to a left-right turning bias rather than gradient following.
+
+A missing piece was found: the chemotaxis runs did not use the PDM-DN → SEZ-DN1 stop relay (the crawl battery does), so the larva kept crawling while casting. Real larvae stop while they cast (Tastekin 2018) and resume in the head's direction. That is tested next (`chemo_v6`).
+
+## 7. Stop while casting (train seeds, negative for navigation)
+
+The PDM-DN → SEZ-DN1 stop relay was added to the ground-slip body. Rule (`chemo_v6/grid.sh`): no-odor turn rate 2.4-4.75 /min and net speed ≥ 15 µm/s; then the best mean NI over 4 bearings (100/m, 120 s, seeds 0-3); adopt if > 0.15.
+
+| SEZ relay | No-odor turns /min | Sweeps / turn | Bent ≥ 30° | Speed µm/s | Mean NI |
+|---|---|---|---|---|---|
+| 3e-10 | 4.5 | 1.44 | 0.21 | 32.7 | +0.04 |
+| 9e-10 | 3.75 | 1.47 | **0.27** | 30.3 | +0.02 |
+
+Not adopted. With relay 9e-10, all four no-odor movement rows fall in the paper bands: turn rate, sweeps per turn (which failed in v7g3), bent frames and speed. That body is the best natural-movement candidate so far, but it still does not navigate. At resting PDM-DN rates the relay barely stops the larva: speed changes little.
+
 ## Next (updated)
 
 1. Sweep acceptance: check, sweep by sweep, whether the run resumes more often after a sweep toward higher odor (Luo 2010: sweeps toward the favourable side are accepted more often). That requires PDM-DN to drop within a sweep (about 1.5 s) and the gate to close before the cast generator switches sides.
