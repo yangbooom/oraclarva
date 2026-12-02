@@ -7,7 +7,7 @@ Geometry and mechanics come from the provenance-aware body specification.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from math import cos, isfinite, pi, sin, sqrt
+from math import cos, exp, isfinite, pi, sin, sqrt
 from typing import Iterable, Mapping, Protocol
 
 from .body import BodyModelSpec, SegmentGeometry
@@ -361,7 +361,17 @@ class ScientificBody3D:
         contact_surface: ContactSurface | None = None,
         contact_friction_coefficient: float = 0.0,
         external_accelerations_m_s2: Mapping[int, Vec3] | None = None,
+        lateral_slip_tau_s: float | None = None,
+        lateral_free_head_nodes: int = 0,
+        resist_backward_slip: bool = False,
     ) -> None:
+        if lateral_slip_tau_s is not None and lateral_slip_tau_s <= 0.0:
+            raise ValueError("lateral slip time constant must be positive")
+        step_start = (
+            None
+            if lateral_slip_tau_s is None
+            else [particle.position for particle in self.particles]
+        )
         if ground_z is not None and contact_surface is not None:
             raise ValueError("provide either ground_z or a contact surface")
         if contact_friction_coefficient < 0.0:
@@ -708,6 +718,36 @@ class ScientificBody3D:
                             particle.position.y,
                             ground_z + clearance,
                         )
+
+        if step_start is not None and ground_z is not None:
+            # Anisotropic ground resistance over the whole step, constraint
+            # corrections included: in contact, sideways slip of the trunk is
+            # resisted (denticle bands; resistive-force view of crawling) while
+            # motion along the body is not. Bending then has to be taken up by
+            # motion along the body axis, so the trunk follows the head's path.
+            # The first ``lateral_free_head_nodes`` nodes are exempt so the head
+            # can still sweep. Of each step's sideways slip only the fraction
+            # 1 - exp(-dt / tau) is kept, so a sideways displacement demanded by
+            # the constraints settles over about tau. MODEL_ASSUMPTION tau.
+            kept = 1.0 - exp(-dt_s / float(lateral_slip_tau_s))
+            for index in range(int(lateral_free_head_nodes), len(self.particles)):
+                particle = self.particles[index]
+                if particle.inverse_mass == 0:
+                    continue
+                if particle.position.z > ground_z + self._node_clearance(index) + 1e-12:
+                    continue
+                tangent = self._node_tangent_xy(index)
+                lateral = Vec3(-tangent.y, tangent.x, 0.0)
+                delta = particle.position - step_start[index]
+                slip = delta.dot(lateral)
+                correction = lateral * (slip * (1.0 - kept))
+                if resist_backward_slip:
+                    # Backward sliding is resisted too (rear-pointing denticles);
+                    # the node tangent points from head to tail.
+                    axial = delta.dot(tangent)
+                    if axial > 0.0:
+                        correction = correction + tangent * (axial * (1.0 - kept))
+                particle.position = particle.position - correction
 
     def _node_clearance(self, node_index: int) -> float:
         adjacent = []

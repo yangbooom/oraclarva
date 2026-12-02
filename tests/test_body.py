@@ -1,4 +1,4 @@
-from math import isclose, pi
+from math import exp, isclose, pi
 
 import pytest
 from math import atan2, degrees, hypot, pi
@@ -317,3 +317,59 @@ def test_bilateral_activation_rejects_commands_and_invalid_pairs():
         body.set_bilateral_activations({"A4": (1.0,)})
     with pytest.raises(ValueError, match="bilateral muscle activation"):
         body.set_bilateral_activations({"A4": (1.1, 0.0)})
+
+
+def test_lateral_slip_time_constant_resists_sideways_but_not_axial_motion():
+    def shift(acceleration: Vec3, tau_s):
+        body = ScientificBody3D(load_body_spec())
+        before = [item.position for item in body.particles]
+        body.step(
+            0.001,
+            gravity=Vec3(0.0, 0.0, 0.0),
+            ground_z=0.0,
+            external_accelerations_m_s2={
+                index: acceleration for index in range(len(body.particles))
+            },
+            velocity_retention=0.0,
+            lateral_slip_tau_s=tau_s,
+            lateral_free_head_nodes=2,
+        )
+        return [a - b for a, b in zip((p.position for p in body.particles), before)]
+
+    sideways_free = shift(Vec3(0.0, 1.0, 0.0), None)
+    sideways = shift(Vec3(0.0, 1.0, 0.0), 1.0)
+    axial = shift(Vec3(1.0, 0.0, 0.0), 1.0)
+    axial_free = shift(Vec3(1.0, 0.0, 0.0), None)
+    # head nodes stay free; trunk keeps only 1 - exp(-0.001 / 1) of the slip
+    assert sideways[0].y == pytest.approx(sideways_free[0].y)
+    assert abs(sideways[-1].y) < 0.01 * abs(sideways_free[-1].y)
+    assert axial[-1].x == pytest.approx(axial_free[-1].x)
+    with pytest.raises(ValueError, match="slip time constant"):
+        ScientificBody3D(load_body_spec()).step(0.001, lateral_slip_tau_s=0.0)
+
+
+def test_backward_slip_resistance_keeps_forward_motion():
+    def shift_x(acceleration_x: float, backward: bool) -> float:
+        body = ScientificBody3D(load_body_spec())
+        tail = body.particles[-1].position
+        body.step(
+            0.001,
+            gravity=Vec3(0.0, 0.0, 0.0),
+            ground_z=0.0,
+            external_accelerations_m_s2={
+                index: Vec3(acceleration_x, 0.0, 0.0)
+                for index in range(len(body.particles))
+            },
+            velocity_retention=0.0,
+            lateral_slip_tau_s=1.0,
+            resist_backward_slip=backward,
+        )
+        return body.particles[-1].position.x - tail.x
+
+    # node tangents point head -> tail; find which x sign is "backward"
+    body = ScientificBody3D(load_body_spec())
+    backward_sign = 1.0 if body.particles[-1].position.x > body.particles[0].position.x else -1.0
+    assert shift_x(backward_sign, True) == pytest.approx(
+        shift_x(backward_sign, False) * (1.0 - exp(-0.001)), rel=1e-6
+    )
+    assert shift_x(-backward_sign, True) == pytest.approx(shift_x(-backward_sign, False))

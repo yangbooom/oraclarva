@@ -172,6 +172,9 @@ def add_body_args(parser):
     parser.add_argument("--cast-body", action="store_true", help="cast body: head-cast generator gated by PDM-DN (steering.cast_body_config)")
     parser.add_argument("--gate-current-a", type=float, default=None, help="cast body: PDM-DN gate current per trace unit (default: cast_body_config)")
     parser.add_argument("--cast-steering-input-a", type=float, default=None, help="cast body: steering-DN spike -> same-side cast neuron current (default: cast_body_config)")
+    parser.add_argument("--lateral-slip-tau-s", type=float, default=None, help="cast body: time constant of sideways trunk slip on the ground (default: none = isotropic ground)")
+    parser.add_argument("--resist-backward-slip", action="store_true", help="with --lateral-slip-tau-s: resist backward trunk sliding too")
+    parser.add_argument("--lateral-free-head-nodes", type=int, default=2, help="head nodes exempt from --lateral-slip-tau-s")
     parser.add_argument("--steering-crossed-inhibition-a", type=float, default=0.0, help="steering-DN spike -> opposite relay inhibition (0 = none)")
     parser.add_argument("--gvli-current-a", type=float, default=0.0, help="GVLI -> MN inhibition (model of record: 1e-9; 0 = no GVLI)")
     parser.add_argument("--gvli-tau-s", type=float, default=1.2, help="GVLI gate decay")
@@ -207,6 +210,12 @@ def body_params(args):
         cast["steering_input_current_a"] = args.cast_steering_input_a
     if cast:
         out["cast_overrides"] = {"cast_generator": cast}
+    if args.lateral_slip_tau_s is not None:
+        out.setdefault("cast_overrides", {}).update(
+            lateral_slip_tau_s=args.lateral_slip_tau_s,
+            lateral_free_head_nodes=args.lateral_free_head_nodes,
+            resist_backward_slip=args.resist_backward_slip,
+        )
     return out
 
 
