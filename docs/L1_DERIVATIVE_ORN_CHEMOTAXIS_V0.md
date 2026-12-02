@@ -65,6 +65,30 @@ The rule picks steering input 1e-10 with gate 1.2e-11 (+0.10). That is below 0.1
 
 Even where turning is biased (3e-11 / 1e-11: 2.9 vs 6.3 /min), the navigation index does not improve. Head sweeps reach about 50°, but the median heading change per turn is only 7-14°. In the cast body the head returns to the midline before forward crawling resumes, so the body does not follow the head. A turn re-samples the gradient but barely reorients the larva.
 
+## 5. Ground friction so the trunk follows the head (body, negative for navigation)
+
+Diagnosis on one seed (no odor, 40 s): the larva crawls just as fast while bent (46 vs 50 µm/s). But when the head bends by +65°, the rear half rotates about −20°, and both swing back when the bend relaxes. The body acts like a free elastic beam because ground friction acted only on carried-over velocity. Constraint corrections (bending, straightening) were never resisted by the ground.
+
+New body option (off by default): `lateral_slip_tau_s`, set with `--lateral-slip-tau-s`. In contact, sideways slip of trunk nodes over a whole step, constraint corrections included, settles with time constant tau. Head nodes 0-1 stay free (`--lateral-free-head-nodes`). `--resist-backward-slip` resists backward sliding the same way (rear-pointing denticles). Straight crawling is unchanged by lateral resistance alone; with backward resistance its net speed rises (12.9 → 28.9 µm/s, one seed, 20 s). Tau is a MODEL_ASSUMPTION.
+
+Same rule as section 4 (no-odor speed ≥ 20 µm/s, turn rate 2.4-4.75 /min, best mean NI, adopt if > 0.15), on the section-4 pick (steering input 1e-10, gate 1.2e-11):
+
+| Ground | tau | No-odor turns /min | Speed µm/s | Sweeps / turn | Bent ≥ 30° | Turn angle (median) | Mean NI |
+|---|---|---|---|---|---|---|---|
+| isotropic | none | 3.75 | 20.5 | 4.67 | n/a | 7-14° | +0.10 |
+| sideways only | 0.1 / 0.3 / 1 s | 5.75 / 5.5 / 4.75 | 11.2 / 9.6 / 7.7 | 1.05-1.87 | 0.13-0.24 | 8-17° | +0.04 to +0.06 |
+| sideways + backward | 0.3 s | 5.5 | 32.1 | 1.82 | 0.21 | 16-32° | +0.06 |
+| sideways + backward | 1 s | 4.5 | 32.7 | 1.44 | 0.21 | 17-27° | −0.10 |
+
+Sideways resistance alone makes the trunk slide backward while it straightens: 45% of samples move backward against 25% before, and net speed drops. Adding backward resistance fixes that. The heading change per turn then roughly doubles, and sweeps per turn (1.44) and speed fall inside the paper bands. Bent frames (21%) drop just below the band (22.5-37.5%), though.
+
+Navigation is still absent (eligible: tau 1 s, mean NI −0.10), so nothing is adopted. With about 5 turns per minute of about 20°, a larva cannot reverse its heading within 60 s even if every turn were correct. What matters now is turn direction: which side the larva resumes running on.
+
+## Next (updated)
+
+1. Sweep acceptance: check, sweep by sweep, whether the run resumes more often after a sweep toward higher odor (Luo 2010: sweeps toward the favourable side are accepted more often). That requires PDM-DN to drop within a sweep (about 1.5 s) and the gate to close before the cast generator switches sides.
+2. A longer assay (for example 180 s) chosen before running, since even ideal turns of about 20° need more than 60 s to reverse.
+
 ## Result
 
 - Brain: a derivative ORN front end (perfect adaptation) with PDM-DN input gain 8 makes PDM-DN separate falling from rising odor at gradient rates: 1.9 Hz at 0.008/s, against 0.2 Hz in v7. In the body, PDM-DN is about 1.5-2 Hz higher heading down than heading up.

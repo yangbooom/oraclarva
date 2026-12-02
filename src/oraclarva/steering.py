@@ -1218,6 +1218,13 @@ class AxialSteeringLarva:
                 velocity_retention=float(coupling["body_velocity_retention"]),
                 ground_velocity_retention_by_node=last_retention,
                 active_curvature_gain=self.active_curvature_gain,
+                lateral_slip_tau_s=self.config["parameters"].get("lateral_slip_tau_s"),
+                lateral_free_head_nodes=int(
+                    self.config["parameters"].get("lateral_free_head_nodes", 0)
+                ),
+                resist_backward_slip=bool(
+                    self.config["parameters"].get("resist_backward_slip", False)
+                ),
                 passive_planar_bending_stiffness_ratio=float(
                     coupling["passive_planar_bending_stiffness_ratio"]
                 ),
