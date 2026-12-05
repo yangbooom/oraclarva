@@ -1,0 +1,199 @@
+{
+  "schema_version": 1,
+  "model_id": "dmel_l1_body_v1_30h",
+  "organism": "Drosophila melanogaster",
+  "stage": "L1, 30 +/- 2 h after egg laying (behaviour reference age)",
+  "coordinate_system": {
+    "x": "anterior_to_posterior",
+    "y": "left_to_right",
+    "z": "ventral_to_dorsal",
+    "unit": "metre"
+  },
+  "global_geometry": {
+    "total_length_m": {
+      "nominal": 0.00129,
+      "lower": 0.0011,
+      "upper": 0.0014,
+      "provenance": "observed",
+      "source_id": "almeida_carvalho_2017",
+      "note": "Median length of >300 L1 larvae at 30 +/- 2 h AEL, the cohort behind the turn-direction and bend-fraction references. L1 grows from about 0.6 mm (hatching) to 1.3 mm (moult): Schumann & Triphan 2020."
+    },
+    "maximum_width_m": {
+      "nominal": 0.00026,
+      "lower": 0.000215,
+      "upper": 0.00029,
+      "provenance": "derived",
+      "source_id": "sun_2022",
+      "note": "No L1 width has been measured. Chosen so the segment geometry mass (with the v0 width profile, height ratio and density) equals the L3 mass of Sun et al. 2022 (1.14 mg at 3.53 mm) scaled isometrically to 1.29 mm (55.6 ug). Width/length 0.20 is within L3 descriptions (about 0.18-0.22). Lower bound: v0 width/length ratio; upper: L3 ~1 mm wide at 4.5 mm."
+    },
+    "height_to_width_ratio": {
+      "nominal": 0.9,
+      "lower": 0.75,
+      "upper": 1.0,
+      "provenance": "hypothesis",
+      "source_id": null,
+      "note": "Unloaded 3D cross-sectional measurements for newly hatched L1 were not found."
+    },
+    "density_kg_m3": {
+      "nominal": 1050.0,
+      "lower": 1000.0,
+      "upper": 1100.0,
+      "provenance": "hypothesis",
+      "source_id": null,
+      "note": "Water-rich soft-tissue prior; replace when L1 mass and volume are jointly measured."
+    }
+  },
+  "segments": [
+    {
+      "id": "PSC",
+      "anatomy": "pseudocephalon",
+      "length_fraction": 0.08,
+      "width_scale": 0.65
+    },
+    {
+      "id": "T1",
+      "anatomy": "thoracic_1",
+      "length_fraction": 0.075,
+      "width_scale": 0.78
+    },
+    {
+      "id": "T2",
+      "anatomy": "thoracic_2",
+      "length_fraction": 0.08,
+      "width_scale": 0.88
+    },
+    {
+      "id": "T3",
+      "anatomy": "thoracic_3",
+      "length_fraction": 0.085,
+      "width_scale": 0.96
+    },
+    {
+      "id": "A1",
+      "anatomy": "abdominal_1",
+      "length_fraction": 0.09,
+      "width_scale": 1.0
+    },
+    {
+      "id": "A2",
+      "anatomy": "abdominal_2",
+      "length_fraction": 0.095,
+      "width_scale": 1.03
+    },
+    {
+      "id": "A3",
+      "anatomy": "abdominal_3",
+      "length_fraction": 0.095,
+      "width_scale": 1.05
+    },
+    {
+      "id": "A4",
+      "anatomy": "abdominal_4",
+      "length_fraction": 0.095,
+      "width_scale": 1.05
+    },
+    {
+      "id": "A5",
+      "anatomy": "abdominal_5",
+      "length_fraction": 0.09,
+      "width_scale": 1.02
+    },
+    {
+      "id": "A6",
+      "anatomy": "abdominal_6",
+      "length_fraction": 0.085,
+      "width_scale": 0.95
+    },
+    {
+      "id": "A7",
+      "anatomy": "abdominal_7",
+      "length_fraction": 0.075,
+      "width_scale": 0.8
+    },
+    {
+      "id": "A8",
+      "anatomy": "terminal_abdominal",
+      "length_fraction": 0.055,
+      "width_scale": 0.6
+    }
+  ],
+  "segment_geometry_provenance": {
+    "provenance": "hypothesis",
+    "source_id": "heckscher_2012",
+    "note": "Anatomical identities are observed, but v0 length fractions and width profile are a digitization target rather than measured facts. They must be replaced by a preregistered L1 image cohort before a biological geometry claim."
+  },
+  "volume_constraint": {
+    "scope": "whole_body_cavity",
+    "provenance": "hypothesis",
+    "source_id": "heckscher_2012",
+    "note": "Drosophila abdominal regions are not treated as sealed compartments. The v0 solver preserves aggregate cavity volume and allows redistribution across mechanical region boundaries; pressure dynamics remain unmeasured."
+  },
+  "active_mechanics": {
+    "maximum_shortening_fraction": {
+      "nominal": 0.45,
+      "lower": 0.2,
+      "upper": 0.57,
+      "provenance": "fit",
+      "source_id": "sun_2022",
+      "note": "Sun et al. report about 0.2 mm shortening from a 0.35 mm L3 segment (~0.57). The lower v0 nominal avoids treating that approximate maximum as a typical contraction."
+    }
+  },
+  "source_l3_mechanics": {
+    "total_length_m": 0.0035,
+    "effective_segment_count": 11,
+    "segment_k1_n_per_m": 40.7,
+    "segment_k2_n_per_m": 58.3,
+    "segment_c_n_s_per_m": 2640.0,
+    "maximum_muscle_force_n": 0.0067,
+    "whole_body_mass_kg": 1.14e-06,
+    "provenance": "observed",
+    "source_id": "sun_2022"
+  },
+  "scaling_assumptions": {
+    "provenance": "derived",
+    "note": "Assume geometric similarity and stage-invariant effective material properties: axial k1, k2 and c scale with linear size; muscle force scales with cross-sectional area; mass scales with volume. These assumptions require L1 validation."
+  },
+  "sources": [
+    {
+      "id": "heckscher_2012",
+      "citation": "Heckscher ES, Lockery SR, Doe CQ. J Neurosci. 2012;32:12460-12471.",
+      "doi": "10.1523/JNEUROSCI.0222-12.2012",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3711835/",
+      "used_for": [
+        "L1 stage",
+        "<1 mm average length constraint",
+        "channel constraints",
+        "segment identities",
+        "muscle timing"
+      ]
+    },
+    {
+      "id": "sun_2022",
+      "citation": "Sun X et al. BMC Biology. 2022;20:130.",
+      "doi": "10.1186/s12915-022-01336-w",
+      "url": "https://doi.org/10.1186/s12915-022-01336-w",
+      "used_for": [
+        "L3 SLS parameters",
+        "L3 force",
+        "L3 mass",
+        "effective segment count",
+        "scaling baseline"
+      ]
+    },
+    {
+      "id": "almeida_carvalho_2017",
+      "citation": "Almeida-Carvalho MJ et al. J Exp Biol. 2017;220:2452-2475.",
+      "used_for": [
+        "L1 length at 30 h AEL",
+        "behaviour reference cohort"
+      ]
+    },
+    {
+      "id": "schumann_triphan_2020",
+      "citation": "Schumann I, Triphan T. Front Behav Neurosci. 2020;14:116.",
+      "used_for": [
+        "L1 length range across the instar"
+      ]
+    }
+  ]
+}

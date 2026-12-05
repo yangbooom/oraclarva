@@ -11,7 +11,6 @@ pytest.importorskip("mujoco")
 from oraclarva.mujoco_body import MujocoBodyParameters, MujocoLarvaBody  # noqa: E402
 
 SEGS = ("A6", "A5", "A4", "A3", "A2", "A1")
-LONGITUDINAL = ("DL", "DO", "VL", "VO", "VA")
 
 
 def _settled(params=None):
@@ -82,26 +81,71 @@ def test_one_sided_contraction_bends_toward_that_side(side, sign):
     assert np.abs(body.roll_angles_rad()).max() < 1e-3
 
 
-def _wave_speed_um_s(params, seconds=4.0):
+def _greaney_wave_stride_um(params, cycles=3, dt=1e-3):
+    """Stride per cycle under a wave timed by the Greaney L1 calibration medians."""
+    import json
+    from pathlib import Path
+
+    data = json.loads((Path(__file__).resolve().parents[1] / "data/validation/greaney_2026_l1_kinematics_v0.json").read_text())
+    cal = data["calibration_targets"]
+    period = cal["cycle_metrics"]["cycle_period_s"]["median"]
+    timing = {
+        seg: (cal["segments"][seg]["onset_phase_cycle_fraction"]["median"], cal["segments"][seg]["duty_cycle_percent"]["median"] / 100)
+        for seg in SEGS
+    }
     body = _settled(params)
-    ids = {s: _ids(body, s + ":", LONGITUDINAL) for s in SEGS}
-    for k in range(int(seconds * 1000)):
-        phase = (k * 1e-3) % 1.0
+    ids = {seg: _ids(body, seg + ":") for seg in SEGS}
+    per = int(period / dt)
+    xs = []
+    for k in range(cycles * per):
+        phase = (k * dt / period) % 1.0
         acts = {}
-        for j, s in enumerate(SEGS):
-            on = (phase - j * 0.65 / len(SEGS)) % 1.0 < 0.35
-            for i in ids[s]:
-                acts[i] = 1.0 if on else 0.0
+        for seg, (onset, duty) in timing.items():
+            on = 1.0 if (phase - onset) % 1.0 < duty else 0.0
+            for i in ids[seg]:
+                acts[i] = on
         body.set_fiber_activations(acts)
-        body.step(1e-3)
-        if k == 999:
-            start = body.node_positions_m().mean(0)
-    return -(body.node_positions_m().mean(0) - start)[0] / (seconds - 1.0) * 1e6
+        body.step(dt)
+        if k % per == per - 1:
+            xs.append(body.node_positions_m().mean(0)[0])
+    return -(xs[-1] - xs[0]) / (len(xs) - 1) * 1e6
 
 
 @pytest.mark.slow
-def test_posterior_to_anterior_wave_moves_forward_only_with_denticle_anisotropy():
-    forward = _wave_speed_um_s(MujocoBodyParameters())
-    isotropic = _wave_speed_um_s(MujocoBodyParameters(drag_forward_n_s_per_m=0.05))
-    assert forward > 10.0
-    assert abs(isotropic) < 0.2 * forward
+def test_l1_timed_wave_stride_matches_l1_and_needs_denticle_anisotropy():
+    # calibrated on the Greaney calibration animals (docs step 3b); the held-out
+    # band is 129.8-159.7 um
+    stride = _greaney_wave_stride_um(MujocoBodyParameters())
+    isotropic = _greaney_wave_stride_um(MujocoBodyParameters(drag_forward_n_s_per_m=0.05))
+    assert 125.0 < stride < 165.0
+    assert isotropic < 0.5 * stride
+
+
+def test_default_geometry_is_the_30h_l1_cohort():
+    body = MujocoLarvaBody()
+    assert body.spec.total_length.nominal == pytest.approx(1.29e-3)
+    # width chosen so geometry mass equals Sun 2022 L3 mass scaled isometrically
+    l3_scaled = 1.14e-6 * (1.29 / 3.53) ** 3
+    assert body.spec.geometry_mass_kg == pytest.approx(l3_scaled, rel=0.01)
+    assert body.spec.total_length.provenance == "observed"
+    assert body.spec.maximum_width.provenance == "derived"
+
+
+def test_steering_view_ignores_xpbd_shortcuts_and_moves_only_by_fibers():
+    from oraclarva.mujoco_body import MujocoSteeringBody
+
+    view = MujocoSteeringBody(_settled())
+    before = [p.position for p in view.particles]
+    # XPBD-only options (node accelerations, retention, curvature) have no effect
+    view.set_bilateral_activations({"A3": (1.0, 0.0)})
+    for _ in range(200):
+        view.step(1e-3, external_accelerations_m_s2={0: (1.0, 0.0, 0.0)}, active_curvature_gain=0.05)
+    after = [p.position for p in view.particles]
+    assert max(abs(a.x - b.x) + abs(a.y - b.y) for a, b in zip(before, after)) < 1e-6
+    view.set_fiber_activations({i: 1.0 for i in _ids(view.mujoco, "A3:left")})
+    for _ in range(300):
+        view.step(1e-3)
+    assert view.segment_length_m(6) < 0.9 * view.geometry[6].rest_length_m
+    left = view.bilateral_surface_position_m(0, "left")
+    right = view.bilateral_surface_position_m(0, "right")
+    assert left.y < right.y

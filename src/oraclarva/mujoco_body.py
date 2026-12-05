@@ -41,7 +41,7 @@ from typing import Mapping, Sequence
 
 import numpy as np
 
-from .body import BodyModelSpec, load_body_spec
+from .body import BodyModelSpec, l1_30h_spec_path, load_body_spec
 from .hemisegment import derive_a1_left_attachment_geometry, load_a1_hemisegment_spec
 from .muscles import load_muscle_atlas
 
@@ -70,6 +70,14 @@ class MujocoBodyParameters:
     k1_n_per_m: float | None = None
     k2_n_per_m: float | None = None
     c_n_s_per_m: float | None = None
+    # Stiffness of a shortened segment relative to the SLS above (k1, k2 and c
+    # all scaled, so the relaxation time is unchanged). Sun et al. measured the
+    # SLS only in extension (~0.04 mm per segment); compression could not be
+    # measured because larvae buckle, and they name extension/compression
+    # asymmetry as a likely error. In a hydrostatic skeleton a shortening
+    # segment can push fluid into its neighbours. 1.0 = symmetric (Sun's
+    # assumption); the v1 value is calibrated on L1 contraction amplitude.
+    compression_stiffness_scale: float = 0.3
     # extra axial damping on the slide joint (N s/m), numerical floor
     axial_damping_n_s_per_m: float = 0.01
     # bending: torque stiffness = bend_stiffness_scale * k1 * r^2 (N m/rad)
@@ -87,9 +95,10 @@ class MujocoBodyParameters:
     # ground friction
     base_friction: float = 0.01
     # Ground law: direction-dependent viscous drag per node (N s/m), gated by
-    # contact. Backward : forward = 10 follows Sun et al. 2022's assumption and
-    # denticle polarity (most rows point posteriorly); no measurement exists.
-    drag_forward_n_s_per_m: float = 0.005
+    # contact. Backward > forward follows denticle polarity (most rows point
+    # posteriorly); no measurement exists. The ratio 2.2 is calibrated on L1
+    # stride (docs/L1_MUJOCO_BODY_V1.md, step 3b); Sun et al. assumed 10.
+    drag_forward_n_s_per_m: float = 0.05 / 2.2
     drag_backward_n_s_per_m: float = 0.05
     drag_lateral_n_s_per_m: float = 0.05
     # normal force at which the contact gate is fully open (N)
@@ -329,7 +338,7 @@ class MujocoLarvaBody:
         import mujoco  # noqa: PLC0415
 
         self._mj = mujoco
-        self.spec = spec or load_body_spec()
+        self.spec = spec or load_body_spec(l1_30h_spec_path())
         self.params = params or MujocoBodyParameters()
         mech = self.spec.scaled_mechanics()
         p = self.params
@@ -359,6 +368,7 @@ class MujocoLarvaBody:
         self.inert_fibers = tuple(f.fiber_id for f in self.fibers if f.inert)
         self._ground_ax = [mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_ACTUATOR, f"ground_ax{i}") for i in range(self.n_nodes)]
         self._ground_lat = [mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_ACTUATOR, f"ground_lat{i}") for i in range(self.n_nodes)]
+        self._k1 = float(mech.segment_k1_n_per_m if p.k1_n_per_m is None else p.k1_n_per_m) * K_AX
         # Maxwell arm state (force in N) per segment slide
         self._maxwell = np.zeros(self.n_nodes)
         self._normal = np.zeros(self.n_nodes)
@@ -393,12 +403,20 @@ class MujocoLarvaBody:
         mj, m, d, p = self._mj, self.model, self.data, self.params
         dt = m.opt.timestep
         k2, c = float(p.k2_n_per_m) * K_AX, float(p.c_n_s_per_m) * K_AX
+        decay = np.exp(-dt * k2 / c) if c > 0 else 0.0
+        soft = 1.0 - p.compression_stiffness_scale
         for i in range(1, self.n_nodes):
-            v = d.qvel[self._ax_dof[i]]
+            dof = self._ax_dof[i]
+            v = d.qvel[dof]
+            q = d.qpos[self._ax_qpos[i]]  # < 0: segment shorter than rest
+            k2_eff = k2 if q >= 0.0 else k2 * p.compression_stiffness_scale
             # dF/dt = k2 * v - (k2 / c) * F   (exact decay for the relaxation part)
-            decay = np.exp(-dt * k2 / c) if c > 0 else 0.0
-            self._maxwell[i] = self._maxwell[i] * decay + k2 * v * dt
-            d.qfrc_passive[self._ax_dof[i]] -= self._maxwell[i]
+            self._maxwell[i] = self._maxwell[i] * decay + k2_eff * v * dt
+            d.qfrc_passive[dof] -= self._maxwell[i]
+            if q < 0.0 and soft != 0.0:
+                # the joint spring applies -k1 q; in compression it should be
+                # -scale * k1 q
+                d.qfrc_passive[dof] += soft * self._k1 * q
         self._update_ground()
 
     def _update_ground(self) -> None:
@@ -479,3 +497,54 @@ class MujocoLarvaBody:
     def segment_lengths_m(self) -> np.ndarray:
         pos = self.node_positions_m()
         return np.linalg.norm(np.diff(pos, axis=0), axis=1)
+
+
+class _NodeView:
+    __slots__ = ("position",)
+
+    def __init__(self, position) -> None:
+        self.position = position
+
+
+class MujocoSteeringBody:
+    """The MuJoCo body seen through the interface steering.py reads.
+
+    Motion comes only from fiber activations (``set_fiber_activations``).
+    ``step`` accepts the XPBD body's keyword arguments and ignores all of them:
+    external node accelerations, ground velocity retention set from muscle
+    activation, active curvature and lateral slip settling are shortcuts of the
+    XPBD body that this body replaces with tendons and fixed ground physics.
+    ``set_bilateral_activations`` is a no-op for the same reason.
+    """
+
+    def __init__(self, body: MujocoLarvaBody) -> None:
+        from .body3d import Vec3
+
+        self._vec3 = Vec3
+        self.mujoco = body
+        self.geometry = body.geometry
+        self.fiber_activation_calls = 0
+
+    @property
+    def particles(self) -> list[_NodeView]:
+        v = self._vec3
+        return [_NodeView(v(*map(float, p))) for p in self.mujoco.node_positions_m()]
+
+    def segment_length_m(self, index: int) -> float:
+        return float(self.mujoco.segment_lengths_m()[index])
+
+    def node_tangent_xy(self, node_index: int):
+        return self._vec3(*map(float, self.mujoco.node_tangent_xy(node_index)))
+
+    def bilateral_surface_position_m(self, node_index: int, side: str):
+        return self._vec3(*map(float, self.mujoco.bilateral_surface_position_m(node_index, side)))
+
+    def set_bilateral_activations(self, activations) -> None:  # noqa: ARG002
+        return None
+
+    def set_fiber_activations(self, activations: Mapping[str, float]) -> None:
+        self.fiber_activation_calls += 1
+        self.mujoco.set_fiber_activations(activations)
+
+    def step(self, dt: float, **_xpbd_only_options) -> None:
+        self.mujoco.step(dt)

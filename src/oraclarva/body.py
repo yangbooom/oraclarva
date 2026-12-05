@@ -101,8 +101,8 @@ class BodyModelSpec:
             raise ValueError(f"segment length fractions sum to {fraction_sum}, expected 1")
         if any(segment.length_fraction <= 0 or segment.width_scale <= 0 for segment in self.segments):
             raise ValueError("segment geometry values must be positive")
-        if self.total_length.upper > 0.001:
-            raise ValueError("L1 upper length exceeds the cited <1 mm cohort constraint")
+        if self.total_length.upper > 0.0015:
+            raise ValueError("L1 upper length exceeds 1.5 mm (largest L1 reported, Schumann & Triphan 2020)")
 
     def segment_geometry(self) -> tuple[SegmentGeometry, ...]:
         length = self.total_length.nominal
@@ -162,6 +162,11 @@ class BodyModelSpec:
 
 def default_spec_path() -> Path:
     return Path(__file__).resolve().parents[2] / "data" / "body" / "l1_body_v0.json"
+
+
+def l1_30h_spec_path() -> Path:
+    """Body spec rescaled to the 30 h L1 cohort used for behaviour references."""
+    return Path(__file__).resolve().parents[2] / "data" / "body" / "l1_body_v1_30h.json"
 
 
 def load_body_spec(path: str | Path | None = None) -> BodyModelSpec:
