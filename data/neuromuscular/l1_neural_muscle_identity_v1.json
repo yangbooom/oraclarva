@@ -1,0 +1,4770 @@
+{
+  "schema_version": 1,
+  "model_id": "dmel_l1_neural_muscle_identity_v1",
+  "status": "identity_event_mapping_only_not_activation_or_mechanics",
+  "stage": "L1",
+  "sources": [
+    {
+      "source_id": "zarin_2019_table1",
+      "local_artifact": "data/neuromuscular/zarin_2019_table1.json",
+      "used_for": "Ib motor-neuron classes and their target muscles",
+      "provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_id": "zarin_2019_supp1_catmaid",
+      "local_artifact": "data/neuromuscular/zarin_2019_catmaid_snapshot.json",
+      "used_for": "A1 (MN25: A2) reconstructed motor neurons, left and right",
+      "provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "model_id": "dmel_l1_neural_muscle_identity_v0",
+      "used_for": "tie-break for muscles listed under two Ib classes",
+      "provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "model_id": "dmel_l1_abdominal_muscle_template_v0",
+      "local_artifact": "data/muscles/l1_abdominal_muscle_template_v0.json",
+      "used_for": "358-fiber A1-A6 identity namespace",
+      "provenance": "MEASURED_PUBLISHED_AND_ANATOMY_DERIVED"
+    }
+  ],
+  "event_semantics": {
+    "rule": "one source-node spike emits one event to each explicitly mapped named fiber unless that fiber is lesioned",
+    "provenance": "ANATOMY_DERIVED",
+    "activation_dynamics_executed": false,
+    "individual_geometry_executed": false,
+    "mechanical_force_executed": false,
+    "nmj_location_claimed": false
+  },
+  "summary": {
+    "atlas_fibers": 358,
+    "mapped_unique_fibers": 336,
+    "unmapped_fibers": 22,
+    "unmapped_muscles": [
+      "12",
+      "25"
+    ],
+    "observed_identity_mappings": 56,
+    "derived_identity_mappings": 280,
+    "total_identity_mappings": 336,
+    "ib_motor_classes": 24,
+    "blocked_segments": [
+      "A7"
+    ]
+  },
+  "mappings": [
+    {
+      "source_node_id": "motor_identity:10649843:left",
+      "fiber_id": "A1:left:M1:DA1",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "1",
+        "synonym": "DA1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN1",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:14047130:left",
+      "fiber_id": "A1:left:M2:DA2",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "2",
+        "synonym": "DA2",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN2",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:14088149:left",
+      "fiber_id": "A1:left:M3:DA3",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "3",
+        "synonym": "DA3",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN3",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:14087339:left",
+      "fiber_id": "A1:left:M4:LL1",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "4",
+        "synonym": "LL1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN4",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:4028114:left",
+      "fiber_id": "A1:left:M5:LO1",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "5",
+        "synonym": "LO1",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN5",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:20901073:left",
+      "fiber_id": "A1:left:M6:VL3",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "6",
+        "synonym": "VL3",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN6/7",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:20901073:left",
+      "fiber_id": "A1:left:M7:VL4",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "7",
+        "synonym": "VL4",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN6/7",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:4326468:left",
+      "fiber_id": "A1:left:M8:SBM",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "8",
+        "synonym": "SBM",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN8",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:14085813:left",
+      "fiber_id": "A1:left:M9:DO1",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "9",
+        "synonym": "DO1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN9",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:8026224:left",
+      "fiber_id": "A1:left:M10:DO2",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "10",
+        "synonym": "DO2",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN10",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:14088451:left",
+      "fiber_id": "A1:left:M11:DO3",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "11",
+        "synonym": "DO3",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN11",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:19111930:left",
+      "fiber_id": "A1:left:M13:VL2",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "13",
+        "synonym": "VL2",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN13",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:14045016:left",
+      "fiber_id": "A1:left:M14:VO2",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "14",
+        "synonym": "VO2",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN14",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:14203725:left",
+      "fiber_id": "A1:left:M15:VO4",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "15",
+        "synonym": "VO4",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:14203725:left",
+      "fiber_id": "A1:left:M16:VO5",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "16",
+        "synonym": "VO5",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:19139253:left",
+      "fiber_id": "A1:left:M17:VO6",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "17",
+        "synonym": "VO6",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16/17",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:14199031:left",
+      "fiber_id": "A1:left:M18:DT1",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "18",
+        "synonym": "DT1",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN18",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:14086309:left",
+      "fiber_id": "A1:left:M19:DO4",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "19",
+        "synonym": "DO4",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN19",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:16433395:left",
+      "fiber_id": "A1:left:M20:DO5",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "20",
+        "synonym": "DO5",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN20",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:6467481:left",
+      "fiber_id": "A1:left:M21:LT1",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "21",
+        "synonym": "LT1",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN21/22",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:6467481:left",
+      "fiber_id": "A1:left:M22:LT2",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "22",
+        "synonym": "LT2",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN21/22",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:4289773:left",
+      "fiber_id": "A1:left:M23:LT3",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "23",
+        "synonym": "LT3",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN23/24",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:4289773:left",
+      "fiber_id": "A1:left:M24:LT4",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "24",
+        "synonym": "LT4",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN23/24",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:4524871:left",
+      "fiber_id": "A1:left:M26:VA1",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "26",
+        "synonym": "VA1",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN26",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:4326520:left",
+      "fiber_id": "A1:left:M27:VA2",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "27",
+        "synonym": "VA2",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN27",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:5899328:left",
+      "fiber_id": "A1:left:M28:VO3",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "28",
+        "synonym": "VO3",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN28",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:4274364:left",
+      "fiber_id": "A1:left:M29:VA3",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "29",
+        "synonym": "VA3",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN29",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:14194234:left",
+      "fiber_id": "A1:left:M30:VO1",
+      "segment": "A1",
+      "side": "left",
+      "muscle": {
+        "number": "30",
+        "synonym": "VO1",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN30",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:4488976:right",
+      "fiber_id": "A1:right:M1:DA1",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "1",
+        "synonym": "DA1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN1",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:14048287:right",
+      "fiber_id": "A1:right:M2:DA2",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "2",
+        "synonym": "DA2",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN2",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:14045854:right",
+      "fiber_id": "A1:right:M3:DA3",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "3",
+        "synonym": "DA3",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN3",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:14047945:right",
+      "fiber_id": "A1:right:M4:LL1",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "4",
+        "synonym": "LL1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN4",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:4535767:right",
+      "fiber_id": "A1:right:M5:LO1",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "5",
+        "synonym": "LO1",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN5",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:20901068:right",
+      "fiber_id": "A1:right:M6:VL3",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "6",
+        "synonym": "VL3",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN6/7",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:20901068:right",
+      "fiber_id": "A1:right:M7:VL4",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "7",
+        "synonym": "VL4",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN6/7",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:4881629:right",
+      "fiber_id": "A1:right:M8:SBM",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "8",
+        "synonym": "SBM",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN8",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:14047554:right",
+      "fiber_id": "A1:right:M9:DO1",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "9",
+        "synonym": "DO1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN9",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:14047760:right",
+      "fiber_id": "A1:right:M10:DO2",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "10",
+        "synonym": "DO2",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN10",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:10013402:right",
+      "fiber_id": "A1:right:M11:DO3",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "11",
+        "synonym": "DO3",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN11",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:14194703:right",
+      "fiber_id": "A1:right:M13:VL2",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "13",
+        "synonym": "VL2",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN13",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:14206438:right",
+      "fiber_id": "A1:right:M14:VO2",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "14",
+        "synonym": "VO2",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN14",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:14048538:right",
+      "fiber_id": "A1:right:M15:VO4",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "15",
+        "synonym": "VO4",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:14048538:right",
+      "fiber_id": "A1:right:M16:VO5",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "16",
+        "synonym": "VO5",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:14045489:right",
+      "fiber_id": "A1:right:M17:VO6",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "17",
+        "synonym": "VO6",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16/17",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:6970942:right",
+      "fiber_id": "A1:right:M18:DT1",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "18",
+        "synonym": "DT1",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN18",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:16181494:right",
+      "fiber_id": "A1:right:M19:DO4",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "19",
+        "synonym": "DO4",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN19",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:5085455:right",
+      "fiber_id": "A1:right:M20:DO5",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "20",
+        "synonym": "DO5",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN20",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:16713121:right",
+      "fiber_id": "A1:right:M21:LT1",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "21",
+        "synonym": "LT1",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN21/22",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:16713121:right",
+      "fiber_id": "A1:right:M22:LT2",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "22",
+        "synonym": "LT2",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN21/22",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:4121534:right",
+      "fiber_id": "A1:right:M23:LT3",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "23",
+        "synonym": "LT3",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN23/24",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:4121534:right",
+      "fiber_id": "A1:right:M24:LT4",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "24",
+        "synonym": "LT4",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN23/24",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:4397287:right",
+      "fiber_id": "A1:right:M26:VA1",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "26",
+        "synonym": "VA1",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN26",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:4101976:right",
+      "fiber_id": "A1:right:M27:VA2",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "27",
+        "synonym": "VA2",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN27",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:14048876:right",
+      "fiber_id": "A1:right:M28:VO3",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "28",
+        "synonym": "VO3",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN28",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:4382895:right",
+      "fiber_id": "A1:right:M29:VA3",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "29",
+        "synonym": "VA3",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN29",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "motor_identity:14087107:right",
+      "fiber_id": "A1:right:M30:VO1",
+      "segment": "A1",
+      "side": "right",
+      "muscle": {
+        "number": "30",
+        "synonym": "VO1",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN30",
+      "mapping_role": "observed_motor_identity_to_named_muscle",
+      "mapping_provenance": "MEASURED_PUBLISHED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN1",
+      "fiber_id": "A2:left:M1:DA1",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "1",
+        "synonym": "DA1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN1",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN2",
+      "fiber_id": "A2:left:M2:DA2",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "2",
+        "synonym": "DA2",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN2",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN3",
+      "fiber_id": "A2:left:M3:DA3",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "3",
+        "synonym": "DA3",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN3",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN4",
+      "fiber_id": "A2:left:M4:LL1",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "4",
+        "synonym": "LL1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN4",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN5",
+      "fiber_id": "A2:left:M5:LO1",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "5",
+        "synonym": "LO1",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN5",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN6/7",
+      "fiber_id": "A2:left:M6:VL3",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "6",
+        "synonym": "VL3",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN6/7",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN6/7",
+      "fiber_id": "A2:left:M7:VL4",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "7",
+        "synonym": "VL4",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN6/7",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN8",
+      "fiber_id": "A2:left:M8:SBM",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "8",
+        "synonym": "SBM",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN8",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN9",
+      "fiber_id": "A2:left:M9:DO1",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "9",
+        "synonym": "DO1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN9",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN10",
+      "fiber_id": "A2:left:M10:DO2",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "10",
+        "synonym": "DO2",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN10",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN11",
+      "fiber_id": "A2:left:M11:DO3",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "11",
+        "synonym": "DO3",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN11",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN13",
+      "fiber_id": "A2:left:M13:VL2",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "13",
+        "synonym": "VL2",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN13",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN14",
+      "fiber_id": "A2:left:M14:VO2",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "14",
+        "synonym": "VO2",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN14",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN15/16",
+      "fiber_id": "A2:left:M15:VO4",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "15",
+        "synonym": "VO4",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN15/16",
+      "fiber_id": "A2:left:M16:VO5",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "16",
+        "synonym": "VO5",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN15/16/17",
+      "fiber_id": "A2:left:M17:VO6",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "17",
+        "synonym": "VO6",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16/17",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN18",
+      "fiber_id": "A2:left:M18:DT1",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "18",
+        "synonym": "DT1",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN18",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN19",
+      "fiber_id": "A2:left:M19:DO4",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "19",
+        "synonym": "DO4",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN19",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN20",
+      "fiber_id": "A2:left:M20:DO5",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "20",
+        "synonym": "DO5",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN20",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN21/22",
+      "fiber_id": "A2:left:M21:LT1",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "21",
+        "synonym": "LT1",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN21/22",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN21/22",
+      "fiber_id": "A2:left:M22:LT2",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "22",
+        "synonym": "LT2",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN21/22",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN23/24",
+      "fiber_id": "A2:left:M23:LT3",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "23",
+        "synonym": "LT3",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN23/24",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN23/24",
+      "fiber_id": "A2:left:M24:LT4",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "24",
+        "synonym": "LT4",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN23/24",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN26",
+      "fiber_id": "A2:left:M26:VA1",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "26",
+        "synonym": "VA1",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN26",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN27",
+      "fiber_id": "A2:left:M27:VA2",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "27",
+        "synonym": "VA2",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN27",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN28",
+      "fiber_id": "A2:left:M28:VO3",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "28",
+        "synonym": "VO3",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN28",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN29",
+      "fiber_id": "A2:left:M29:VA3",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "29",
+        "synonym": "VA3",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN29",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:left:MN30",
+      "fiber_id": "A2:left:M30:VO1",
+      "segment": "A2",
+      "side": "left",
+      "muscle": {
+        "number": "30",
+        "synonym": "VO1",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN30",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN1",
+      "fiber_id": "A2:right:M1:DA1",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "1",
+        "synonym": "DA1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN1",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN2",
+      "fiber_id": "A2:right:M2:DA2",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "2",
+        "synonym": "DA2",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN2",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN3",
+      "fiber_id": "A2:right:M3:DA3",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "3",
+        "synonym": "DA3",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN3",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN4",
+      "fiber_id": "A2:right:M4:LL1",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "4",
+        "synonym": "LL1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN4",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN5",
+      "fiber_id": "A2:right:M5:LO1",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "5",
+        "synonym": "LO1",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN5",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN6/7",
+      "fiber_id": "A2:right:M6:VL3",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "6",
+        "synonym": "VL3",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN6/7",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN6/7",
+      "fiber_id": "A2:right:M7:VL4",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "7",
+        "synonym": "VL4",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN6/7",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN8",
+      "fiber_id": "A2:right:M8:SBM",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "8",
+        "synonym": "SBM",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN8",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN9",
+      "fiber_id": "A2:right:M9:DO1",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "9",
+        "synonym": "DO1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN9",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN10",
+      "fiber_id": "A2:right:M10:DO2",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "10",
+        "synonym": "DO2",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN10",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN11",
+      "fiber_id": "A2:right:M11:DO3",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "11",
+        "synonym": "DO3",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN11",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN13",
+      "fiber_id": "A2:right:M13:VL2",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "13",
+        "synonym": "VL2",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN13",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN14",
+      "fiber_id": "A2:right:M14:VO2",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "14",
+        "synonym": "VO2",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN14",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN15/16",
+      "fiber_id": "A2:right:M15:VO4",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "15",
+        "synonym": "VO4",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN15/16",
+      "fiber_id": "A2:right:M16:VO5",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "16",
+        "synonym": "VO5",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN15/16/17",
+      "fiber_id": "A2:right:M17:VO6",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "17",
+        "synonym": "VO6",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16/17",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN18",
+      "fiber_id": "A2:right:M18:DT1",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "18",
+        "synonym": "DT1",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN18",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN19",
+      "fiber_id": "A2:right:M19:DO4",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "19",
+        "synonym": "DO4",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN19",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN20",
+      "fiber_id": "A2:right:M20:DO5",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "20",
+        "synonym": "DO5",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN20",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN21/22",
+      "fiber_id": "A2:right:M21:LT1",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "21",
+        "synonym": "LT1",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN21/22",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN21/22",
+      "fiber_id": "A2:right:M22:LT2",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "22",
+        "synonym": "LT2",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN21/22",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN23/24",
+      "fiber_id": "A2:right:M23:LT3",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "23",
+        "synonym": "LT3",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN23/24",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN23/24",
+      "fiber_id": "A2:right:M24:LT4",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "24",
+        "synonym": "LT4",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN23/24",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN26",
+      "fiber_id": "A2:right:M26:VA1",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "26",
+        "synonym": "VA1",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN26",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN27",
+      "fiber_id": "A2:right:M27:VA2",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "27",
+        "synonym": "VA2",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN27",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN28",
+      "fiber_id": "A2:right:M28:VO3",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "28",
+        "synonym": "VO3",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN28",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN29",
+      "fiber_id": "A2:right:M29:VA3",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "29",
+        "synonym": "VA3",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN29",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A2:right:MN30",
+      "fiber_id": "A2:right:M30:VO1",
+      "segment": "A2",
+      "side": "right",
+      "muscle": {
+        "number": "30",
+        "synonym": "VO1",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN30",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN1",
+      "fiber_id": "A3:left:M1:DA1",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "1",
+        "synonym": "DA1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN1",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN2",
+      "fiber_id": "A3:left:M2:DA2",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "2",
+        "synonym": "DA2",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN2",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN3",
+      "fiber_id": "A3:left:M3:DA3",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "3",
+        "synonym": "DA3",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN3",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN4",
+      "fiber_id": "A3:left:M4:LL1",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "4",
+        "synonym": "LL1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN4",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN5",
+      "fiber_id": "A3:left:M5:LO1",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "5",
+        "synonym": "LO1",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN5",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN6/7",
+      "fiber_id": "A3:left:M6:VL3",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "6",
+        "synonym": "VL3",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN6/7",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN6/7",
+      "fiber_id": "A3:left:M7:VL4",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "7",
+        "synonym": "VL4",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN6/7",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN8",
+      "fiber_id": "A3:left:M8:SBM",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "8",
+        "synonym": "SBM",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN8",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN9",
+      "fiber_id": "A3:left:M9:DO1",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "9",
+        "synonym": "DO1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN9",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN10",
+      "fiber_id": "A3:left:M10:DO2",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "10",
+        "synonym": "DO2",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN10",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN11",
+      "fiber_id": "A3:left:M11:DO3",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "11",
+        "synonym": "DO3",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN11",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN13",
+      "fiber_id": "A3:left:M13:VL2",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "13",
+        "synonym": "VL2",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN13",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN14",
+      "fiber_id": "A3:left:M14:VO2",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "14",
+        "synonym": "VO2",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN14",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN15/16",
+      "fiber_id": "A3:left:M15:VO4",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "15",
+        "synonym": "VO4",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN15/16",
+      "fiber_id": "A3:left:M16:VO5",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "16",
+        "synonym": "VO5",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN15/16/17",
+      "fiber_id": "A3:left:M17:VO6",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "17",
+        "synonym": "VO6",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16/17",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN18",
+      "fiber_id": "A3:left:M18:DT1",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "18",
+        "synonym": "DT1",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN18",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN19",
+      "fiber_id": "A3:left:M19:DO4",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "19",
+        "synonym": "DO4",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN19",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN20",
+      "fiber_id": "A3:left:M20:DO5",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "20",
+        "synonym": "DO5",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN20",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN21/22",
+      "fiber_id": "A3:left:M21:LT1",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "21",
+        "synonym": "LT1",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN21/22",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN21/22",
+      "fiber_id": "A3:left:M22:LT2",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "22",
+        "synonym": "LT2",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN21/22",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN23/24",
+      "fiber_id": "A3:left:M23:LT3",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "23",
+        "synonym": "LT3",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN23/24",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN23/24",
+      "fiber_id": "A3:left:M24:LT4",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "24",
+        "synonym": "LT4",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN23/24",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN26",
+      "fiber_id": "A3:left:M26:VA1",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "26",
+        "synonym": "VA1",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN26",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN27",
+      "fiber_id": "A3:left:M27:VA2",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "27",
+        "synonym": "VA2",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN27",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN28",
+      "fiber_id": "A3:left:M28:VO3",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "28",
+        "synonym": "VO3",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN28",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN29",
+      "fiber_id": "A3:left:M29:VA3",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "29",
+        "synonym": "VA3",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN29",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:left:MN30",
+      "fiber_id": "A3:left:M30:VO1",
+      "segment": "A3",
+      "side": "left",
+      "muscle": {
+        "number": "30",
+        "synonym": "VO1",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN30",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN1",
+      "fiber_id": "A3:right:M1:DA1",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "1",
+        "synonym": "DA1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN1",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN2",
+      "fiber_id": "A3:right:M2:DA2",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "2",
+        "synonym": "DA2",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN2",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN3",
+      "fiber_id": "A3:right:M3:DA3",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "3",
+        "synonym": "DA3",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN3",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN4",
+      "fiber_id": "A3:right:M4:LL1",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "4",
+        "synonym": "LL1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN4",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN5",
+      "fiber_id": "A3:right:M5:LO1",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "5",
+        "synonym": "LO1",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN5",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN6/7",
+      "fiber_id": "A3:right:M6:VL3",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "6",
+        "synonym": "VL3",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN6/7",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN6/7",
+      "fiber_id": "A3:right:M7:VL4",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "7",
+        "synonym": "VL4",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN6/7",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN8",
+      "fiber_id": "A3:right:M8:SBM",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "8",
+        "synonym": "SBM",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN8",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN9",
+      "fiber_id": "A3:right:M9:DO1",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "9",
+        "synonym": "DO1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN9",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN10",
+      "fiber_id": "A3:right:M10:DO2",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "10",
+        "synonym": "DO2",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN10",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN11",
+      "fiber_id": "A3:right:M11:DO3",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "11",
+        "synonym": "DO3",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN11",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN13",
+      "fiber_id": "A3:right:M13:VL2",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "13",
+        "synonym": "VL2",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN13",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN14",
+      "fiber_id": "A3:right:M14:VO2",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "14",
+        "synonym": "VO2",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN14",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN15/16",
+      "fiber_id": "A3:right:M15:VO4",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "15",
+        "synonym": "VO4",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN15/16",
+      "fiber_id": "A3:right:M16:VO5",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "16",
+        "synonym": "VO5",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN15/16/17",
+      "fiber_id": "A3:right:M17:VO6",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "17",
+        "synonym": "VO6",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16/17",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN18",
+      "fiber_id": "A3:right:M18:DT1",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "18",
+        "synonym": "DT1",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN18",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN19",
+      "fiber_id": "A3:right:M19:DO4",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "19",
+        "synonym": "DO4",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN19",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN20",
+      "fiber_id": "A3:right:M20:DO5",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "20",
+        "synonym": "DO5",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN20",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN21/22",
+      "fiber_id": "A3:right:M21:LT1",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "21",
+        "synonym": "LT1",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN21/22",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN21/22",
+      "fiber_id": "A3:right:M22:LT2",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "22",
+        "synonym": "LT2",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN21/22",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN23/24",
+      "fiber_id": "A3:right:M23:LT3",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "23",
+        "synonym": "LT3",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN23/24",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN23/24",
+      "fiber_id": "A3:right:M24:LT4",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "24",
+        "synonym": "LT4",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN23/24",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN26",
+      "fiber_id": "A3:right:M26:VA1",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "26",
+        "synonym": "VA1",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN26",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN27",
+      "fiber_id": "A3:right:M27:VA2",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "27",
+        "synonym": "VA2",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN27",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN28",
+      "fiber_id": "A3:right:M28:VO3",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "28",
+        "synonym": "VO3",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN28",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN29",
+      "fiber_id": "A3:right:M29:VA3",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "29",
+        "synonym": "VA3",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN29",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A3:right:MN30",
+      "fiber_id": "A3:right:M30:VO1",
+      "segment": "A3",
+      "side": "right",
+      "muscle": {
+        "number": "30",
+        "synonym": "VO1",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN30",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN1",
+      "fiber_id": "A4:left:M1:DA1",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "1",
+        "synonym": "DA1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN1",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN2",
+      "fiber_id": "A4:left:M2:DA2",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "2",
+        "synonym": "DA2",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN2",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN3",
+      "fiber_id": "A4:left:M3:DA3",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "3",
+        "synonym": "DA3",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN3",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN4",
+      "fiber_id": "A4:left:M4:LL1",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "4",
+        "synonym": "LL1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN4",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN5",
+      "fiber_id": "A4:left:M5:LO1",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "5",
+        "synonym": "LO1",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN5",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN6/7",
+      "fiber_id": "A4:left:M6:VL3",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "6",
+        "synonym": "VL3",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN6/7",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN6/7",
+      "fiber_id": "A4:left:M7:VL4",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "7",
+        "synonym": "VL4",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN6/7",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN8",
+      "fiber_id": "A4:left:M8:SBM",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "8",
+        "synonym": "SBM",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN8",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN9",
+      "fiber_id": "A4:left:M9:DO1",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "9",
+        "synonym": "DO1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN9",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN10",
+      "fiber_id": "A4:left:M10:DO2",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "10",
+        "synonym": "DO2",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN10",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN11",
+      "fiber_id": "A4:left:M11:DO3",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "11",
+        "synonym": "DO3",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN11",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN13",
+      "fiber_id": "A4:left:M13:VL2",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "13",
+        "synonym": "VL2",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN13",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN14",
+      "fiber_id": "A4:left:M14:VO2",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "14",
+        "synonym": "VO2",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN14",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN15/16",
+      "fiber_id": "A4:left:M15:VO4",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "15",
+        "synonym": "VO4",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN15/16",
+      "fiber_id": "A4:left:M16:VO5",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "16",
+        "synonym": "VO5",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN15/16/17",
+      "fiber_id": "A4:left:M17:VO6",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "17",
+        "synonym": "VO6",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16/17",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN18",
+      "fiber_id": "A4:left:M18:DT1",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "18",
+        "synonym": "DT1",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN18",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN19",
+      "fiber_id": "A4:left:M19:DO4",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "19",
+        "synonym": "DO4",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN19",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN20",
+      "fiber_id": "A4:left:M20:DO5",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "20",
+        "synonym": "DO5",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN20",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN21/22",
+      "fiber_id": "A4:left:M21:LT1",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "21",
+        "synonym": "LT1",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN21/22",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN21/22",
+      "fiber_id": "A4:left:M22:LT2",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "22",
+        "synonym": "LT2",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN21/22",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN23/24",
+      "fiber_id": "A4:left:M23:LT3",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "23",
+        "synonym": "LT3",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN23/24",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN23/24",
+      "fiber_id": "A4:left:M24:LT4",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "24",
+        "synonym": "LT4",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN23/24",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN26",
+      "fiber_id": "A4:left:M26:VA1",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "26",
+        "synonym": "VA1",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN26",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN27",
+      "fiber_id": "A4:left:M27:VA2",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "27",
+        "synonym": "VA2",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN27",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN28",
+      "fiber_id": "A4:left:M28:VO3",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "28",
+        "synonym": "VO3",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN28",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN29",
+      "fiber_id": "A4:left:M29:VA3",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "29",
+        "synonym": "VA3",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN29",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:left:MN30",
+      "fiber_id": "A4:left:M30:VO1",
+      "segment": "A4",
+      "side": "left",
+      "muscle": {
+        "number": "30",
+        "synonym": "VO1",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN30",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN1",
+      "fiber_id": "A4:right:M1:DA1",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "1",
+        "synonym": "DA1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN1",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN2",
+      "fiber_id": "A4:right:M2:DA2",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "2",
+        "synonym": "DA2",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN2",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN3",
+      "fiber_id": "A4:right:M3:DA3",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "3",
+        "synonym": "DA3",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN3",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN4",
+      "fiber_id": "A4:right:M4:LL1",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "4",
+        "synonym": "LL1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN4",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN5",
+      "fiber_id": "A4:right:M5:LO1",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "5",
+        "synonym": "LO1",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN5",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN6/7",
+      "fiber_id": "A4:right:M6:VL3",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "6",
+        "synonym": "VL3",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN6/7",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN6/7",
+      "fiber_id": "A4:right:M7:VL4",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "7",
+        "synonym": "VL4",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN6/7",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN8",
+      "fiber_id": "A4:right:M8:SBM",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "8",
+        "synonym": "SBM",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN8",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN9",
+      "fiber_id": "A4:right:M9:DO1",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "9",
+        "synonym": "DO1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN9",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN10",
+      "fiber_id": "A4:right:M10:DO2",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "10",
+        "synonym": "DO2",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN10",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN11",
+      "fiber_id": "A4:right:M11:DO3",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "11",
+        "synonym": "DO3",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN11",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN13",
+      "fiber_id": "A4:right:M13:VL2",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "13",
+        "synonym": "VL2",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN13",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN14",
+      "fiber_id": "A4:right:M14:VO2",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "14",
+        "synonym": "VO2",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN14",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN15/16",
+      "fiber_id": "A4:right:M15:VO4",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "15",
+        "synonym": "VO4",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN15/16",
+      "fiber_id": "A4:right:M16:VO5",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "16",
+        "synonym": "VO5",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN15/16/17",
+      "fiber_id": "A4:right:M17:VO6",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "17",
+        "synonym": "VO6",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16/17",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN18",
+      "fiber_id": "A4:right:M18:DT1",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "18",
+        "synonym": "DT1",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN18",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN19",
+      "fiber_id": "A4:right:M19:DO4",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "19",
+        "synonym": "DO4",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN19",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN20",
+      "fiber_id": "A4:right:M20:DO5",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "20",
+        "synonym": "DO5",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN20",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN21/22",
+      "fiber_id": "A4:right:M21:LT1",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "21",
+        "synonym": "LT1",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN21/22",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN21/22",
+      "fiber_id": "A4:right:M22:LT2",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "22",
+        "synonym": "LT2",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN21/22",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN23/24",
+      "fiber_id": "A4:right:M23:LT3",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "23",
+        "synonym": "LT3",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN23/24",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN23/24",
+      "fiber_id": "A4:right:M24:LT4",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "24",
+        "synonym": "LT4",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN23/24",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN26",
+      "fiber_id": "A4:right:M26:VA1",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "26",
+        "synonym": "VA1",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN26",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN27",
+      "fiber_id": "A4:right:M27:VA2",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "27",
+        "synonym": "VA2",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN27",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN28",
+      "fiber_id": "A4:right:M28:VO3",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "28",
+        "synonym": "VO3",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN28",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN29",
+      "fiber_id": "A4:right:M29:VA3",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "29",
+        "synonym": "VA3",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN29",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A4:right:MN30",
+      "fiber_id": "A4:right:M30:VO1",
+      "segment": "A4",
+      "side": "right",
+      "muscle": {
+        "number": "30",
+        "synonym": "VO1",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN30",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN1",
+      "fiber_id": "A5:left:M1:DA1",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "1",
+        "synonym": "DA1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN1",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN2",
+      "fiber_id": "A5:left:M2:DA2",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "2",
+        "synonym": "DA2",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN2",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN3",
+      "fiber_id": "A5:left:M3:DA3",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "3",
+        "synonym": "DA3",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN3",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN4",
+      "fiber_id": "A5:left:M4:LL1",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "4",
+        "synonym": "LL1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN4",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN5",
+      "fiber_id": "A5:left:M5:LO1",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "5",
+        "synonym": "LO1",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN5",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN6/7",
+      "fiber_id": "A5:left:M6:VL3",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "6",
+        "synonym": "VL3",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN6/7",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN6/7",
+      "fiber_id": "A5:left:M7:VL4",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "7",
+        "synonym": "VL4",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN6/7",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN8",
+      "fiber_id": "A5:left:M8:SBM",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "8",
+        "synonym": "SBM",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN8",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN9",
+      "fiber_id": "A5:left:M9:DO1",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "9",
+        "synonym": "DO1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN9",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN10",
+      "fiber_id": "A5:left:M10:DO2",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "10",
+        "synonym": "DO2",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN10",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN11",
+      "fiber_id": "A5:left:M11:DO3",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "11",
+        "synonym": "DO3",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN11",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN13",
+      "fiber_id": "A5:left:M13:VL2",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "13",
+        "synonym": "VL2",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN13",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN14",
+      "fiber_id": "A5:left:M14:VO2",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "14",
+        "synonym": "VO2",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN14",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN15/16",
+      "fiber_id": "A5:left:M15:VO4",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "15",
+        "synonym": "VO4",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN15/16",
+      "fiber_id": "A5:left:M16:VO5",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "16",
+        "synonym": "VO5",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN15/16/17",
+      "fiber_id": "A5:left:M17:VO6",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "17",
+        "synonym": "VO6",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16/17",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN18",
+      "fiber_id": "A5:left:M18:DT1",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "18",
+        "synonym": "DT1",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN18",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN19",
+      "fiber_id": "A5:left:M19:DO4",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "19",
+        "synonym": "DO4",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN19",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN20",
+      "fiber_id": "A5:left:M20:DO5",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "20",
+        "synonym": "DO5",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN20",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN21/22",
+      "fiber_id": "A5:left:M21:LT1",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "21",
+        "synonym": "LT1",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN21/22",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN21/22",
+      "fiber_id": "A5:left:M22:LT2",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "22",
+        "synonym": "LT2",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN21/22",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN23/24",
+      "fiber_id": "A5:left:M23:LT3",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "23",
+        "synonym": "LT3",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN23/24",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN23/24",
+      "fiber_id": "A5:left:M24:LT4",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "24",
+        "synonym": "LT4",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN23/24",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN26",
+      "fiber_id": "A5:left:M26:VA1",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "26",
+        "synonym": "VA1",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN26",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN27",
+      "fiber_id": "A5:left:M27:VA2",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "27",
+        "synonym": "VA2",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN27",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN28",
+      "fiber_id": "A5:left:M28:VO3",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "28",
+        "synonym": "VO3",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN28",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN29",
+      "fiber_id": "A5:left:M29:VA3",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "29",
+        "synonym": "VA3",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN29",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:left:MN30",
+      "fiber_id": "A5:left:M30:VO1",
+      "segment": "A5",
+      "side": "left",
+      "muscle": {
+        "number": "30",
+        "synonym": "VO1",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN30",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN1",
+      "fiber_id": "A5:right:M1:DA1",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "1",
+        "synonym": "DA1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN1",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN2",
+      "fiber_id": "A5:right:M2:DA2",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "2",
+        "synonym": "DA2",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN2",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN3",
+      "fiber_id": "A5:right:M3:DA3",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "3",
+        "synonym": "DA3",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN3",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN4",
+      "fiber_id": "A5:right:M4:LL1",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "4",
+        "synonym": "LL1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN4",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN5",
+      "fiber_id": "A5:right:M5:LO1",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "5",
+        "synonym": "LO1",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN5",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN6/7",
+      "fiber_id": "A5:right:M6:VL3",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "6",
+        "synonym": "VL3",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN6/7",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN6/7",
+      "fiber_id": "A5:right:M7:VL4",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "7",
+        "synonym": "VL4",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN6/7",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN8",
+      "fiber_id": "A5:right:M8:SBM",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "8",
+        "synonym": "SBM",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN8",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN9",
+      "fiber_id": "A5:right:M9:DO1",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "9",
+        "synonym": "DO1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN9",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN10",
+      "fiber_id": "A5:right:M10:DO2",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "10",
+        "synonym": "DO2",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN10",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN11",
+      "fiber_id": "A5:right:M11:DO3",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "11",
+        "synonym": "DO3",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN11",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN13",
+      "fiber_id": "A5:right:M13:VL2",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "13",
+        "synonym": "VL2",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN13",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN14",
+      "fiber_id": "A5:right:M14:VO2",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "14",
+        "synonym": "VO2",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN14",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN15/16",
+      "fiber_id": "A5:right:M15:VO4",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "15",
+        "synonym": "VO4",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN15/16",
+      "fiber_id": "A5:right:M16:VO5",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "16",
+        "synonym": "VO5",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN15/16/17",
+      "fiber_id": "A5:right:M17:VO6",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "17",
+        "synonym": "VO6",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16/17",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN18",
+      "fiber_id": "A5:right:M18:DT1",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "18",
+        "synonym": "DT1",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN18",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN19",
+      "fiber_id": "A5:right:M19:DO4",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "19",
+        "synonym": "DO4",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN19",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN20",
+      "fiber_id": "A5:right:M20:DO5",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "20",
+        "synonym": "DO5",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN20",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN21/22",
+      "fiber_id": "A5:right:M21:LT1",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "21",
+        "synonym": "LT1",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN21/22",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN21/22",
+      "fiber_id": "A5:right:M22:LT2",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "22",
+        "synonym": "LT2",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN21/22",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN23/24",
+      "fiber_id": "A5:right:M23:LT3",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "23",
+        "synonym": "LT3",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN23/24",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN23/24",
+      "fiber_id": "A5:right:M24:LT4",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "24",
+        "synonym": "LT4",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN23/24",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN26",
+      "fiber_id": "A5:right:M26:VA1",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "26",
+        "synonym": "VA1",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN26",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN27",
+      "fiber_id": "A5:right:M27:VA2",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "27",
+        "synonym": "VA2",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN27",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN28",
+      "fiber_id": "A5:right:M28:VO3",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "28",
+        "synonym": "VO3",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN28",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN29",
+      "fiber_id": "A5:right:M29:VA3",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "29",
+        "synonym": "VA3",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN29",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A5:right:MN30",
+      "fiber_id": "A5:right:M30:VO1",
+      "segment": "A5",
+      "side": "right",
+      "muscle": {
+        "number": "30",
+        "synonym": "VO1",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN30",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN1",
+      "fiber_id": "A6:left:M1:DA1",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "1",
+        "synonym": "DA1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN1",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN2",
+      "fiber_id": "A6:left:M2:DA2",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "2",
+        "synonym": "DA2",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN2",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN3",
+      "fiber_id": "A6:left:M3:DA3",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "3",
+        "synonym": "DA3",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN3",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN4",
+      "fiber_id": "A6:left:M4:LL1",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "4",
+        "synonym": "LL1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN4",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN5",
+      "fiber_id": "A6:left:M5:LO1",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "5",
+        "synonym": "LO1",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN5",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN6/7",
+      "fiber_id": "A6:left:M6:VL3",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "6",
+        "synonym": "VL3",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN6/7",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN6/7",
+      "fiber_id": "A6:left:M7:VL4",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "7",
+        "synonym": "VL4",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN6/7",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN8",
+      "fiber_id": "A6:left:M8:SBM",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "8",
+        "synonym": "SBM",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN8",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN9",
+      "fiber_id": "A6:left:M9:DO1",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "9",
+        "synonym": "DO1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN9",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN10",
+      "fiber_id": "A6:left:M10:DO2",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "10",
+        "synonym": "DO2",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN10",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN11",
+      "fiber_id": "A6:left:M11:DO3",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "11",
+        "synonym": "DO3",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN11",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN13",
+      "fiber_id": "A6:left:M13:VL2",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "13",
+        "synonym": "VL2",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN13",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN14",
+      "fiber_id": "A6:left:M14:VO2",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "14",
+        "synonym": "VO2",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN14",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN15/16",
+      "fiber_id": "A6:left:M15:VO4",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "15",
+        "synonym": "VO4",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN15/16",
+      "fiber_id": "A6:left:M16:VO5",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "16",
+        "synonym": "VO5",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN15/16/17",
+      "fiber_id": "A6:left:M17:VO6",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "17",
+        "synonym": "VO6",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16/17",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN18",
+      "fiber_id": "A6:left:M18:DT1",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "18",
+        "synonym": "DT1",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN18",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN19",
+      "fiber_id": "A6:left:M19:DO4",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "19",
+        "synonym": "DO4",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN19",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN20",
+      "fiber_id": "A6:left:M20:DO5",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "20",
+        "synonym": "DO5",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN20",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN21/22",
+      "fiber_id": "A6:left:M21:LT1",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "21",
+        "synonym": "LT1",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN21/22",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN21/22",
+      "fiber_id": "A6:left:M22:LT2",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "22",
+        "synonym": "LT2",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN21/22",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN23/24",
+      "fiber_id": "A6:left:M23:LT3",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "23",
+        "synonym": "LT3",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN23/24",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN23/24",
+      "fiber_id": "A6:left:M24:LT4",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "24",
+        "synonym": "LT4",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN23/24",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN26",
+      "fiber_id": "A6:left:M26:VA1",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "26",
+        "synonym": "VA1",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN26",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN27",
+      "fiber_id": "A6:left:M27:VA2",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "27",
+        "synonym": "VA2",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN27",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN28",
+      "fiber_id": "A6:left:M28:VO3",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "28",
+        "synonym": "VO3",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN28",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN29",
+      "fiber_id": "A6:left:M29:VA3",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "29",
+        "synonym": "VA3",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN29",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:left:MN30",
+      "fiber_id": "A6:left:M30:VO1",
+      "segment": "A6",
+      "side": "left",
+      "muscle": {
+        "number": "30",
+        "synonym": "VO1",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN30",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN1",
+      "fiber_id": "A6:right:M1:DA1",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "1",
+        "synonym": "DA1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN1",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN2",
+      "fiber_id": "A6:right:M2:DA2",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "2",
+        "synonym": "DA2",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN2",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN3",
+      "fiber_id": "A6:right:M3:DA3",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "3",
+        "synonym": "DA3",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN3",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN4",
+      "fiber_id": "A6:right:M4:LL1",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "4",
+        "synonym": "LL1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN4",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN5",
+      "fiber_id": "A6:right:M5:LO1",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "5",
+        "synonym": "LO1",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN5",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN6/7",
+      "fiber_id": "A6:right:M6:VL3",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "6",
+        "synonym": "VL3",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN6/7",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN6/7",
+      "fiber_id": "A6:right:M7:VL4",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "7",
+        "synonym": "VL4",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN6/7",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN8",
+      "fiber_id": "A6:right:M8:SBM",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "8",
+        "synonym": "SBM",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN8",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN9",
+      "fiber_id": "A6:right:M9:DO1",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "9",
+        "synonym": "DO1",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN9",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN10",
+      "fiber_id": "A6:right:M10:DO2",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "10",
+        "synonym": "DO2",
+        "spatial_group": "DL"
+      },
+      "motor_class": "MN10",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN11",
+      "fiber_id": "A6:right:M11:DO3",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "11",
+        "synonym": "DO3",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN11",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN13",
+      "fiber_id": "A6:right:M13:VL2",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "13",
+        "synonym": "VL2",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN13",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN14",
+      "fiber_id": "A6:right:M14:VO2",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "14",
+        "synonym": "VO2",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN14",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN15/16",
+      "fiber_id": "A6:right:M15:VO4",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "15",
+        "synonym": "VO4",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN15/16",
+      "fiber_id": "A6:right:M16:VO5",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "16",
+        "synonym": "VO5",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN15/16/17",
+      "fiber_id": "A6:right:M17:VO6",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "17",
+        "synonym": "VO6",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN15/16/17",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN18",
+      "fiber_id": "A6:right:M18:DT1",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "18",
+        "synonym": "DT1",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN18",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN19",
+      "fiber_id": "A6:right:M19:DO4",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "19",
+        "synonym": "DO4",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN19",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN20",
+      "fiber_id": "A6:right:M20:DO5",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "20",
+        "synonym": "DO5",
+        "spatial_group": "DO"
+      },
+      "motor_class": "MN20",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN21/22",
+      "fiber_id": "A6:right:M21:LT1",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "21",
+        "synonym": "LT1",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN21/22",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN21/22",
+      "fiber_id": "A6:right:M22:LT2",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "22",
+        "synonym": "LT2",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN21/22",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN23/24",
+      "fiber_id": "A6:right:M23:LT3",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "23",
+        "synonym": "LT3",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN23/24",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN23/24",
+      "fiber_id": "A6:right:M24:LT4",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "24",
+        "synonym": "LT4",
+        "spatial_group": "T"
+      },
+      "motor_class": "MN23/24",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN26",
+      "fiber_id": "A6:right:M26:VA1",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "26",
+        "synonym": "VA1",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN26",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN27",
+      "fiber_id": "A6:right:M27:VA2",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "27",
+        "synonym": "VA2",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN27",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN28",
+      "fiber_id": "A6:right:M28:VO3",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "28",
+        "synonym": "VO3",
+        "spatial_group": "VO"
+      },
+      "motor_class": "MN28",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN29",
+      "fiber_id": "A6:right:M29:VA3",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "29",
+        "synonym": "VA3",
+        "spatial_group": "VA"
+      },
+      "motor_class": "MN29",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    },
+    {
+      "source_node_id": "derived_motor_identity:A6:right:MN30",
+      "fiber_id": "A6:right:M30:VO1",
+      "segment": "A6",
+      "side": "right",
+      "muscle": {
+        "number": "30",
+        "synonym": "VO1",
+        "spatial_group": "VL"
+      },
+      "motor_class": "MN30",
+      "mapping_role": "derived_motor_identity_to_named_muscle",
+      "mapping_provenance": "ANATOMY_DERIVED"
+    }
+  ],
+  "limitations": [
+    "Only type Ib motor neurons are mapped; broad Is, II and III motor neurons are not.",
+    "Segments other than the reconstructed one use one derived node per motor class and side (segmental homology), not identified neurons.",
+    "Muscles listed under two Ib classes are assigned to one class (v0 assignment, else first in Table 1).",
+    "M12 (VL1) has no Ib class in Table 1 and M25 (VT1) has no attachment coordinates (absent from A1); both are unmapped.",
+    "Events are identity bookkeeping only; activation dynamics, attachments and forces live in later stages.",
+    "A7 remains blocked."
+  ],
+  "release_validated": false
+}

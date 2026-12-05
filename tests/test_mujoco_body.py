@@ -149,3 +149,40 @@ def test_steering_view_ignores_xpbd_shortcuts_and_moves_only_by_fibers():
     left = view.bilateral_surface_position_m(0, "left")
     right = view.bilateral_surface_position_m(0, "right")
     assert left.y < right.y
+
+
+def test_v1_motor_map_covers_every_ib_motor_neuron_once_per_fiber():
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    from oraclarva.muscles import load_neural_muscle_identity_projection, neural_muscle_identity_v1_path
+
+    root = Path(__file__).resolve().parents[1]
+    check = subprocess.run(
+        [sys.executable, str(root / "tools/compile_l1_neural_muscle_identity.py"), "--version", "v1", "--check"],
+        capture_output=True, text=True,
+    )
+    assert check.returncode == 0, check.stdout
+    projection = load_neural_muscle_identity_projection(neural_muscle_identity_v1_path())
+    fibers = [m.fiber_id for m in projection.mappings]
+    assert len(fibers) == len(set(fibers)) == 336
+    numbers = {m.muscle_number for m in projection.mappings}
+    assert numbers == {str(n) for n in range(1, 31)} - {"12", "25"}
+    # every crawling group is reached, unlike v0
+    groups = {f.split(":")[3][:2] for f in fibers}
+    assert {"DA", "VL", "VO", "VA", "LT"} <= groups
+
+
+def test_mujoco_engine_uses_v1_map_and_mujoco_proprioception():
+    from oraclarva.mujoco_body import MujocoSteeringBody
+    from oraclarva.steering import AxialSteeringLarva, cast_body_config
+
+    config = cast_body_config()
+    config["parameters"]["body_engine"] = "mujoco"
+    larva = AxialSteeringLarva(config)
+    assert isinstance(larva.body, MujocoSteeringBody)
+    assert larva.transducer.body is larva.body
+    assert len(larva.axial.projection.mappings) == 336
+    # the XPBD reference keeps the v0 map
+    assert len(AxialSteeringLarva().axial.projection.mappings) == 146

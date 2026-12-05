@@ -35,7 +35,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import numpy as np  # noqa: E402
 
 from oraclarva.brain_body import BrainContext, OrnTransducer  # noqa: E402
-from oraclarva.steering import AxialSteeringLarva, PlanarLinearField, cast_body_config  # noqa: E402
+from oraclarva.steering import AxialSteeringLarva, PlanarLinearField, cast_body_config, load_axial_steering_config  # noqa: E402
 
 LOCAL = ROOT / "data" / "local" / "l1em_public_connectome"
 STEERING_ANNOTATION = "lv dVNC to T3+A1"
@@ -73,6 +73,9 @@ def make_larva(args, lesion_circuit_node_ids=()):
     ``run_brain_body_crawl.py``. ``cast_overrides`` updates the cast body.
     """
     config = cast_body_config(args.get("cast_overrides")) if args.get("cast_body") else None
+    if args.get("body_engine", "xpbd") != "xpbd":
+        config = config if config is not None else load_axial_steering_config()
+        config["parameters"]["body_engine"] = args["body_engine"]
     currents = {"descending:MDN": args["mdn_current_a"], "premotor:A27h:A6": args["forward_current_a"]}
     axial = {}
     if args.get("gvli_current_a", 0.0) > 0.0:
@@ -169,6 +172,7 @@ class BrainLoop:
 
 def add_body_args(parser):
     """Body and sensory options shared by the navigation tools."""
+    parser.add_argument("--body-engine", choices=("xpbd", "mujoco"), default="xpbd", help="body physics: xpbd (reference) or mujoco (body v1, docs/L1_MUJOCO_BODY_V1.md)")
     parser.add_argument("--cast-body", action="store_true", help="cast body: head-cast generator gated by PDM-DN (steering.cast_body_config)")
     parser.add_argument("--gate-current-a", type=float, default=None, help="cast body: PDM-DN gate current per trace unit (default: cast_body_config)")
     parser.add_argument("--cast-steering-input-a", type=float, default=None, help="cast body: steering-DN spike -> same-side cast neuron current (default: cast_body_config)")
@@ -189,6 +193,7 @@ def add_body_args(parser):
 
 def body_params(args):
     out = {
+        "body_engine": args.body_engine,
         "cast_body": args.cast_body,
         "steering_crossed_inhibition_a": args.steering_crossed_inhibition_a,
         "gvli_current_a": args.gvli_current_a,

@@ -524,11 +524,19 @@ class MujocoSteeringBody:
         self.mujoco = body
         self.geometry = body.geometry
         self.fiber_activation_calls = 0
+        self._half_heights = [h[2] for h in node_half_sizes_m(body.spec)]
+        self._particles: list[_NodeView] | None = None
 
     @property
     def particles(self) -> list[_NodeView]:
-        v = self._vec3
-        return [_NodeView(v(*map(float, p))) for p in self.mujoco.node_positions_m()]
+        if self._particles is None:
+            v = self._vec3
+            self._particles = [_NodeView(v(*map(float, p))) for p in self.mujoco.node_positions_m()]
+        return self._particles
+
+    def node_clearance_m(self, node_index: int) -> float:
+        """Node centre to ventral pad surface (pad centred on the node)."""
+        return float(self._half_heights[node_index])
 
     def segment_length_m(self, index: int) -> float:
         return float(self.mujoco.segment_lengths_m()[index])
@@ -547,4 +555,5 @@ class MujocoSteeringBody:
         self.mujoco.set_fiber_activations(activations)
 
     def step(self, dt: float, **_xpbd_only_options) -> None:
+        self._particles = None
         self.mujoco.step(dt)

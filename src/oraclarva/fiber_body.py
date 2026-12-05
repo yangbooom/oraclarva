@@ -120,8 +120,8 @@ class NamedFiberBodyCoupling:
         )
         if any(not isfinite(value) or value <= 0.0 for value in parameters):
             raise ValueError("named-fiber body coupling parameters must be positive")
-        if len(self.projection.mappings) != 146:
-            raise ValueError("body coupling requires exactly 146 mapped fibers")
+        if len(self.projection.mappings) not in (146, 336):
+            raise ValueError("body coupling requires the v0 (146) or v1 (336) fiber mapping")
         self.geometries = self._derive_geometries()
         if self.fiber_force_scale_by_id is not None:
             unknown = set(self.fiber_force_scale_by_id) - {
@@ -200,8 +200,9 @@ class NamedFiberBodyCoupling:
                     ),
                 )
             )
-        if len(result) != 146 or len({item.fiber_id for item in result}) != 146:
-            raise ValueError("full-body coupling geometry must contain 146 fibers")
+        expected = len(self.projection.mappings)
+        if len(result) != expected or len({item.fiber_id for item in result}) != expected:
+            raise ValueError("full-body coupling geometry must cover every mapped fiber")
         return tuple(result)
 
     def _attachment_point(

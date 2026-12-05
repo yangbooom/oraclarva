@@ -24,6 +24,7 @@ from .muscles import (
     NeuralMuscleActivationModel,
     NeuralMuscleIdentityProjection,
     load_muscle_atlas,
+    load_neural_muscle_identity_for,
     load_neural_muscle_identity_projection,
 )
 from .repeat_crawl import WAVE_SEGMENTS
@@ -1130,7 +1131,7 @@ class AxialLocomotionLarva:
         lesion_fiber_ids: Iterable[str] = (),
     ) -> None:
         self.config = config or load_axial_locomotion_config()
-        self.projection = load_neural_muscle_identity_projection()
+        self.projection = load_neural_muscle_identity_for(self.config["parameters"])
         self.protocol = AxialLocomotionProtocol(
             self.config,
             self.projection,
