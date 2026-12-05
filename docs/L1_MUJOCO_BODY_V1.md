@@ -181,3 +181,17 @@ Two findings carry over to the next step:
 
 1. **The neural wave does not propagate cleanly, in either body.** In 15 s (seed 100) A6 contracts three times; A5 and A4 join only once, and A1-A3 stay tonically active at 0.2-0.6 (steering and cast drive). The XPBD body crawled anyway because its shortcuts turn any activation into motion.
 2. **The MuJoCo body cannot bend enough.** Full one-sided activation of A1-A3 turns the head by 11.5° (L1 head sweeps are about 50°). Bending stiffness is the untested hypothesis k1·r². Applying the calibrated compression ratio to the compressed wall gives 2s/(1+s) = 0.46 of that; full activation then reaches about 25-30°. The left-right activation difference the cast generator produces is also small (A1 0.34 vs 0.39 on average).
+
+## Step 5: bending stiffness made consistent with the compression calibration
+
+Bending stiffness is no longer a separate hypothesis: by default it is derived from the calibrated compression scale s. A bend stretches one wall (stiffness k1/2) and compresses the other (s·k1/2); with the neutral axis where the two wall forces balance, M/θ = 2s/(1+s)·k1·r² (= k1·r² when s = 1). With s = 0.3 that is 0.46·k1·r². No new free parameter; `bend_stiffness_scale` can still override it.
+
+Brain-driven, no odor, 30 s, seeds 100-103, cast body:
+
+| | turns/min | sweeps/turn | head sweep | turn angle | bent ≥ 30° | net speed (µm/s) |
+|---|---|---|---|---|---|---|
+| bend k1·r² (step 4) | 0 | — | 0° | — | 0% | 19.7 |
+| **bend 0.46·k1·r²** | 2.0 | 1.0 | 21° | 26° | 0% | 21.1 |
+| reference | 3.2-3.8 (L2) | about 1.5 (L1) | 53-57° (L2) | — | about 30% (L1) | 25.7-38.2 (L1) |
+
+The body now turns, but head sweeps are less than half the L1/L2 size. The body's own limit is about 25-30° at full one-sided activation of A1-A3 (thoracic segments have no muscles in the atlas yet), and the left-right activation difference from the cast generator is small. Next: thoracic muscles (head sweeps in larvae involve T1-T3) and the neural side (a clean posterior-to-anterior wave; a larger left-right difference during casts).
