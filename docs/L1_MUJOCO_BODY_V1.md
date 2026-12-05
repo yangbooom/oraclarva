@@ -147,3 +147,37 @@ Control: with equal drag (r = 1) the same wave gives a stride of 57.8 µm. Contr
 **v1 defaults: s = 0.3, r = 2.2.** Both are calibrated, not measured; they replace Sun's symmetric SLS and Sun's assumed ratio of 10.
 
 Open issue: a 1 Hz, 35% duty test wave (outside the L1 range; L1 period is about 5 s) moves the soft-compression body further with equal drag (36 µm/s) than with r = 2.2 (11 µm/s). Outside the measured timing regime the body's propulsion has not been checked.
+
+## Step 4: the brain drives the MuJoCo body
+
+`AxialSteeringLarva` takes `parameters["body_engine"] = "mujoco"` (tools: `--body-engine mujoco`). The per-fiber activations the motor neurons produce go straight to the MuJoCo tendons (`MujocoSteeringBody`); the XPBD force projection, active curvature, ground retention from muscle activation and lateral-slip settling still run in the background but have no effect. Proprioception (`BodyStateSensoryTransducer`) reads the MuJoCo body.
+
+### Motor coverage: 146 → 336 fibers
+
+First brain-driven run (no odor, 30 s, seeds 100-101, cast body, same brain as `battery_v10`): 6 forward waves, but net speed 0.3 µm/s and no bending. Recording the activations showed why: the v0 motor map (`l1_neural_muscle_identity_v0`, 14 A03o-path motor neurons) reaches only 146 fibers, none of them in DL/VL/VO/VA. The XPBD body hid this because its force projection rescales whatever fibers are active.
+
+`data/neuromuscular/l1_neural_muscle_identity_v1.json` (`tools/compile_l1_neural_muscle_identity.py --version v1`) maps every type Ib motor neuron in Zarin et al. 2019 Table 1:
+
+- A1: the reconstructed CATMAID neurons, left and right (MEASURED_PUBLISHED; 56 mappings).
+- A2-A6: one derived node per motor class and side (segmental homology; ANATOMY_DERIVED; 280 mappings).
+- One motor neuron per fiber. Muscles listed under two Ib classes go to the v0 assignment, else the first class in Table 1 (M15, M16 → MN15/16; M22 → MN21/22; M23 → MN23/24).
+- Unmapped: M12 (VL1, no Ib class in Table 1) and M25 (VT1, no attachment coordinates). Broad Is/II/III motor neurons are not mapped.
+- 336 of 358 fibers. The new motor neurons join the existing reduced A27h forward pool exactly like the v0 ones (no new weights).
+
+v0 stays the default for the XPBD body; the MuJoCo engine selects v1.
+
+### What the brain-driven body does (no odor, 30 s, seeds 100-101)
+
+| Body | motor map | net speed (µm/s) | bent ≥ 30° | head sweep |
+|---|---|---|---|---|
+| XPBD | v0 | 17.8 | 31% | 47° |
+| MuJoCo | v0 | 0.3 | 0% | 0° |
+| MuJoCo | v1, cast body | 19.7 | 0% | 0° |
+| MuJoCo | v1, no cast body | 28.2 | 0% | 0° |
+
+L1 crawl speed (Greaney held-out p10-p90): 25.7-38.2 µm/s. Segments shorten by 27-46% (L1: about 50%).
+
+Two findings carry over to the next step:
+
+1. **The neural wave does not propagate cleanly, in either body.** In 15 s (seed 100) A6 contracts three times; A5 and A4 join only once, and A1-A3 stay tonically active at 0.2-0.6 (steering and cast drive). The XPBD body crawled anyway because its shortcuts turn any activation into motion.
+2. **The MuJoCo body cannot bend enough.** Full one-sided activation of A1-A3 turns the head by 11.5° (L1 head sweeps are about 50°). Bending stiffness is the untested hypothesis k1·r². Applying the calibrated compression ratio to the compressed wall gives 2s/(1+s) = 0.46 of that; full activation then reaches about 25-30°. The left-right activation difference the cast generator produces is also small (A1 0.34 vs 0.39 on average).

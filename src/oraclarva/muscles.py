@@ -737,6 +737,21 @@ def default_neural_muscle_identity_path() -> Path:
     )
 
 
+def neural_muscle_identity_v1_path() -> Path:
+    """All Zarin 2019 Ib motor neurons (336 fibers); used by the MuJoCo body."""
+    return default_neural_muscle_identity_path().with_name("l1_neural_muscle_identity_v1.json")
+
+
+def load_neural_muscle_identity_for(parameters) -> "NeuralMuscleIdentityProjection":
+    """Projection selected by parameters["neural_muscle_identity"] (v0 default)."""
+    version = str(parameters.get("neural_muscle_identity", "v0"))
+    if version not in {"v0", "v1"}:
+        raise ValueError("neural_muscle_identity must be v0 or v1")
+    return load_neural_muscle_identity_projection(
+        None if version == "v0" else neural_muscle_identity_v1_path()
+    )
+
+
 def load_neural_muscle_identity_projection(
     path: str | Path | None = None,
     *,
@@ -744,8 +759,12 @@ def load_neural_muscle_identity_projection(
 ) -> NeuralMuscleIdentityProjection:
     source_path = Path(path) if path else default_neural_muscle_identity_path()
     raw = json.loads(source_path.read_text(encoding="utf-8"))
+    version = {
+        "dmel_l1_neural_muscle_identity_v0": "v0",
+        "dmel_l1_neural_muscle_identity_v1": "v1",
+    }.get(str(raw.get("model_id")))
     if (
-        raw.get("model_id") != "dmel_l1_neural_muscle_identity_v0"
+        version is None
         or raw.get("stage") != "L1"
         or raw.get("status")
         != "identity_event_mapping_only_not_activation_or_mechanics"
@@ -777,7 +796,7 @@ def load_neural_muscle_identity_projection(
     fiber_ids = tuple(item.fiber_id for item in mappings)
     pairs = tuple((item.source_node_id, item.fiber_id) for item in mappings)
     if (
-        len(mappings) != 146
+        len(mappings) != (146 if version == "v0" else 336)
         or len(fiber_ids) != len(set(fiber_ids))
         or len(pairs) != len(set(pairs))
         or not set(fiber_ids) <= atlas_ids
@@ -789,15 +808,30 @@ def load_neural_muscle_identity_projection(
         )
         if not item.fiber_id.startswith(expected_prefix):
             raise ValueError(f"fiber metadata mismatch for {item.fiber_id}")
-        expected_provenance = (
-            "MEASURED_PUBLISHED"
-            if item.segment_id == "A1"
-            else "ANATOMY_DERIVED"
+        observed = (
+            item.segment_id == "A1"
+            if version == "v0"
+            else item.source_node_id.startswith("motor_identity:")
         )
+        expected_provenance = "MEASURED_PUBLISHED" if observed else "ANATOMY_DERIVED"
         if item.mapping_provenance != expected_provenance:
             raise ValueError(f"mapping provenance mismatch for {item.fiber_id}")
     summary = raw.get("summary", {})
-    if summary != {
+    if version == "v1":
+        expected_summary = {
+            "atlas_fibers": 358,
+            "mapped_unique_fibers": 336,
+            "unmapped_fibers": 22,
+            "unmapped_muscles": ["12", "25"],
+            "observed_identity_mappings": 56,
+            "derived_identity_mappings": 280,
+            "total_identity_mappings": 336,
+            "ib_motor_classes": 24,
+            "blocked_segments": ["A7"],
+        }
+        if summary != expected_summary:
+            raise ValueError("neural-muscle mapping count contract is invalid")
+    elif summary != {
         "atlas_fibers": 358,
         "mapped_unique_fibers": 146,
         "unmapped_fibers": 212,

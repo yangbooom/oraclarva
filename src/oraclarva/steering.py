@@ -25,6 +25,7 @@ from .body3d import ScientificBody3D, Vec3
 from .lif import SparseLIFNetwork, Synapse
 from .muscles import (
     NeuralMuscleIdentityProjection,
+    load_neural_muscle_identity_for,
     load_neural_muscle_identity_projection,
 )
 
@@ -649,6 +650,10 @@ class AxialSteeringLarva:
         # Axial-circuit options that must exist when the axial circuit is
         # built (e.g. the SEZ-DN1 relay, ``sez_dn1_inhibitory_current_a``).
         self.axial_config["parameters"].update(dict(axial_parameter_overrides or {}))
+        if self.config["parameters"].get("body_engine") == "mujoco":
+            # the MuJoCo body has every fiber as a tendon, so every Zarin 2019
+            # Ib motor neuron is mapped (336 fibers instead of 146)
+            self.axial_config["parameters"].setdefault("neural_muscle_identity", "v1")
         self.force_projection_mode = str(
             self.config["mechanics"].get(
                 "force_projection_mode",
@@ -714,7 +719,7 @@ class AxialSteeringLarva:
                 "attachment lesions require named-attachment steering"
             )
 
-        projection = load_neural_muscle_identity_projection()
+        projection = load_neural_muscle_identity_for(self.axial_config["parameters"])
         mapping_circuit = BilateralSteeringCircuit(self.config, projection)
         muscle_fiber_lesions = tuple(
             mapping.fiber_id
@@ -751,6 +756,27 @@ class AxialSteeringLarva:
         self.protocol = self.axial.protocol
         self.coupling = self.axial.coupling
         self.transducer = self.axial.transducer
+        # "xpbd" (reference body) or "mujoco" (body v1: tendons in newtons,
+        # fixed ground physics; docs/L1_MUJOCO_BODY_V1.md). With "mujoco" the
+        # fiber activations drive the body directly and proprioception reads
+        # the MuJoCo body; the XPBD force, curvature and retention paths below
+        # still run but their outputs are ignored by MujocoSteeringBody.step.
+        self.body_engine = str(self.config["parameters"].get("body_engine", "xpbd"))
+        if self.body_engine == "mujoco":
+            from .body_sensing import BodyStateSensoryTransducer
+            from .mujoco_body import MujocoBodyParameters, MujocoLarvaBody, MujocoSteeringBody
+
+            mujoco_parameters = MujocoBodyParameters(
+                **dict(self.config["parameters"].get("mujoco_body_parameters", {}))
+            )
+            self.body = MujocoSteeringBody(MujocoLarvaBody(params=mujoco_parameters))
+            self.transducer = BodyStateSensoryTransducer(
+                self.body,
+                self.axial_config["body_state_transduction"],
+                ground_z_m=0.0,
+            )
+        elif self.body_engine != "xpbd":
+            raise ValueError("body_engine must be xpbd or mujoco")
         group_by_fiber = {
             item.fiber_id: item.spatial_group for item in self.coupling.geometries
         }
@@ -800,7 +826,9 @@ class AxialSteeringLarva:
                     continue
                 attachment_pairs.append((left.fiber_id, right.fiber_id))
         self.attachment_fiber_pairs = tuple(attachment_pairs)
-        if len(self.attachment_fiber_pairs) != 17:
+        # 17 pairs is the v0 (146-fiber) XPBD attachment-steering contract; the
+        # MuJoCo body applies every fiber itself and does not use these pairs
+        if len(self.attachment_fiber_pairs) != 17 and self.config["parameters"].get("body_engine") != "mujoco":
             raise ValueError(
                 "named-attachment steering requires 17 mirrored A1-A3 pairs"
             )
@@ -1210,6 +1238,8 @@ class AxialSteeringLarva:
                     applied_force = axial_force - replaced_axial + spatial
                 accelerations[index] = applied_force * acceleration_scale
             last_retention, _ = self.axial._contact_retention(contact_activation)
+            if self.body_engine == "mujoco":
+                self.body.set_fiber_activations(activation.activations)
             self.body.step(
                 dt,
                 gravity=Vec3(0.0, 0.0, -9.81),
