@@ -80,8 +80,11 @@ class MujocoBodyParameters:
     compression_stiffness_scale: float = 0.3
     # extra axial damping on the slide joint (N s/m), numerical floor
     axial_damping_n_s_per_m: float = 0.01
-    # bending: torque stiffness = bend_stiffness_scale * k1 * r^2 (N m/rad)
-    bend_stiffness_scale: float = 1.0
+    # bending: torque stiffness = bend_stiffness_scale * k1 * r^2 (N m/rad).
+    # None = derived from the compression scale s: a bend stretches one wall
+    # (k1/2) and compresses the other (s k1/2); with the neutral axis where the
+    # two wall forces balance, M/theta = 2 s / (1 + s) * k1 r^2 (s = 1: k1 r^2).
+    bend_stiffness_scale: float | None = None
     # bending damping time constant (s): damping = stiffness * tau
     bend_damping_tau_s: float = 0.2
     # max shortening of a segment (fraction of rest length) for joint range
@@ -289,6 +292,8 @@ def _nest(spec, params, node_body, sizes, k1) -> str:
     geometry = spec.segment_geometry()
     n = len(geometry) + 1
     k1 = k1 * K_AX
+    sc = params.compression_stiffness_scale
+    bend_scale = params.bend_stiffness_scale if params.bend_stiffness_scale is not None else 2.0 * sc / (1.0 + sc)
     xml = ""
     for i in reversed(range(n)):
         inner = node_body(i) + (("\n" + xml) if xml else "")
@@ -303,8 +308,8 @@ def _nest(spec, params, node_body, sizes, k1) -> str:
             xml = f'<body name="n0" pos="0 0 {sizes[0][2]:.6g}">{joints}\n{inner}</body>'
             continue
         seg = geometry[i - 1]
-        kb = params.bend_stiffness_scale * k1 * (0.5 * seg.width_m * L) ** 2
-        kp = params.bend_stiffness_scale * k1 * (0.5 * seg.height_m * L) ** 2
+        kb = bend_scale * k1 * (0.5 * seg.width_m * L) ** 2
+        kp = bend_scale * k1 * (0.5 * seg.height_m * L) ** 2
         rng = params.slide_range_fraction * seg.rest_length_m * L
         dz = sizes[i][2] - sizes[i - 1][2]
         joints = (
