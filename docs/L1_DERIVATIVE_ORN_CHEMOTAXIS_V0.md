@@ -119,10 +119,68 @@ The PDM-DN → SEZ-DN1 stop relay was added to the ground-slip body. Rule (`chem
 
 Not adopted. With relay 9e-10, all four no-odor movement rows fall in the paper bands: turn rate, sweeps per turn (which failed in v7g3), bent frames and speed. That body is the best natural-movement candidate so far, but it still does not navigate. At resting PDM-DN rates the relay barely stops the larva: speed changes little.
 
+## 8. Oracle gate: the body can navigate (diagnostic, not model)
+
+`tools/diagnose_oracle_gate.py` replaces the PDM-DN gate input with an ideal odor-decrease signal (rate = 2·clip(6.35 − K·dC/dt, 0, 100), dC/dt low-passed 0.3 s). Body: ground slip τ 1 s + backward, SEZ-DN1 9e-10, 100/m, 120 s, train seeds 0-3.
+
+| gate signal | PDM-DN falling / rising (Hz) | mean NI (0/90/180/270) | turns /min up / down |
+|---|---|---|---|
+| brain (section 7) | 5.4 / 4.6 | +0.02 | — |
+| oracle K 300 | 7.1 / 5.2 | **+0.24** | 2.95 / 5.94 |
+| oracle K 1500 | 10.2 / 2.6 | **+0.43** | 3.82 / 6.48 |
+
+The body and cast generator navigate when the gate signal is clean and fast, even at a contrast (K 300) close to what the brain gives on slow ramps. The bottleneck is the brain's PDM-DN signal in situ: smaller contrast, and an ORN that adapts with τ 2 s, slower than a head sweep (about 1-2 s). Over the brain runs, turns improve bearing in 45-51% of cases and are 55-62% leftward in every condition.
+
+### Sweep-scale ramps (brain only)
+
+A head sweep moves the head at about 100 µm/s, so in 100/m it sees about 0.01/s for about 1 s. `probe_pdm_ramp.py --rate 0.01 --ramp-s 1`, seeds 0-7, rule "largest falling − rising with z ≥ 4":
+
+| ORN gain | tau 0.5 s | tau 1 s | tau 2 s |
+|---|---|---|---|
+| 6000 Hz | −0.12 Hz (z −0.1) | 2.69 Hz (z 3.3) | 0.25 Hz (z 1.3) |
+| 12000 Hz | 2.06 Hz (z 3.9) | 1.62 Hz (z 2.6) | 0.06 Hz (z 0.6) |
+| 24000 Hz | 1.56 Hz (z 1.4) | **3.25 Hz (z 6.0)** | 0.25 Hz (z 1.9) |
+
+The setting used so far (6000 Hz, τ 2 s) separates 1 s ramps by only 0.25 Hz. The winner is 24000 Hz, τ 1 s. ORN rates stay capped at 150 Hz (`orn_max_hz`).
+
+Chemotaxis with the winner (`chemo_v7`, same body as section 8, rule fixed before running: no-odor turn rate 2.4-4.75 /min, net speed ≥ 15 µm/s, mean NI > 0.15): no-odor movement stays in band (3.75 /min, 1.47 sweeps per turn, 27% bent, 30.3 µm/s), and in-situ PDM-DN contrast rises to about 5.8 vs 4.4 Hz. But mean NI is −0.16 (0°: −0.04, 90°: −0.22, 180°: −0.49, 270°: +0.11). Negative. A larger mean contrast alone does not help, so the timing of PDM-DN within a sweep has to be checked against the oracle.
+
+`tools/diagnose_pdm_lag.py` cross-correlates head odor decrease (−dC/dt, 0.3 s low-pass) with PDM-DN rate in body runs (train seeds 0-1, 4 bearings, 60 s):
+
+| gate signal | peak correlation | at lag |
+|---|---|---|
+| oracle K 300 (navigates) | 0.15 | 0 s |
+| brain, ORN 24000 Hz, τ 1 s | 0.09 | 0.22 s |
+| brain, ORN 6000 Hz, τ 2 s | 0.05 | 0.34 s |
+
+The faster ORN closes about half of the gap. The brain's PDM-DN is still weaker and about 0.2 s late relative to a sweep.
+
+PDM-DN sensitivity on the same 1 s ramps (τ 1 s; rule fixed before running: largest falling − rising with z ≥ 4 and rest rate 4-12 Hz):
+
+| PDM-DN input gain | rest | ORN 24000 Hz | ORN 48000 Hz |
+|---|---|---|---|
+| 8 | 7.4 Hz | 3.25 Hz (z 6.0) | 2.69 Hz (z 6.2) |
+| 12 | 9.4 Hz | 2.88 Hz (z 5.5) | **4.31 Hz (z 5.2)** |
+| 16 | 12.2 Hz (excluded) | 3.88 Hz (z 6.6) | 3.81 Hz (z 5.7) |
+
+Chemotaxis with gain 12, ORN 48000 Hz, τ 1 s (`chemo_v8`, same rule as `chemo_v7`): in-situ PDM-DN contrast is about 7.8 vs 5.6 Hz, but the no-odor turn rate rises to 5.75 /min (out of band), and mean NI is −0.30, with 13 of 16 runs going down-gradient. Negative. A stronger PDM-DN signal makes the larva avoid the odor more consistently, so some pathway has the wrong sign.
+
+Two diagnostics on the `chemo_v8` brain (train seeds, same assay; not model candidates):
+
+| | gate | left/right steering into the body | mean NI | runs below 0 |
+|---|---|---|---|---|
+| A | brain PDM-DN | off (steering 0, cast steering input 0) | −0.01 (no turns at all) | — |
+| B | oracle K 300 | v8 brain (ORN 48000 Hz, τ 1 s) | **−0.17** | 11 / 16 |
+| section 8 | oracle K 300 | brain with ORN 6000 Hz, τ 2 s | **+0.24** | — |
+
+- A: without steering-DN input the cast generator never starts a cast, so in this body every turn depends on the left/right steering path.
+- B: an ideal gate does not rescue chemotaxis when the steering path carries the fast derivative ORN signal. The left/right steering path, not the gate, now drives turns down-gradient. A likely reason: with derivative ORNs the left/right difference reports d(C_L − C_R)/dt, which flips sign with the direction of each head sweep, instead of the static left/right concentration difference.
+
 ## Next (updated)
 
-1. Sweep acceptance: check, sweep by sweep, whether the run resumes more often after a sweep toward higher odor (Luo 2010: sweeps toward the favourable side are accepted more often). That requires PDM-DN to drop within a sweep (about 1.5 s) and the gate to close before the cast generator switches sides.
-2. A longer assay (for example 180 s) chosen before running, since even ideal turns of about 20° need more than 60 s to reverse.
+1. Done (sections 6-8): sweep acceptance is biased but too weakly; a 180 s assay alone does not help; the body navigates with an ideal gate.
+2. Done (`ramp_fast`, `ramp_fast2`, `chemo_v7`, `chemo_v8`): a faster, larger PDM-DN signal alone makes chemotaxis worse, because the left/right steering path then steers down-gradient.
+3. Paused for body v1: the body's geometry and mechanics are mostly hypotheses (28 of 36 spec items; mechanics scaled from L3), and every turn depends on the steering-DN → cast-generator coupling. Rebuild and validate the body against L1 data first, then redo the steering path (how left/right ORN signals reach the cast generator) on that body. Target from Almeida-Carvalho 2017: 79% of turns toward the odor gradient in L1 (about 50% without odor); the model gives 45-51%.
 
 ## Result
 
