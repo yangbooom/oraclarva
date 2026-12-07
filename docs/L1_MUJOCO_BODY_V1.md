@@ -508,6 +508,6 @@ Mean NI is 0.046, below the 0.15 bar. With this body, even an ideal gate signal 
 - **Turns don't use that signal:**
   - Turns toward the odor are 38-48% of turns. L1 larvae reach 79%, and about 50% would be chance.
   - Turns do not reorient the body (median turn angle 13-24°).
-- **Two parameters drift above the paper bands in this assay:**
+- **Movement stays inside the paper bands in this assay:**
   - Speed on the 1 s path is 37-39 µm/s, at the top of the L1 band.
-  - Turn rate is 2.6-3.9 /min, inside the band.
+  - Turn rate is 2.6-3.9 /min.
