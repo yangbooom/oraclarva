@@ -511,3 +511,17 @@ Mean NI is 0.046, below the 0.15 bar. With this body, even an ideal gate signal 
 - **Movement stays inside the paper bands in this assay:**
   - Speed on the 1 s path is 37-39 µm/s, at the top of the L1 band.
   - Turn rate is 2.6-3.9 /min.
+
+## Step 14: cast-to-run handover, oracle screen (pre-registered, `handover/grid.sh`)
+
+The SEZ-DN1 relay current sets how strongly casts block the forward wave. The cast tonic fraction sets how long cast neurons keep firing. Screen: oracle gate K 300, start bearings 90°/270°, train seeds 0-1, 120 s. Mean NI (1 s):
+
+| SEZ-DN1 relay | cast tonic 0.5 | cast tonic 0.25 |
+|---|---|---|
+| 9e-10 (step 12) | -0.014 | -0.107 |
+| 6e-10 | 0.133 | 0.147 |
+| 3e-10 | 0.045 | **0.246** (pick) |
+
+**14b:** the same screen with brain steering current 0 (SEZ 9e-10, cast 0.5) gives -0.053. The ORN-driven left/right steering-DN path is not the main reason the oracle fails.
+
+A weaker SEZ-DN1 relay lets the wave keep running during casts, so the larva crawls while the head is still bent. That fits the body-only probe. The screen is small: the pick scores 0.42 at 270° and 0.07 at 90°. The pick goes to the full oracle confirmation (`handover/confirm.sh`: 4 bearings × 4 seeds, pass if NI > 0.15).
