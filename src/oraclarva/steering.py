@@ -970,6 +970,7 @@ class AxialSteeringLarva:
         field: ScalarField,
         *,
         posterior_touch: bool = True,
+        anterior_touch: bool = False,
         duration_s: float | None = None,
         record_trajectory_interval_s: float | None = 0.01,
         descending_spike_source: Any = None,
@@ -1116,7 +1117,7 @@ class AxialSteeringLarva:
                 time_s,
                 body_state,
                 posterior_touch=posterior_touch,
-                anterior_touch=False,
+                anterior_touch=anterior_touch,
                 local_tension_drive=local_tension_drive,
                 descending_spikes=bridge_counts,
                 additional_motor_current_by_source=(

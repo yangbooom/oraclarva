@@ -93,8 +93,14 @@ def make_larva(args, lesion_circuit_node_ids=()):
             axial["sez_dn1_tonic_tau_s"] = args["pdm_tonic_tau_s"]
             axial["sez_dn1_tonic_fraction"] = args.get("pdm_tonic_fraction", 0.0)
         currents["descending:SEZ-DN1"] = args["sez_current_a"]
+    if args.get("touch_onset_s") is not None:
+        # body touch pulses (anterior / posterior) start here instead of t = 0
+        axial["touch_onset_s"] = args["touch_onset_s"]
     larva = AxialSteeringLarva(
-        config, lesion_circuit_node_ids=tuple(lesion_circuit_node_ids), axial_parameter_overrides=axial
+        config,
+        lesion_circuit_node_ids=tuple(lesion_circuit_node_ids),
+        lesion_axial_node_ids=tuple(args.get("lesion_axial", ())),
+        axial_parameter_overrides=axial,
     )
     larva.config["parameters"]["brain_steering_current_a"] = args["steering_current_a"]
     larva.config["parameters"]["brain_steering_crossed_inhibition_a"] = args.get("steering_crossed_inhibition_a", 0.0)
