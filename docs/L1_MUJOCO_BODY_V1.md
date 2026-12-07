@@ -778,3 +778,19 @@ Forward / backward stride in µm per cycle, with the reverse/forward ratio in br
 2. **Drive:** a derived synapse from the anterior-most forward premotor (A27h:A1) to MHD, so the hooks engage when the forward wave reaches the head. This matches Heckscher 2012: the head anchors while the next wave runs.
 3. **Direction specificity:** backward waves (MDN → A18b) have no MHD drive, so reverse crawling is unchanged.
 4. **Test:** the step-20 targets, with ground settings restricted to the T2-passing set. The rule is fixed before running.
+
+## Step 21 result: mouth-hook anchor + ground, ELIGIBLE (`tools/calibrate_mujoco_mouth_hook.py`)
+
+The pre-registered rule picks **m 2, r 1.5, anchor scale 3, window W2**: forward +142.4 µm per cycle (T1 band 140-179.5), backward −101.3 (ratio 0.71), held-bend turn −67°. Three settings were eligible, all at m 2, r 1.5, window W2.
+
+- **Margins:** forward and the ratio both sit close to the lower edges of their bands.
+- **Rejected alternative:** m 0.5, r 1.25, scale 30, W1 reaches forward 153.5 and ratio 0.89, but it fails T3 (turn −25°).
+- **Instability:** at m 2, window W1 is numerically unstable (forward −300 µm, head slip > 600 µm per cycle). The picked W2 setting is stable (head slip 67 µm).
+
+**Neural drive (step 21b):** `motor:SEZ:MHD` is an LIF neuron in the axial circuit, enabled when `mouth_hook_motor_current_a` > 0. Its synapses from A27h of A4-A2 are derived. Each MHD spike re-excites the hook channel, which then decays over one intersegmental delay (0.59 s). The hooks engage while a forward wave passes A4 → A2 and release near A1, which reproduces window W2. MDN/A18b backward waves do not reach MHD. A test checks that MHD fires in forward waves only.
+
+**Brain-free check (not a selection, 12 s):**
+- anterior touch: two backward waves, **−142 µm**, MHD silent;
+- posterior touch: two forward waves, +176 µm with the hook off, **+199 µm** with it on.
+
+The brain-driven touch battery runs on this body as `touch_v3/run.sh`, with the step-15 criteria unchanged.
