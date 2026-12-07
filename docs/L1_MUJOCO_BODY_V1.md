@@ -938,3 +938,20 @@ Ten runs logged spikes and trajectories: seeds 100-104, spontaneous and head tou
 
 - **Change:** Pair1 τ is set to 2 s.
 - **Why:** 2 s was selected earlier under a pre-registered rule on train seeds (`docs/L1_NERVE_CORD_TOUCH_ORN_REST_M4_V0.md`). It was wired only into `run_brain_body_crawl.py`, so every MuJoCo touch run through touch_v4 used the 4 s default by omission. This applies the existing selection; it is not a new fit.
+
+## Step 24 result: oracle chemotaxis on body v1.3 (`chemo_v13`), FAIL
+
+Mean NI = −0.018; the pass threshold is > 0.15.
+
+| bearing | NI |
+|---|---|
+| 0° | +0.43 |
+| 90° | −0.04 |
+| 180° | −0.48 |
+| 270° | +0.01 |
+
+The larvae keep their starting heading, so the oracle casting does not reorient this body.
+
+**Diagnosis:** step 23 made the ground symmetric fore-aft. It also, unasked, made lateral stick equal to axial stick. In the published Loveless model code (`janeloveless/mechanics-of-exploration`, `neuromech/model.py`), friction magnitude depends on the angle between the velocity and the body axis, so lateral and axial friction differ. That code also anchors the end nodes with high friction (100 against 5).
+
+**Step 25** (`tools/calibrate_mujoco_v14.py`, pre-registered): lateral stick scale {1-32} × 7 µN on body v1.3. The criteria are T1, T2 and T4 kept, plus T3 turn ≥ 30°. The pick is the smallest eligible scale. If one is eligible, the oracle chemotaxis test runs next on it.
