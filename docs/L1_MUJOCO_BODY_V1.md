@@ -661,3 +661,23 @@ Quotes are from the text. Displacement values appear only in figures (Fig. 2C, 3
 3. Direction-specific anchoring, so that whichever segment is next to the moving one is planted.
 
 Item 3 points to traction from contact state (lifted vs planted) rather than from velocity direction. The step-16 lift already exists, so the remaining piece is lower friction anisotropy plus a stride source: the piston, or the head/tail anchors. A body-only feasibility test comes first: does a gut mass plus isotropic drag reach 153 µm forward and back up?
+
+## Step 18 pilots (not selections): the motor pattern decides direction, not the ground law
+
+1. **Hydrostatic coupling** (`hydrostatic_scale`, off by default): a volume-deficit pressure that pushes every segment to extend. It **shortens** the stride: at r = 1, forward/backward is +25/−8 µm (scale 0.3) and +6/−7 µm (scale 3). Total-length conservation opposes the contraction itself, while real segments widen when they shorten. Dropped.
+
+2. **Strong isotropic grip** (drag ×30-100): the simulation becomes unstable at ×100, pitch 0.46. Results swing with pitch stiffness: at pitch 0.1 the reversed wave goes forward, at pitch 0.46 it goes backward. Which nodes touch the ground decides the outcome.
+
+3. **Direction-specific dorsal/ventral timing** (Heckscher 2012, L1: D lags V by 0.05 s forward and 0.35 s in reverse; the L group is absent in this body):
+
+   | drive | current body (r 3.5) | r 1 |
+   |---|---|---|
+   | forward wave, D +0.05 s | **+171.8 µm per cycle** | +85.7 |
+   | reverse wave, D +0.35 s | **−40.5** (backward) | −114.8 |
+   | reverse wave, D +0.05 s | +122.6 (forward) | −21.3 |
+
+   With the L1 group timing, the current body crawls forward at about the L1 stride (153 µm) and also backs up. The ground law is not the blocker: muscle-group timing sets which segments lift and grip. The reverse/forward ratio is 0.24 at r 3.5 (L1 about 0.7-1.2), so traction still needs checking, but now under the right drive.
+
+4. **What the neural model sends:** brain-driven run, seed 100, head touch at 8 s. The dorsal and ventral group activations of A3 and A5 are identical at every sample, in forward and backward waves alike. The axial motor layer moves a whole segment as one unit, so it cannot produce the lags L1 larvae use.
+
+**Revised step 18:** give the axial motor layer group-specific timing through the connectome. Zarin et al. 2019 describe premotor neurons with different targets among motor-neuron groups and the resulting recruitment order in forward and backward crawling. The step-15 touch battery is then rerun, and body-only tests use the Heckscher timing from here on.

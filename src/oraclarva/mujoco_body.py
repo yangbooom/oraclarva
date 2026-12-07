@@ -98,6 +98,14 @@ class MujocoBodyParameters:
     # dorsoventral (pitch) bending; None = bend_stiffness_scale. Step 11
     # calibrated lateral (yaw) bending only.
     pitch_stiffness_scale: float | None = None
+    # Hydrostatic skeleton (step 18): the body is a fluid-filled tube whose
+    # cuticle resists radial expansion, so shortening one segment raises the
+    # internal pressure and pushes every segment to extend (the head and gut
+    # move forward when the tail contracts: the "visceral piston" phase,
+    # Heckscher et al. 2012). Pressure = scale * k1 * (volume deficit /
+    # mean cross-section), acting on each segment in proportion to its
+    # cross-section. 0 = independent segments (v1).
+    hydrostatic_scale: float = 0.0
     # bending damping time constant (s): damping = stiffness * tau
     bend_damping_tau_s: float = 0.2
     # max shortening of a segment (fraction of rest length) for joint range
@@ -419,6 +427,8 @@ class MujocoLarvaBody:
         self._k1 = float(mech.segment_k1_n_per_m if p.k1_n_per_m is None else p.k1_n_per_m) * K_AX
         # rest length (model units) of segment k = slide joint ax{k+1}
         self._rest_len = [seg.rest_length_m * L for seg in self.geometry]
+        area = np.array([seg.width_m * seg.height_m for seg in self.geometry])
+        self._area_w = area / area.mean()  # cross-section relative to the mean
         # Maxwell arm state (force in N) per segment slide
         self._maxwell = np.zeros(self.n_nodes)
         self._normal = np.zeros(self.n_nodes)
@@ -455,6 +465,12 @@ class MujocoLarvaBody:
         k2, c = float(p.k2_n_per_m) * K_AX, float(p.c_n_s_per_m) * K_AX
         decay = np.exp(-dt * k2 / c) if c > 0 else 0.0
         soft = 1.0 - p.compression_stiffness_scale
+        if p.hydrostatic_scale > 0.0:
+            q_all = np.array([d.qpos[self._ax_qpos[i]] for i in range(1, self.n_nodes)])
+            deficit = -float(self._area_w @ q_all)  # > 0 when the body is shorter than rest
+            pressure = p.hydrostatic_scale * self._k1 * deficit
+            for i in range(1, self.n_nodes):
+                d.qfrc_passive[self._ax_dof[i]] += pressure * self._area_w[i - 1]
         for i in range(1, self.n_nodes):
             dof = self._ax_dof[i]
             v = d.qvel[dof]
