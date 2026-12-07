@@ -172,6 +172,15 @@ def run_one(job):
         "cast_spikes": {s: int(larva.circuit.spike_counts.get(f"cast:{s}", 0)) for s in ("left", "right")},
         # Forward waves completed (A27h:A1 spikes) and GVLI / SEZ-DN1 activity.
         "forward_waves": int(result.axial_spike_counts.get("premotor:A27h:A1", 0)),
+        # A27h spikes per segment: a mid-body count (A4) is reached only through
+        # the posterior-to-anterior chain, not by anterior steering contractions.
+        # Fraction of samples with mean segment activation > 0.5 (both sides
+        # averaged), to compare with the Greaney L1 duty cycle.
+        "duty_by_segment": {
+            seg: round(float(np.mean([(x["segment_activation_left"][seg] + x["segment_activation_right"][seg]) / 2 > 0.5 for x in samples])), 3)
+            for seg in ("A6", "A5", "A4", "A3", "A2", "A1")
+        },
+        "a27h_spikes": {s: int(result.axial_spike_counts.get(f"premotor:A27h:{s}", 0)) for s in ("A6", "A5", "A4", "A3", "A2", "A1")},
         "axial_counts": {k: int(v) for k, v in result.axial_spike_counts.items() if k.startswith(("inhibitory:GVLI", "descending:"))},
     }
 
@@ -202,6 +211,8 @@ def summarize(rows):
             "head_sweep_abs_peak_deg_median": round(float(np.median([abs(p) for r in rs for p in r["head_sweep_peaks_deg"]] or [0])), 1),
             "pdm_hz_mean": round(float(np.mean([r["pdm_hz_mean"] for r in rs])), 2),
             "bent_over_30deg_frac_mean": round(float(np.mean([r["bent_over_30deg_frac"] for r in rs])), 3),
+            "duty_by_segment_mean": {seg: round(float(np.mean([r["duty_by_segment"][seg] for r in rs])), 3) for seg in ("A6", "A5", "A4", "A3", "A2", "A1")},
+            "a27h_a4_per_min": round(sum(r["a27h_spikes"]["A4"] for r in rs) / minutes, 2),
             "net_speed_um_s_median": float(np.median([r["net_um"] / r["duration_s"] for r in rs])),
             "path_um_median": float(np.median([r["path_um"] for r in rs])),
         }

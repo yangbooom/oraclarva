@@ -413,6 +413,9 @@ class BilateralSteeringCircuit:
                         )
                     )
         self.cast_gate = 0.0
+        # Slow PDM-DN trace of the optional tonic-subtraction interneuron
+        # (cast_generator "tonic_tau_s"/"tonic_fraction"; see step()).
+        self.cast_tonic = 0.0
         self.cast_adaptation = dict.fromkeys(SIDES, 0.0)
         self.network = SparseLIFNetwork(len(labels), synapses)
         lesions = tuple(lesion_node_ids)
@@ -504,8 +507,20 @@ class BilateralSteeringCircuit:
             c = self.cast
             dt = self.network.config.dt_s
             self.cast_gate *= exp(-dt / float(c["gate_tau_s"]))
+            # Tonic subtraction: a reduced, unidentified inhibitory
+            # interneuron integrates PDM-DN over tonic_tau_s and inhibits the
+            # cast neurons, cancelling tonic_fraction of the steady gate
+            # drive. The cast neurons then follow rises in PDM-DN activity
+            # rather than its resting rate (MODEL_ASSUMPTION; 0 = off).
+            tonic_tau = float(c.get("tonic_tau_s", 0.0))
+            tonic_fraction = float(c.get("tonic_fraction", 0.0))
+            if tonic_tau > 0.0:
+                self.cast_tonic *= exp(-dt / tonic_tau)
             if brain_side_counts is not None:
-                self.cast_gate += int(brain_side_counts.get("gate", 0))
+                count = int(brain_side_counts.get("gate", 0))
+                self.cast_gate += count
+                if tonic_tau > 0.0:
+                    self.cast_tonic += count
                 # Same-side steering DN spikes also excite the cast neuron,
                 # which breaks the left-right symmetry and biases direction.
                 for side in SIDES:
@@ -520,7 +535,18 @@ class BilateralSteeringCircuit:
                 )
                 index = self.index_by_id[f"cast:{side}"]
                 external[index] = external.get(index, 0.0) + (
-                    float(c["gate_current_a"]) * self.cast_gate
+                    float(c["gate_current_a"])
+                    * (
+                        self.cast_gate
+                        - (
+                            tonic_fraction
+                            * self.cast_tonic
+                            * float(c["gate_tau_s"])
+                            / tonic_tau
+                            if tonic_tau > 0.0
+                            else 0.0
+                        )
+                    )
                     - float(c["adaptation_current_a"])
                     * self.cast_adaptation[side]
                 )
@@ -654,6 +680,17 @@ class AxialSteeringLarva:
             # the MuJoCo body has every fiber as a tendon, so every Zarin 2019
             # Ib motor neuron is mapped (336 fibers instead of 146)
             self.axial_config["parameters"].setdefault("neural_muscle_identity", "v1")
+            # muscle activation kinetics calibrated on this body (step 7)
+            from .mujoco_body import MUSCLE_RISE_TAU_SCALE  # noqa: PLC0415
+
+            parameters = self.axial_config["parameters"]
+            parameters["muscle_activation_rise_tau_s"] = (
+                float(parameters["muscle_activation_rise_tau_s"]) * MUSCLE_RISE_TAU_SCALE
+            )
+            parameters["muscle_activation_rise_tau_s_by_segment"] = {
+                segment: float(tau) * MUSCLE_RISE_TAU_SCALE
+                for segment, tau in parameters["muscle_activation_rise_tau_s_by_segment"].items()
+            }
         self.force_projection_mode = str(
             self.config["mechanics"].get(
                 "force_projection_mode",

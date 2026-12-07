@@ -85,6 +85,9 @@ def make_larva(args, lesion_circuit_node_ids=()):
         axial["gvli_gate_tau_s"] = args.get("gvli_tau_s", 1.2)
     if args.get("sez_current_a", 0.0) > 0.0:
         axial["sez_dn1_inhibitory_current_a"] = args.get("sez_inhibition_a", 4e-9)
+        if args.get("pdm_tonic_tau_s", 0.0) > 0.0:
+            axial["sez_dn1_tonic_tau_s"] = args["pdm_tonic_tau_s"]
+            axial["sez_dn1_tonic_fraction"] = args.get("pdm_tonic_fraction", 0.0)
         currents["descending:SEZ-DN1"] = args["sez_current_a"]
     larva = AxialSteeringLarva(
         config, lesion_circuit_node_ids=tuple(lesion_circuit_node_ids), axial_parameter_overrides=axial
@@ -184,6 +187,9 @@ def add_body_args(parser):
     parser.add_argument("--gvli-tau-s", type=float, default=1.2, help="GVLI gate decay")
     parser.add_argument("--sez-current-a", type=float, default=0.0, help="PDM-DN spike -> SEZ-DN1 relay current (0 = no stop relay)")
     parser.add_argument("--sez-inhibition-a", type=float, default=4e-9, help="SEZ-DN1 -> posterior A27h inhibition")
+    parser.add_argument("--pdm-tonic-tau-s", type=float, default=0.0, help="slow PDM-DN tonic-subtraction interneuron onto SEZ-DN1 and the cast neurons: integration time (0 = off)")
+    parser.add_argument("--pdm-tonic-fraction", type=float, default=0.0, help="fraction of the steady PDM-DN drive the tonic-subtraction interneuron cancels")
+    parser.add_argument("--cast-tonic-fraction", type=float, default=None, help="tonic-subtraction fraction onto the cast neurons (default: --pdm-tonic-fraction; 0 = SEZ-DN1 only)")
     parser.add_argument("--transducer-hz", type=float, default=None, help="ORN input through OrnTransducer with this gain (default: rate = orn-max-hz x intensity)")
     parser.add_argument("--transducer-beta", type=float, default=None, help="OrnTransducer adaptation depth (default 0.7)")
     parser.add_argument("--transducer-tau-s", type=float, default=None, help="OrnTransducer adaptation time constant (default 1 s)")
@@ -200,6 +206,8 @@ def body_params(args):
         "gvli_tau_s": args.gvli_tau_s,
         "sez_current_a": args.sez_current_a,
         "sez_inhibition_a": args.sez_inhibition_a,
+        "pdm_tonic_tau_s": args.pdm_tonic_tau_s,
+        "pdm_tonic_fraction": args.pdm_tonic_fraction,
         "transducer_hz": args.transducer_hz,
         "transducer_kw": {
             "beta": args.transducer_beta,
@@ -213,6 +221,10 @@ def body_params(args):
         cast["gate_current_a"] = args.gate_current_a
     if args.cast_steering_input_a is not None:
         cast["steering_input_current_a"] = args.cast_steering_input_a
+    cast_fraction = args.pdm_tonic_fraction if args.cast_tonic_fraction is None else args.cast_tonic_fraction
+    if args.pdm_tonic_tau_s > 0.0 and cast_fraction > 0.0:
+        cast["tonic_tau_s"] = args.pdm_tonic_tau_s
+        cast["tonic_fraction"] = cast_fraction
     if cast:
         out["cast_overrides"] = {"cast_generator": cast}
     if args.lateral_slip_tau_s is not None:

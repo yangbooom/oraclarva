@@ -529,6 +529,8 @@ class AxialLocomotionProtocol:
         self.adaptation["mechanosensory:recovery:A1"] = 0.0
         self.adaptation["mechanosensory:recovery:A6"] = 0.0
         self.pair1_gate = 0.0
+        # Slow PDM-DN trace of the optional SEZ-DN1 tonic subtraction.
+        self.sez_dn1_tonic = 0.0
         self.gvli_gate = dict.fromkeys(self.gvli_inputs, 0.0)
         self.relaxation_drive = dict.fromkeys(AXIAL_SEGMENTS, 0.0)
         # Side-resolved inhibitory relaxation (s^-1) by (segment, side). It is
@@ -844,6 +846,31 @@ class AxialLocomotionProtocol:
                     available_time_s=time_s,
                     path_provenance="ANATOMY_DERIVED",
                 )
+        # SEZ-DN1 tonic subtraction: a reduced, unidentified inhibitory
+        # interneuron integrates the PDM-DN bridge spikes over
+        # sez_dn1_tonic_tau_s and inhibits SEZ-DN1, cancelling
+        # sez_dn1_tonic_fraction of their mean synaptic current. SEZ-DN1 then
+        # follows rises in PDM-DN activity, not its resting rate
+        # (MODEL_ASSUMPTION; 0 = off).
+        tonic_tau = float(p.get("sez_dn1_tonic_tau_s", 0.0))
+        if self.sez_dn1_enabled and tonic_tau > 0.0:
+            self.sez_dn1_tonic *= exp(-dt / tonic_tau)
+            self.sez_dn1_tonic += int(
+                (descending_spikes or {}).get("descending:SEZ-DN1", 0)
+            )
+            relay = float(
+                p.get("brain_bridge_current_a_by_node", {}).get(
+                    "descending:SEZ-DN1", p["premotor_current_a"]
+                )
+            )
+            index = self.index_by_id["descending:SEZ-DN1"]
+            external[index] = external.get(index, 0.0) - (
+                float(p.get("sez_dn1_tonic_fraction", 0.0))
+                * relay
+                * self.network.config.tau_exc_s
+                * self.sez_dn1_tonic
+                / tonic_tau
+            )
         spikes = self.network.step(external)
         spiked_labels = tuple(self.labels[index] for index in spikes)
         self.last_spiked_labels = spiked_labels

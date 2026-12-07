@@ -47,6 +47,13 @@ from .muscles import load_muscle_atlas
 
 SIDES = ("left", "right")
 
+# Scale on the axial circuit's muscle activation rise time constants when it
+# drives this body. The rise taus in l1_axial_locomotion_v1 were fitted on the
+# XPBD body; with them, segments of this body shorten at about half the L1 rate.
+# 0.5 is calibrated on Greaney 2026 L1 segment shortening rates (calibration
+# animals; held-out rates 6/6 inside p10-p90), docs/L1_MUJOCO_BODY_V1.md step 7.
+MUSCLE_RISE_TAU_SCALE = 0.5
+
 # Internal MuJoCo units: mm, mg, s (force nN). SI masses of a few micrograms fall
 # below MuJoCo's numerical floor, so the model is built in scaled units and every
 # public method converts back to SI.
@@ -95,13 +102,18 @@ class MujocoBodyParameters:
     pad_length_fraction: float = 0.5
     pad_height_fraction: float = 1.0
     ventral_flat_fraction: float = 1.0
+    # Thoracic segments given the A1 muscle pattern by homology (e.g.
+    # ("T2", "T3")). Empty = the atlas scope (A1-A6) only. Derived, not observed.
+    thoracic_homolog_segments: tuple[str, ...] = ()
     # ground friction
     base_friction: float = 0.01
     # Ground law: direction-dependent viscous drag per node (N s/m), gated by
     # contact. Backward > forward follows denticle polarity (most rows point
-    # posteriorly); no measurement exists. The ratio 2.2 is calibrated on L1
-    # stride (docs/L1_MUJOCO_BODY_V1.md, step 3b); Sun et al. assumed 10.
-    drag_forward_n_s_per_m: float = 0.05 / 2.2
+    # posteriorly); no measurement exists. The ratio 4.0 is calibrated on L1
+    # stride with segments shortening at L1 rates (docs/L1_MUJOCO_BODY_V1.md,
+    # step 7; step 3b gave 2.2 under an unrealistically fast square drive);
+    # Sun et al. assumed 10.
+    drag_forward_n_s_per_m: float = 0.05 / 4.0
     drag_backward_n_s_per_m: float = 0.05
     drag_lateral_n_s_per_m: float = 0.05
     # normal force at which the contact gate is fully open (N)
@@ -148,6 +160,18 @@ def _fiber_specs(spec: BodyModelSpec, params: MujocoBodyParameters) -> list[Fibe
         for item in derive_a1_left_attachment_geometry(load_a1_hemisegment_spec(), atlas)
     }
     fibers = atlas.all_supported_fibers
+    if params.thoracic_homolog_segments:
+        # derived: the A1 pattern copied into thoracic segments (Bate & Rushton
+        # 1993: T2-T3 patterns are variations on the abdominal one; T1 differs
+        # more). Not observed geometry; off by default.
+        from .muscles import MuscleFiberIdentity  # noqa: PLC0415
+
+        a1 = atlas.fibers_for_segment("A1")
+        fibers = fibers + tuple(
+            MuscleFiberIdentity(segment, item.side, item.muscle, "derived_thoracic_homology")
+            for segment in params.thoracic_homolog_segments
+            for item in a1
+        )
     per_segment = {}
     for fiber in fibers:
         per_segment[fiber.segment_id] = per_segment.get(fiber.segment_id, 0) + 1

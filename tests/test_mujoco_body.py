@@ -81,44 +81,24 @@ def test_one_sided_contraction_bends_toward_that_side(side, sign):
     assert np.abs(body.roll_angles_rad()).max() < 1e-3
 
 
-def _greaney_wave_stride_um(params, cycles=3, dt=1e-3):
-    """Stride per cycle under a wave timed by the Greaney L1 calibration medians."""
-    import json
+@pytest.mark.slow
+def test_l1_kinetics_wave_matches_l1_stride_and_rates_and_needs_denticle_anisotropy():
+    # Greaney-timed wave through the calibrated activation kinetics (step 7);
+    # held-out bands: stride 129.8-159.7 um, shortening rate A4 47.9-58.1 um/s
+    import sys
     from pathlib import Path
 
-    data = json.loads((Path(__file__).resolve().parents[1] / "data/validation/greaney_2026_l1_kinematics_v0.json").read_text())
-    cal = data["calibration_targets"]
-    period = cal["cycle_metrics"]["cycle_period_s"]["median"]
-    timing = {
-        seg: (cal["segments"][seg]["onset_phase_cycle_fraction"]["median"], cal["segments"][seg]["duty_cycle_percent"]["median"] / 100)
-        for seg in SEGS
-    }
-    body = _settled(params)
-    ids = {seg: _ids(body, seg + ":") for seg in SEGS}
-    per = int(period / dt)
-    xs = []
-    for k in range(cycles * per):
-        phase = (k * dt / period) % 1.0
-        acts = {}
-        for seg, (onset, duty) in timing.items():
-            on = 1.0 if (phase - onset) % 1.0 < duty else 0.0
-            for i in ids[seg]:
-                acts[i] = on
-        body.set_fiber_activations(acts)
-        body.step(dt)
-        if k % per == per - 1:
-            xs.append(body.node_positions_m().mean(0)[0])
-    return -(xs[-1] - xs[0]) / (len(xs) - 1) * 1e6
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+    from calibrate_mujoco_muscle_kinetics import simulate
 
+    from oraclarva.mujoco_body import MUSCLE_RISE_TAU_SCALE
 
-@pytest.mark.slow
-def test_l1_timed_wave_stride_matches_l1_and_needs_denticle_anisotropy():
-    # calibrated on the Greaney calibration animals (docs step 3b); the held-out
-    # band is 129.8-159.7 um
-    stride = _greaney_wave_stride_um(MujocoBodyParameters())
-    isotropic = _greaney_wave_stride_um(MujocoBodyParameters(drag_forward_n_s_per_m=0.05))
-    assert 125.0 < stride < 165.0
-    assert isotropic < 0.5 * stride
+    ratio = 0.05 / MujocoBodyParameters().drag_forward_n_s_per_m
+    calibrated = simulate((MUSCLE_RISE_TAU_SCALE, ratio, 4))
+    isotropic = simulate((MUSCLE_RISE_TAU_SCALE, 1.0, 4))
+    assert 125.0 < calibrated["stride_um"] < 165.0
+    assert 45.0 < calibrated["segments"]["A4"]["shortening_rate_um_s"] < 60.0
+    assert isotropic["stride_um"] < 0.5 * calibrated["stride_um"]
 
 
 def test_default_geometry_is_the_30h_l1_cohort():
@@ -184,5 +164,23 @@ def test_mujoco_engine_uses_v1_map_and_mujoco_proprioception():
     assert isinstance(larva.body, MujocoSteeringBody)
     assert larva.transducer.body is larva.body
     assert len(larva.axial.projection.mappings) == 336
+    # muscle activation rises at the rate calibrated on this body (step 7)
+    from oraclarva.axial import load_axial_locomotion_config
+    from oraclarva.mujoco_body import MUSCLE_RISE_TAU_SCALE
+
+    base = load_axial_locomotion_config()["parameters"]["muscle_activation_rise_tau_s_by_segment"]
+    used = larva.axial_config["parameters"]["muscle_activation_rise_tau_s_by_segment"]
+    assert used == pytest.approx({k: v * MUSCLE_RISE_TAU_SCALE for k, v in base.items()})
     # the XPBD reference keeps the v0 map
     assert len(AxialSteeringLarva().axial.projection.mappings) == 146
+
+
+def test_thoracic_homolog_option_adds_the_a1_pattern_only_when_asked():
+    body = MujocoLarvaBody(params=MujocoBodyParameters(thoracic_homolog_segments=("T2", "T3")))
+    thoracic = [f for f in body.fibers if f.fiber_id.startswith(("T2:", "T3:"))]
+    a1 = [f for f in body.fibers if f.fiber_id.startswith("A1:")]
+    assert len(body.fibers) == 358 + 2 * len(a1)
+    assert len(thoracic) == 2 * len(a1)
+    assert any(not f.inert for f in thoracic)
+    # default body keeps the atlas scope (A1-A6)
+    assert not any(f.fiber_id.startswith("T") for f in MujocoLarvaBody().fibers)

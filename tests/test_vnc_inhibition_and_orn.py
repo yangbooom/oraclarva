@@ -83,3 +83,45 @@ def test_orn_transducer_adapts_and_inhibits_after_a_decrease():
         orn(0.0, 1e-3)
     assert brain.bg_prob[0] == pytest.approx(0.01)  # recovered to spontaneous input
     assert brain.state[4][0] < np.iinfo(np.int64).max
+
+
+def _sez_spikes(tonic_tau_s, seconds=8.0, rise_at_s=None, seed=0):
+    """SEZ-DN1 spikes for Poisson PDM-DN input at 17 spikes/s (the resting
+    PDM-DN bridge rate of the gain-12 brain), raised to 60/s after rise_at_s."""
+    rng = np.random.default_rng(seed)
+    params = {
+        "sez_dn1_inhibitory_current_a": 4e-9,
+        "brain_bridge_current_a_by_node": {"descending:SEZ-DN1": 9e-10},
+        "sez_dn1_tonic_tau_s": tonic_tau_s,
+        "sez_dn1_tonic_fraction": 2.0,
+    }
+    times = []
+
+    def source(t, dt):
+        rate = 60.0 if rise_at_s is not None and t >= rise_at_s else 17.0
+        return {"descending:SEZ-DN1": int(rng.poisson(rate * dt))}
+
+    larva = AxialLocomotionLarva(_config(**params))
+    protocol = larva.protocol
+    original = protocol.step
+
+    def step(time_s, *args, **kwargs):
+        out = original(time_s, *args, **kwargs)
+        if "descending:SEZ-DN1" in protocol.last_spiked_labels:
+            times.append(time_s)
+        return out
+
+    protocol.step = step
+    larva.run(duration_s=seconds, record_trajectory_interval_s=None, descending_spike_source=source)
+    return np.array(times)
+
+
+def test_sez_dn1_tonic_subtraction_ignores_rest_but_follows_a_rise():
+    # without the slow interneuron, resting PDM-DN coincidences fire SEZ-DN1
+    plain = _sez_spikes(0.0)
+    tonic = _sez_spikes(2.0)
+    assert len(plain) >= 10
+    assert (tonic >= 2.0).sum() <= 0.25 * (plain >= 2.0).sum()
+    # a rise in PDM-DN activity still drives SEZ-DN1 before the trace catches up
+    rise = _sez_spikes(2.0, seconds=7.0, rise_at_s=6.0)
+    assert ((rise >= 6.0) & (rise < 7.0)).sum() >= 5

@@ -121,3 +121,27 @@ def test_head_sweeps_follow_start_and_end_thresholds():
     trace = [0, 15, 25, 40, 30, 12, 8, 0, -22, -35, 5, 0, 18, 0]
     sweeps = head_sweeps(trace)
     assert sweeps == [(2, 6, 40.0), (8, 10, -35.0)]
+
+
+def test_cast_tonic_subtraction_follows_pdm_rises_not_its_level():
+    def run(tonic):
+        overrides = {"gate_current_a": 1.2e-11}
+        if tonic:
+            overrides.update(tonic_tau_s=2.0, tonic_fraction=1.0)
+        circuit = _circuit(cast_body_config({"cast_generator": overrides}))
+        rng = np.random.default_rng(0)
+        v = Vec3(0.0, 0.0, 0.0)
+        counts = []
+        for i in range(14000):
+            rate = 100.0 if i >= 10000 else 17.0
+            before = circuit.spike_counts["cast:left"] + circuit.spike_counts["cast:right"]
+            circuit.step(BilateralFieldSample(i / 1000, v, v, 0.5, 0.5), {"left": 0, "right": 0, "gate": int(rng.poisson(rate / 1000))})
+            counts.append(circuit.spike_counts["cast:left"] + circuit.spike_counts["cast:right"] - before)
+        return np.array(counts[10000:]).reshape(4, 1000).sum(axis=1)
+
+    plain = run(False)
+    tonic = run(True)
+    # a step up in PDM-DN activity starts casting with or without the slow
+    # interneuron; with it, casting stops once the new level is tonic
+    assert tonic[0] > 0 and plain[0] > 0
+    assert tonic[-1] <= 0.1 * plain[-1]

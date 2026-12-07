@@ -195,3 +195,164 @@ Brain-driven, no odor, 30 s, seeds 100-103, cast body:
 | reference | 3.2-3.8 (L2) | about 1.5 (L1) | 53-57° (L2) | — | about 30% (L1) | 25.7-38.2 (L1) |
 
 The body now turns, but head sweeps are less than half the L1/L2 size. The body's own limit is about 25-30° at full one-sided activation of A1-A3 (thoracic segments have no muscles in the atlas yet), and the left-right activation difference from the cast generator is small. Next: thoracic muscles (head sweeps in larvae involve T1-T3) and the neural side (a clean posterior-to-anterior wave; a larger left-right difference during casts).
+
+## Step 6: why the brain-driven wave does not run (diagnosis), and a PDM-DN tonic-subtraction interneuron
+
+### Diagnosis (seed 100, 15 s, no odor; diagnostic only)
+
+Every axial-circuit spike was logged (`spike_diag.py`, scratch). Counts of A27h spikes per segment, A6 → A1:
+
+| condition | A27h A6..A1 | A1-A3 drive from the steering circuit | SEZ-DN1 spikes | net speed (µm/s) |
+|---|---|---|---|---|
+| current setting | 2, 0, 0, 0, 3, 3 | tonic | 119 | 15.3 |
+| SEZ-DN1 relay off | 8, 3, 3, 3, 3, 3 | tonic | 0 | 24.4 |
+| brain steering current off | 5, 1, 1, 1, 3, 3 | tonic (cast neurons) | 119 | 19.3 |
+| XPBD body, current setting | 5, 1, 1, 1, 3, 3 | tonic | 119 | 10.9 |
+
+- The A27h chain itself works: with the stop relay off, three complete A6 → A1 waves run in 15 s (period ≈ 5 s, Greaney L1: 5.04 s).
+- With PDM-DN input gain 12 (chosen for chemotaxis, `L1_DERIVATIVE_ORN_CHEMOTAXIS_V0.md` §8), PDM-DN rests at about 8.5-9.4 Hz. Coincident resting spikes fire SEZ-DN1 about 8 times per second, so it inhibits A27h in A6/A5 almost continuously and no wave gets past A6.
+- The tonic A1-A3 activity is not part of a wave. It comes from the steering circuit: the cast neurons, gated by the same tonic PDM-DN activity, plus the steering-DN input.
+- The XPBD body shows the same neural pattern; it moved because its shortcuts turn any activation into motion.
+
+### Tonic subtraction (new, off by default)
+
+A reduced, unidentified inhibitory interneuron integrates PDM-DN spikes over `tau` and inhibits SEZ-DN1 (`sez_dn1_tonic_tau_s`, `sez_dn1_tonic_fraction`) and, optionally, the cast neurons (`cast_generator.tonic_tau_s`, `tonic_fraction`). At steady state it cancels `fraction` × the mean PDM-DN synaptic drive, so these neurons follow rises in PDM-DN activity rather than its resting level. This is a feedforward high-pass made of neurons; nothing reads a rate or applies a rule. MODEL_ASSUMPTION: neither the interneuron nor its time constant is identified. CLI: `--pdm-tonic-tau-s`, `--pdm-tonic-fraction`, `--cast-tonic-fraction`.
+
+Isolated checks (tests): with fraction 2, SEZ-DN1 fires 1/s instead of 7.8/s at a resting PDM-DN input of 17 spikes/s, and 9 times in the first second after the input rises to 60/s. With fraction ≥ 2 the cast neurons do not respond even to a rise to 100/s; fraction 1 keeps the rise response.
+
+### Grid 1 (pre-registered, train seeds 0-3, no odor, 60 s): negative
+
+Same fraction on SEZ-DN1 and the cast neurons. Rule (`tonic_grid/grid.sh`): turns 2.4-4.75 /min, net speed ≥ 20 µm/s, A27h:A4 ≥ 6 /min; pick the highest A27h:A4 rate.
+
+| tau | fraction | turns /min | net speed (µm/s) | A27h:A4 /min | head sweep |
+|---|---|---|---|---|---|
+| off | — | 2.25 | 13.0 | 8.25 | 22° |
+| 2 s | 2 / 3 / 5 | 0.5 / 0.75 / 0.75 | 13.5 / 13.2 / 13.3 | 11.5 / 11.5 / 11.75 | 22° |
+| 5 s | 2 / 3 / 5 | 0.75 / 0.5 / 0.5 | 14.8 / 13.4 / 13.5 | 11.0 / 11.5 / 11.75 | 22° |
+
+Nothing is eligible, so nothing is adopted. Mid-body waves now run at the L1 cycle rate (11.9 /min), but turning stops (the cast neurons are silenced, as the isolated check predicts) and speed stays low.
+
+Why speed stays low (train seed 0, tau 2 s, fraction 2, 30 s): the wave travels A5 → A2 in order, but A6 and A1 stay contracted. Fraction of time with activation > 0.5:
+
+| | A6 | A5 | A4 | A3 | A2 | A1 |
+|---|---|---|---|---|---|---|
+| model | 0.77 | 0.35 | 0.35 | 0.38 | 0.39 | 0.80 |
+| Greaney L1 duty | 0.42 | 0.48 | 0.46 | 0.39 | 0.37 | 0.32 |
+
+A27h:A6 fires about four times per wave (17 times in 20 s). Besides the intended start (A1 recovery → A27h:A6 after 0.6 s), the brain forward bridge (`dVNC_to_A8_A9` → A27h:A6) keeps re-exciting it. A1 is held by the steering circuit.
+
+### Grid 2 (pre-registered, train seeds 0-3, no odor, 60 s): negative
+
+SEZ-DN1 tonic subtraction fixed at tau 2 s, fraction 2. Grid: cast tonic fraction {0, 0.5, 1} × brain forward bridge current {2e-10, 1e-10, 0}. Same eligibility rule; pick the highest speed (`tonic_grid2/grid.sh`).
+
+| forward bridge | cast fraction | turns /min | net speed (µm/s) | A27h:A4 /min | duty A6 / A1 |
+|---|---|---|---|---|---|
+| 2e-10 | 0 / 0.5 / 1 | 2.5 / 3.0 / 0.75 | 11.1 / 14.4 / 15.2 | 11.25 / 11.0 / 11.0 | — |
+| 1e-10 | 0 / 0.5 / 1 | 2.25 / 2.75 / 1.0 | 13.1 / 12.0 / 16.0 | 9.75 / 8.75 / 8.75 | 0.34 / 0.25 (cast 0) |
+| 0 | 0 / 0.5 / 1 | 2.25 / 2.75 / 1.0 | 13.2 / 12.0 / 16.2 | 9.75 / 8.75 / 8.75 | 0.34 / 0.25 (cast 0) |
+
+Nothing reaches 20 µm/s; nothing is adopted. With cast fraction 0 the end segments are no longer held (duty A6 0.34, A1 0.25, near Greaney's 0.42 / 0.32), and yet speed stays at 13 µm/s. So the held end segments were not the main cause of the low speed.
+
+### Body-only replay: the muscle activation kinetics limit the stride
+
+Replaying the recorded brain activations on a fresh body gives the same 14-16 µm/s, whether as recorded, left-right averaged, or as the segment mean on every fiber. Fiber identity and left-right asymmetry are not the cause.
+
+A wave with the Greaney calibration timing, passed through the axial circuit's first-order muscle activation (rise tau 0.6-0.78 s, fitted on the XPBD body), gives a 98.8 µm stride (19.6 µm/s) instead of 139.0 µm with an instant square wave. Segment shortening rates (A6-A3):
+
+| drive | shortening rate (µm/s) | stride (µm) |
+|---|---|---|
+| square (the step 2-3 calibration input) | about 570 | 139.0 |
+| rise tau × 1.0 | 31-37 | 98.8 |
+| rise tau × 0.3 | 85-107 | 118.8 |
+| Greaney L1 calibration median | 53-75 | 153.2 |
+
+The square input used to calibrate the drag ratio shortens segments about 9× faster than L1 larvae, so r = 2.2 absorbed unrealistic kinetics, and the brain's rise taus belong to the XPBD body. Both are recalibrated together in step 7.
+
+## Step 7: muscle activation kinetics and drag ratio recalibrated together (pre-registered)
+
+`tools/calibrate_mujoco_muscle_kinetics.py` (rule in its docstring, fixed before running). Body only. Each segment is switched with the Greaney calibration median onset phase and duty cycle, and the switch passes through the axial circuit's first-order activation (per-segment rise tau × k; decay taus unchanged).
+
+Shortening rate = 80% of the length drop / time from 10% to 90% of the drop. Greaney's author field is not defined further, so this is our approximation.
+
+A. Pick k by the mean |ln(model / calibration median)| of the A6-A1 shortening rates, at r = 2.2:
+
+| k | 0.3 | 0.4 | **0.5** | 0.6 | 0.7 | 0.8 | 1.0 |
+|---|---|---|---|---|---|---|---|
+| error | 0.51 | 0.24 | **0.05** | 0.13 | 0.25 | 0.35 | 0.51 |
+| rates A6..A1 (µm/s) | 91-115 | 70-88 | **56-72** | 48-63 | 42-56 | 39-50 | 33-44 |
+| stride (µm) | 118.8 | 115.2 | 113.2 | 111.1 | 106.9 | 104.9 | 98.8 |
+
+B. With k = 0.5, pick r by |stride − 153.2 µm|:
+
+| r | 2.2 | 2.6 | 3.0 | 3.5 | **4.0** | 5.0 |
+|---|---|---|---|---|---|---|
+| stride (µm) | 113.2 | 123.5 | 134.7 | 144.0 | **154.1** | 170.1 |
+| speed (µm/s) | 22.5 | 24.5 | 26.7 | 28.5 | **30.6** | 33.7 |
+
+Picks: **k = 0.5, r = 4.0**. Held-out (`data/local/mujoco_body/calib_kinetics.json`):
+
+- Shortening rate, never used before (an independent check): **6 of 6 segments inside p10-p90** (A6 69.9, A5 61.5, A4 56.2, A3 61.5, A2 67.8, A1 72.1 µm/s).
+- Amplitude: 6 of 6 inside (48.6-51.4%).
+- Contraction duration (half-max): 5 of 6 inside; A1 1.46 s vs p10 1.50 s.
+- Stride 154.1 µm inside 129.8-159.7 (reused, not independent).
+
+**New defaults:** drag ratio 4.0 (`drag_forward_n_s_per_m = 0.05 / 4`). When the axial circuit drives the MuJoCo body, its muscle rise taus are × 0.5 (`MUSCLE_RISE_TAU_SCALE`). The step 3/3b ratio (2.2) is superseded: it was fitted under a square drive that shortens segments about 9× faster than L1 larvae.
+
+## Step 8: brain-driven crawl on the recalibrated body (pre-registered grid 3)
+
+Body after step 7. Grid (`tonic_grid3/grid.sh`): SEZ-DN1 tonic subtraction (tau 2 s, fraction 2) with cast fraction {0, 0.5, 1} × forward bridge {2e-10, 0}, plus "off" (the previous setting). No odor, 60 s, train seeds 0-3. Eligible: turns 2.4-4.75 /min, speed ≥ 20 µm/s, A27h:A4 ≥ 6 /min. Pick: eligible with speed closest to 31.8 µm/s.
+
+| setting | turns /min | net speed (µm/s) | A27h:A4 /min | sweeps / turn | turn angle | duty A6 / A1 | eligible |
+|---|---|---|---|---|---|---|---|
+| off | 3.75 | 22.7 | 7.25 | 1.33 | 9.8° | 0.68 / 0.49 | yes |
+| fw 2e-10, cast 0 | 3.5 | 22.0 | 10.75 | 1.14 | 19.9° | 0.81 / 0.49 | yes |
+| **fw 2e-10, cast 0.5** | 3.75 | **23.5** | 11.0 | 1.0 | 14.8° | 0.82 / 0.80 | **pick** |
+| fw 2e-10, cast 1 | 1.25 | 24.5 | 11.0 | 1.0 | 5.2° | 0.83 / 0.87 | no |
+| fw 0, cast 0 | 3.25 | 23.3 | 10.0 | 1.38 | 16.1° | 0.39 / 0.49 | yes |
+| fw 0, cast 0.5 | 3.0 | 19.6 | 9.75 | 1.0 | 9.9° | 0.38 / 0.79 | no |
+| fw 0, cast 1 | 0.5 | 18.4 | 8.75 | 1.0 | 5.2° | 0.33 / 0.87 | no |
+
+Head sweep about 22° and 0% of frames bent ≥ 30° in every setting.
+
+The rule picks forward 2e-10 / cast 0.5 (23.5 µm/s). Its margin over forward 0 / cast 0 (23.3 µm/s) is within seed spread. The pick also keeps A6 and A1 contracted most of the time (duty 0.82 / 0.80, Greaney 0.42 / 0.32), whereas forward 0 / cast 0 is close to Greaney (0.39 / 0.49). The rule is kept as written. This is recorded as a weakness of the speed-only pick rule.
+
+### Bend capacity with thoracic muscles (body-only probe)
+
+New body option `thoracic_homolog_segments` (off by default) copies the A1 muscle pattern into thoracic segments. Bate & Rushton (1993) describe the T2-T3 patterns as variations on the abdominal one, while T1 differs more. These fibers are derived, not observed geometry.
+
+Full left-side activation, 2 s, head-midpoint vs midpoint-tail angle:
+
+| muscles active (left) | bend |
+|---|---|
+| A1-A3 (atlas scope) | 26.3° |
+| T2-T3 (homology) + A1-A3 | 38.5° |
+| T1-T3 (homology) + A1-A3 | 41.8° |
+| L1 / L2 head sweeps | about 50° / 53-57° |
+
+Thoracic muscles add about half again to the bend capacity. They still need motor neurons, which are not mapped yet (the Zarin 2019 Ib set covers A1 and its abdominal homologs). That is the next step.
+
+### Held-out and shuffle control (seeds 100-109, no odor, 60 s)
+
+`heldout_v1/run.sh`, fixed before running. Brain v7 (`joint_v7_orn`), body after step 7.
+
+| | turns /min | net speed (µm/s) | A27h:A4 /min | sweeps / turn | head sweep | bent ≥ 30° | PDM-DN (Hz) |
+|---|---|---|---|---|---|---|---|
+| **pick, intact** | **3.0** | 22.4 | **11.1** | 1.1 | 22° | 0% | 7.9 |
+| previous setting ("off"), intact | 4.0 | 22.4 | 7.6 | 1.07 | 23° | 0% | 7.9 |
+| pick, shuffle 1 | 2.8 | 21.2 | 11.5 | 1.25 | 23° | 0% | 12.3 |
+| pick, shuffle 2 | 2.6 | 22.6 | 10.6 | 1.04 | 22° | 0% | 14.4 |
+| pick, shuffle 3 | 0.8 | 20.4 | 11.0 | 1.0 | 22° | 0% | 23.3 |
+| paper band | 2.4-4.75 | 25.7-38.2 (L1) | 11.9 (L1 cycle rate) | about 1.5 (L1) | 53-57° (L2) | 22.5-37.5% (L1) | — |
+
+- **Pass:** turn rate (3.0 /min). The wave rate is at the L1 cycle rate (11.1 vs 11.9 /min); the previous setting gave 7.6.
+- **Fail:** speed 22.4 µm/s, 13% below the band. Recalibrating the kinetics (step 7) is what raised it from 13-15 µm/s; tonic subtraction mostly changed the wave rate.
+- **Fail:** bending. Head sweeps stay at 22°, and no frame is bent ≥ 30°.
+- **Not connectome-specific.** Shuffles 1-2 crawl the same way. Shuffle 3 (PDM-DN 23 Hz) turns rarely. The wave and its speed come from the reduced nerve-cord circuit and the body, not from the brain wiring. This matches the earlier crawl rows (scorecard: body-set).
+
+Adopted as the MuJoCo-engine setting for the next steps (CLI): `--pdm-tonic-tau-s 2 --pdm-tonic-fraction 2 --cast-tonic-fraction 0.5`. The code defaults stay off, so the XPBD reference runs are unchanged.
+
+## Next (updated)
+
+1. **Bending** (largest gap). Add T2-T3 muscles by homology (capacity 26° → 38.5°) and their motor neurons. These are derived: the public snapshot has no thoracic motor neurons. Let the steering/cast circuit reach them (Berni 2015: turning is generated in the thoracic/anterior nerve cord). Then measure head sweep, bent fraction and turn angle against the papers.
+2. Speed (22.4 vs 25.7 µm/s): check that A6 and A1 are not held during the wave (duty 0.79 / 0.86 vs Greaney 0.42 / 0.32).
+3. Chemotaxis on this body (NI > 0.15, about 79% of turns toward the odor), with the oracle gate as the body acceptance test.
