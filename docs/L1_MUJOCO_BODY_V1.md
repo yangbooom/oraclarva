@@ -1072,3 +1072,38 @@ No setting reaches 30°.
 - Per-seed values at +10 s: +42, −1, +35, −46, +2, −25, +18, −45, +7, +16 µm.
 
 **Interpretation.** On this body the brain-driven reverse response is a halt of about one cycle with a small net backward step. The collision of an in-flight forward wave with the backward wave (step 24) cancels most of it. In L1 a head touch during crawling stops the forward wave and reverses. Whether the forward wave in flight is aborted, and how fast, is the next touch question. A candidate is direct cross-inhibition between the backward and forward premotor chains. Kohsaka et al. 2019 (Ifb-Fwd and Ifb-Bwd) is the source to check; it has not been checked yet.
+
+## Step 28 result: thoracic segments in the turn, NEGATIVE, with the first large turns
+
+Straight strides with the thorax on, no cast:
+
+| thorax in the wave | forward | backward |
+|---|---|---|
+| off | +157.0 | −104.3 |
+| on | +145.6 | −84.3 (ratio 0.58) |
+
+The backward runs use an 8-segment reversed timing, so they are not comparable with step 23.
+
+Cast-then-crawl turns; the cast head angle is 76.6° in every run:
+
+| thorax in the wave, k, a | run heading | stride | criteria met |
+|---|---|---|---|
+| off, k 1, a 0.5 | −2.2° | 93 | T6 |
+| off, k 1, a 1.0 | −27.5° | 52 | none |
+| off, k 2, a 0.5 | 25.9° | 109 | T6 |
+| off, k 2, a 1.0 | 12.0° | 60 | none |
+| on, k 1, a 0.5 | 91.5° | 42 | T3, T5 |
+| on, k 1, a 1.0 | 128.1° | −23 | T3 |
+| **on, k 2, a 0.5** | **45.0°** | **79** | **T3, T6** (T5 fails: 31.6° from the cast head) |
+| on, k 2, a 1.0 | 38.8° | 41 | T3 |
+
+**What changed:**
+- **Thoracic muscles double the cast.** It reaches 76.6°, against 35° without them; L1/L2 sweeps are above 40° (Lahiri 2011).
+- **The thorax must take part in the wave for the body to follow the head.** With the thorax in the wave, turns reach 39-128°. Without it, turns are ≤ 26°.
+
+**T5 was mis-specified.**
+- **The literature:** Luo 2010 relates the run to "the final orientation of the head at the end of the turning event".
+- **What was tested:** the comparison used the head angle at the end of the cast instead.
+- **Step 29** keeps the thorax in the wave and redefines T5 against the head orientation when the bend window leaves A6. The handoff rate and amplitude are refined.
+
+**Open:** backward crawling with thoracic waves is weaker (ratio 0.58). It needs its own check.
