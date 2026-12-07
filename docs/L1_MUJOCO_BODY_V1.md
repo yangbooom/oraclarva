@@ -1230,3 +1230,23 @@ Pre-registered in `tools/calibrate_neural_turn_v19.py` (docstring) before any ru
   - T7: A27h:A1 spike count within ±1 of the control.
 - **Pick:** shift 2, then fraction closest to 0.5, then the smallest current.
 - **Diagnostic:** a right-cast mirror run for the pick.
+
+### Step 30b result: PASS
+
+| shift | fraction | head at 15 s | run heading | net displacement | eligible |
+|---|---|---|---|---|---|
+| 2 | 0.25 | 23–26° | 19–22° | 305–336 µm | no (T3) |
+| 2 | 0.5 | 35.7° | 30.5° | 292 µm | yes |
+| 2 | 0.75 | 43.4° | 37.0° | 294 µm | yes |
+| 1 | 0.25 | 35–36° | 78–79° | 294–310 µm | no (T5) |
+| 1 | 0.5 | 53–54° | 110–111° | 289–295 µm | no (T5) |
+| 1 | 0.75 | 65° | 128° | 314 µm | no (T5) |
+
+- **Control:** 357.6 µm forward, 4 A27h:A1 spikes. Every setting kept 4 spikes (T7).
+- **Hold current has no effect** across 2–5e-10 A: the MNs are all-or-none, so amplitude is set only by recruitment.
+- **Shift 1** keeps the bend in the anterior body for twice as many waves. The run overshoots the head angle (Lahiri's ~2 segments per wave is the one that matches).
+- **Pick:** shift 2, fraction 0.5, 2e-10 A. Run heading 30.5°, head angle at 15 s 35.7°, net displacement 292 µm.
+- **Right-cast mirror** (diagnostic): run −35.0°, head −40.1°, so the turn is symmetric to within 5°.
+- **Comparison with step 29** (body-only): 42° there. The neural turn reaches 72% of it, through the same mechanism (thorax in the wave, bend handed back about 2 segments per wave).
+
+**Next (step 30c):** the oracle chemotaxis test chemo_v14. It is chemo_v13 (FAIL) plus the neural turn at this pick, with the same assay and pass rule (NI > 0.15, train seeds 0–3).
