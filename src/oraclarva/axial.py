@@ -34,6 +34,8 @@ FORWARD_WAVE = WAVE_SEGMENTS
 BACKWARD_WAVE = tuple(reversed(WAVE_SEGMENTS))
 AXIAL_SEGMENTS = BACKWARD_WAVE
 T3_CONTACT_PROXY_NODE = "motor_proxy:T3_transverse_backward"
+MOUTH_HOOK_MOTOR_NODE = "motor:SEZ:MHD"
+MOUTH_HOOK_DRIVE_SEGMENTS = ("A4", "A3", "A2")
 
 
 def default_axial_locomotion_path() -> Path:
@@ -322,6 +324,15 @@ class AxialLocomotionProtocol:
         self.sez_dn1_enabled = float(config["parameters"].get("sez_dn1_inhibitory_current_a", 0.0)) > 0.0
         if self.sez_dn1_enabled:
             labels.append("descending:SEZ-DN1")
+        # Mouth-hook depressor motor neuron (SEZ, maxillary nerve MHD-A/B/C,
+        # Miroschnikow et al. 2018). Derived drive from the forward premotor
+        # of A4-A2, so the hooks engage while a forward wave runs through the
+        # mid abdomen and release as it reaches A1 (Heckscher et al. 2012; the
+        # snapshot's MHD inputs are too sparse to wire from the connectome).
+        # Off unless ``mouth_hook_motor_current_a`` > 0.
+        self.mouth_hook_enabled = float(config["parameters"].get("mouth_hook_motor_current_a", 0.0)) > 0.0
+        if self.mouth_hook_enabled:
+            labels.append(MOUTH_HOOK_MOTOR_NODE)
         labels.extend(sorted(projection.source_node_ids))
         if len(labels) != len(set(labels)):
             raise ValueError("axial neural labels must be unique")
@@ -407,6 +418,15 @@ class AxialLocomotionProtocol:
                         kind="inhibitory",
                     )
                 )
+        if self.mouth_hook_enabled:
+            for segment in MOUTH_HOOK_DRIVE_SEGMENTS:
+                synapses.append(
+                    Synapse(
+                        self.index_by_id[f"premotor:A27h:{segment}"],
+                        self.index_by_id[MOUTH_HOOK_MOTOR_NODE],
+                        float(p["mouth_hook_motor_current_a"]),
+                    )
+                )
         for segment, sources in self.gvli_inputs.items():
             for source in sources:
                 synapses.append(
@@ -432,6 +452,18 @@ class AxialLocomotionProtocol:
             source for source, groups in groups_by_source.items() if "T" in groups
         }
         self.transverse_source_node_ids = frozenset(transverse_sources)
+        # Dorsal motor neurons (all targets DL/DO): optional direction-specific
+        # premotor -> MN delays, from L1 muscle-group timing (Heckscher et al.
+        # 2012: dorsal after ventral by ~0.05 s forward, ~0.35 s in reverse).
+        # Off (0) unless the config sets them.
+        dorsal_sources = {
+            source
+            for source, groups in groups_by_source.items()
+            if groups and groups <= {"DL", "DO"}
+        }
+        self.dorsal_source_node_ids = frozenset(dorsal_sources)
+        dorsal_delay_forward = round(float(p.get("forward_dorsal_motor_delay_s", 0.0)) / dt)
+        dorsal_delay_backward = round(float(p.get("backward_dorsal_motor_delay_s", 0.0)) / dt)
 
         for segment in AXIAL_SEGMENTS:
             forward = self.index_by_id[f"premotor:A27h:{segment}"]
@@ -476,6 +508,13 @@ class AxialLocomotionProtocol:
                     if node_id in transverse_sources
                     else steps("backward_longitudinal_motor_delay_s")
                 )
+                # dorsal MNs: the whole forward (A27h, GDL) and backward (A18b,
+                # Ifb-Bwd, Canon-A18g) input is shifted together, so the group's
+                # onset moves without changing its contraction window
+                shift_f = dorsal_delay_forward if node_id in dorsal_sources else 0
+                shift_b = dorsal_delay_backward if node_id in dorsal_sources else 0
+                forward_motor_delay += shift_f
+                backward_motor_delay += shift_b
                 synapses.extend(
                     (
                         Synapse(
@@ -490,9 +529,9 @@ class AxialLocomotionProtocol:
                             motor_current,
                             delay_steps=backward_motor_delay,
                         ),
-                        Synapse(gdl, motor, inhibitory_current, kind="inhibitory"),
-                        Synapse(ifb, motor, inhibitory_current, kind="inhibitory"),
-                        Synapse(canon, motor, inhibitory_current, kind="inhibitory"),
+                        Synapse(gdl, motor, inhibitory_current, kind="inhibitory", delay_steps=shift_f),
+                        Synapse(ifb, motor, inhibitory_current, kind="inhibitory", delay_steps=shift_b),
+                        Synapse(canon, motor, inhibitory_current, kind="inhibitory", delay_steps=shift_b),
                     )
                 )
 

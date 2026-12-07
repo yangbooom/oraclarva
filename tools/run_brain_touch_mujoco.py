@@ -17,7 +17,10 @@ centroid along the anatomical forward axis at touch time (mid -> head),
 - backup: < -20 um over the 5 s after the touch;
 - forward resumption: > +20 um in the 10 s after that window.
 Windows are whole wave periods (about 5 s) because the MuJoCo centroid
-oscillates within a cycle. The -20/+20 um thresholds are those of
+oscillates within a cycle; ``--backup-window-s`` / ``--resume-window-s``
+change them (default 5 / 10 s, step 15; touch_v5 uses 10 / 15 s). Also reported (diagnostic, not a criterion): the
+maximum centroid speed over 0.5 s windows; > 500 um/s flags a slide (L1
+crawling is ~90 um/s; step 21b defect). The -20/+20 um thresholds are those of
 ``run_brain_body_crawl.py``; the spontaneous condition gives the false-positive
 rate of the same readout.
 """
@@ -84,11 +87,16 @@ def run_one(job):
     i0 = at(a["touch_at"])
     fwd = nodes[i0][0] - nodes[i0][mid]
     fwd = fwd / max(1e-9, float(np.linalg.norm(fwd)))
-    i1, i2 = at(a["touch_at"] + 5.0), at(a["touch_at"] + 15.0)
+    wb, wr = a.get("backup_window_s", 5.0), a.get("resume_window_s", 10.0)
+    i1, i2 = at(a["touch_at"] + wb), at(a["touch_at"] + wb + wr)
     backup_um = float((centers[i1] - centers[i0]) @ fwd)
     resume_um = float((centers[i2] - centers[i1]) @ fwd)
     pre = at(a["touch_at"] - 5.0)
+    # slide diagnostic (step 21b defect): max centroid speed over 0.5 s windows
+    k = max(1, int(round(0.5 / SAMPLE_S)))
+    speeds = np.linalg.norm(centers[k:] - centers[:-k], axis=1) / (times[k:] - times[:-k])
     return {
+        "max_speed_0_5s_um_s": round(float(speeds.max()), 1) if speeds.size else 0.0,
         "seed": seed,
         "condition": condition,
         "pre_touch_forward_um_5s": round(float((centers[i0] - centers[pre]) @ fwd), 1),
@@ -116,6 +124,7 @@ def summarize(rows):
             "displacement_5_15s_um_median": float(np.median([r["displacement_5_15s_um"] for r in rs])),
             "pre_touch_forward_um_5s_median": float(np.median([r["pre_touch_forward_um_5s"] for r in rs])),
             "axial_mdn_spikes_mean": float(np.mean([r["axial_mdn_spikes"] for r in rs])),
+            "runs_with_slide_over_500_um_s": int(sum(r.get("max_speed_0_5s_um_s", 0.0) > 500.0 for r in rs)),
         }
     return out
 
@@ -128,6 +137,8 @@ def main(argv=None) -> int:
     parser.add_argument("--duration-s", type=float, default=30.0)
     parser.add_argument("--touch-at", type=float, default=12.0)
     parser.add_argument("--touch-s", type=float, default=0.5)
+    parser.add_argument("--backup-window-s", type=float, default=5.0)
+    parser.add_argument("--resume-window-s", type=float, default=10.0)
     parser.add_argument("--touch-hz", type=float, default=150.0)
     parser.add_argument("--orn-max-hz", type=float, default=150.0)
     parser.add_argument("--steering-current-a", type=float, default=2e-10)
@@ -141,7 +152,7 @@ def main(argv=None) -> int:
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
-    keys = ("duration_s", "touch_at", "touch_s", "touch_hz", "orn_max_hz", "steering_current_a", "forward_current_a", "mdn_current_a")
+    keys = ("duration_s", "touch_at", "touch_s", "backup_window_s", "resume_window_s", "touch_hz", "orn_max_hz", "steering_current_a", "forward_current_a", "mdn_current_a")
     params = {k: getattr(args, k) for k in keys}
     params.update(nav.body_params(args))
     jobs = [(s, c, params) for c in args.conditions for s in args.seeds]

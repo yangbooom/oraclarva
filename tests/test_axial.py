@@ -175,3 +175,41 @@ def test_t3_contact_proxy_is_a_lesionable_neural_effector_without_axial_force():
     assert result.first_spike_s["premotor:A18b:A1"] is not None
     assert result.first_spike_s["motor_proxy:T3_transverse_backward"] is None
     assert result.t3_contact_proxy_peak_activation == 0.0
+
+
+def _dorsal_ventral_onset_gap(delays: bool) -> float:
+    config = load_axial_locomotion_config()
+    config["parameters"]["neural_muscle_identity"] = "v1"
+    if delays:
+        config["parameters"]["forward_dorsal_motor_delay_s"] = 0.05
+        config["parameters"]["backward_dorsal_motor_delay_s"] = 0.35
+    larva = AxialLocomotionLarva(config)
+    larva.run(anterior_touch=True, duration_s=3.0, record_trajectory_interval_s=None)
+    first = larva.protocol.activation_model.first_activation_s
+    dorsal = [t for f, t in first.items() if f.startswith("A3:left:") and f.split(":")[3][:2] in ("DA", "DO") and t is not None]
+    ventral = [t for f, t in first.items() if f.startswith("A3:left:") and f.split(":")[3][:2] in ("VL", "VO", "VA") and t is not None]
+    return min(dorsal) - min(ventral)
+
+
+def test_backward_dorsal_motor_delay_is_off_by_default_and_delays_dorsal_onset():
+    assert abs(_dorsal_ventral_onset_gap(False)) < 0.01
+    assert _dorsal_ventral_onset_gap(True) == pytest.approx(0.35, abs=0.02)
+
+
+def test_mouth_hook_motor_neuron_is_off_by_default_and_fires_only_in_forward_waves():
+    from oraclarva.axial import MOUTH_HOOK_MOTOR_NODE
+
+    assert MOUTH_HOOK_MOTOR_NODE not in AxialLocomotionLarva().protocol.labels
+    counts = {}
+    for touch in ("posterior", "anterior"):
+        config = load_axial_locomotion_config()
+        config["parameters"]["mouth_hook_motor_current_a"] = config["parameters"]["motor_current_a"]
+        result = AxialLocomotionLarva(config).run(
+            posterior_touch=touch == "posterior",
+            anterior_touch=touch == "anterior",
+            duration_s=4.0,
+            record_trajectory_interval_s=None,
+        )
+        counts[touch] = result.spike_counts.get(MOUTH_HOOK_MOTOR_NODE, 0)
+    assert counts["posterior"] >= 1
+    assert counts["anterior"] == 0

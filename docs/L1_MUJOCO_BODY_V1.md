@@ -661,3 +661,394 @@ Quotes are from the text. Displacement values appear only in figures (Fig. 2C, 3
 3. Direction-specific anchoring, so that whichever segment is next to the moving one is planted.
 
 Item 3 points to traction from contact state (lifted vs planted) rather than from velocity direction. The step-16 lift already exists, so the remaining piece is lower friction anisotropy plus a stride source: the piston, or the head/tail anchors. A body-only feasibility test comes first: does a gut mass plus isotropic drag reach 153 µm forward and back up?
+
+## Step 18 pilots (not selections): the motor pattern decides direction, not the ground law
+
+1. **Hydrostatic coupling** (`hydrostatic_scale`, off by default): a volume-deficit pressure that pushes every segment to extend. It **shortens** the stride: at r = 1, forward/backward is +25/−8 µm (scale 0.3) and +6/−7 µm (scale 3). Total-length conservation opposes the contraction itself, while real segments widen when they shorten. Dropped.
+
+2. **Strong isotropic grip** (drag ×30-100): the simulation becomes unstable at ×100, pitch 0.46. Results swing with pitch stiffness: at pitch 0.1 the reversed wave goes forward, at pitch 0.46 it goes backward. Which nodes touch the ground decides the outcome.
+
+3. **Direction-specific dorsal/ventral timing** (Heckscher 2012, L1: D lags V by 0.05 s forward and 0.35 s in reverse; the L group is absent in this body):
+
+   | drive | current body (r 3.5) | r 1 |
+   |---|---|---|
+   | forward wave, D +0.05 s | **+171.8 µm per cycle** | +85.7 |
+   | reverse wave, D +0.35 s | **−40.5** (backward) | −114.8 |
+   | reverse wave, D +0.05 s | +122.6 (forward) | −21.3 |
+
+   With the L1 group timing, the current body crawls forward at about the L1 stride (153 µm) and also backs up. The ground law is not the blocker: muscle-group timing sets which segments lift and grip. The reverse/forward ratio is 0.24 at r 3.5 (L1 about 0.7-1.2), so traction still needs checking, but now under the right drive.
+
+4. **What the neural model sends:** brain-driven run, seed 100, head touch at 8 s. The dorsal and ventral group activations of A3 and A5 are identical at every sample, in forward and backward waves alike. The axial motor layer moves a whole segment as one unit, so it cannot produce the lags L1 larvae use.
+
+**Revised step 18:** give the axial motor layer group-specific timing through the connectome. Zarin et al. 2019 describe premotor neurons with different targets among motor-neuron groups and the resulting recruitment order in forward and backward crawling. The step-15 touch battery is then rerun, and body-only tests use the Heckscher timing from here on.
+
+## Step 19 plan: the A1 premotor-to-motor microcircuit from the L1 EM snapshot
+
+**What the snapshot holds** (`data/local/.../compiled/l1em_connectome_v0.json`; source sets Zarin, Mark et al. 2019, Fushiki 2016, Heckscher 2015, Zwart 2016):
+
+- 79 body-wall motor neurons in a1/a2, including LT1-4 (MN21-24), LO1, VA1-3, the U/RP families and aCC.
+- 205 presynaptic partners making 7,080 synapses onto them. The largest are A31k, A26f, A27h, A03a1/a3/a5, A01c1, A18j, A27l, A19l and A18b.
+
+**Raw wiring already separates the directions:**
+
+- A27h_a1l (forward premotor) → mostly ventral motor neurons: VO4-6 (14 synapses), RP5, MN28, VL1, VO4/5, RP1, RP3.
+- A18b_a1l (backward premotor) → mostly dorsal motor neurons: aCC/DA1 (11 + 3), RP2/DA2 (7), U2/DO2 (6 + 6), U1/DO1, MN19.
+
+**Plan, pre-registered before it is built:**
+
+1. **Network:** a LIF model (Shiu canonical parameters, transmitter signs from the compiled data) of the A1 premotor set plus the motor neurons.
+2. **Drive:** the forward direction is driven through A27h_a1 and the backward direction through A18b_a1. Each receives the spike trains of the existing reduced chain (A27h / A18b nodes), so the segment wave stays as it is and only the within-segment timing comes from the connectome.
+3. **Prediction (no fitting):** motor-neuron group onset lags against Heckscher 2012 (L1). Forward: D lags V by 0.05 s, L by 0.85 s. Reverse: D by 0.35 s, L by 0.51 s. The criterion is the sign and order of the lags in each direction.
+4. **Controls:** three degree-preserving shuffles of the premotor → motor neuron edges.
+5. **If the timing matches:** the microcircuit replaces the segment-uniform A27h/A18b → motor neuron synapses. A1 wiring is copied to A2-A6 by homology, as Zarin 2019 assume. Then the touch battery (step 15) and the oracle chemotaxis test (step 13a) are rerun.
+
+**Body:** LT muscles (MN21-24 targets) are not in the force atlas. They are needed for Heckscher's L group, so they are a follow-up item.
+
+## Step 19 result: the A1 wiring alone does not predict the reverse muscle order (negative)
+
+`tools/a1_microcircuit_timing.py`, pre-registered in its docstring. Network: 62 a1 motor neurons plus their 207 presynaptic partners from the L1 EM snapshot, Shiu LIF. 54 of the premotor signs are unknown and are sampled per seed. Drive: A27h_a1 (forward) or A18b_a1 (backward). Seeds 100-109.
+
+- **v1 (Shiu weights): inconclusive.** Two driven premotors do not recruit the motor neurons. Group rates are 0.6-2 Hz, at background level.
+- **v2 (global gain g picked blind to the groups):** g = 16, the first gain at which the pooled motor-neuron rate is ≥ 20 Hz under both drives.
+
+| network | forward D − V onset | backward D − V onset | (a) fwd V first | (b) bwd V first | (c) lag larger bwd |
+|---|---|---|---|---|---|
+| intact | +1.5 ms | **−76 ms (D first)** | yes | **no** | no |
+| null 1 | −43.5 | +9.5 | no | yes | yes |
+| null 2 | −45.5 | −31.3 | no | no | yes |
+| null 3 | −31.0 | −24.0 | no | no | yes |
+
+Heckscher 2012 (L1) shows V → D → L in both directions. The intact wiring puts V before D in forward waves only; every null puts D first in forward waves. Under A18b drive the wiring recruits dorsal motor neurons first, which matches the raw count (A18b_a1 → aCC, RP2, U1, U2). The test is limited in three ways:
+
+- only one premotor type is driven per direction;
+- a fifth of the signs are unknown;
+- the LIF latencies are in milliseconds, not the hundreds of milliseconds seen in larvae.
+
+**Result:** the wiring does not supply the reverse order, so the connectome replacement in plan item 5 is dropped.
+
+**Step 19b:** the L1 group timing goes into the reduced axial motor layer as literature-derived synaptic delays. Premotor → dorsal motor-neuron synapses (targets all DL/DO, 10 motor neurons per side per segment) get +0.05 s in forward and +0.35 s in backward waves (Heckscher 2012). The parameters are `forward_dorsal_motor_delay_s` and `backward_dorsal_motor_delay_s`, 0 by default, set with `--axial-param`. These are synaptic delays inside the neural layer, not rules on the body. The existing transverse-group delays act only on LT/DT/SBM motor neurons, whose muscles the MuJoCo body does not model. That is why dorsal and ventral muscles were co-active in step 18.
+
+The step-15 touch battery is rerun with these delays (`touch_v2/run.sh`, same criteria).
+
+**Step 19b implementation note.** Adding the delay to dorsal excitation alone silences dorsal muscles in backward waves. The 0.35 s excitation arrives while the Canon-A18g relaxation inhibition (0.30 s) is active. The delay therefore shifts the dorsal motor neurons' whole input: A27h and GDL in forward waves, A18b, Ifb-Bwd and Canon in backward waves. Onset moves and the contraction window stays the same. `tests/test_axial.py` checks dorsal onset 0.35 s after ventral in backward waves, and no gap with the default settings. The first `touch_v2` launch was stopped before any result appeared, and the amendment is recorded in `run.sh`.
+
+**Pilot (not a selection): axial circuit alone, no brain.** One run per condition. Anterior touch at 1 s gives MDN → two A18b backward waves. Centroid displacement along the body axis at 12 s: dorsal delays off, **+114 µm** (forward, the old ratchet); dorsal delays on, **−52 µm** (backed up). With the delays on, the centroid first moves forward (+56 µm at 3 s) and then reverses.
+
+## Step 19b result: touch battery with L1 group timing, intact FAIL (`touch_v2`)
+
+| condition | backups (< −20 µm in 5 s) | forward resumes | median 0-5 s (µm) | median 5-15 s (µm) |
+|---|---|---|---|---|
+| spontaneous | 1/10 | 0/10 | +59.7 | +124.8 |
+| head touch | **1/10** | 1/10 | +28.8 | +37.9 |
+| head touch, MDN lesion | 1/10 | 0/10 | +45.6 | +87.2 |
+
+- Forward crawling survives: the pre-touch 5 s median is +97.6 µm (step 15: +125.1).
+- Touch fires MDN twice (two backward waves) and halves the forward travel in the next 5 s, but the body does not back up past the −20 µm threshold.
+- The backup criterion fails (1/10 against ≥ 5/10), so the shuffles were stopped after shuffle 1 had started. Specificity is only tested when the intact model passes.
+
+**Why:** at the current ground law, a backward wave with the L1 timing moves the body −40 µm, while a forward wave moves it +172 µm. Two backward waves cannot outweigh the forward wave that is already under way when the touch arrives.
+
+**Next (step 20):** recalibrate traction with the group timing as the drive. Step 17 used co-active D/V and nothing passed. The step-18 pilot at r = 1 gave +86 forward and −115 backward, so a passing setting looks reachable.
+
+## Step 20 result: traction under L1 group timing, NEGATIVE (`tools/calibrate_mujoco_traction_dv.py`)
+
+Forward / backward stride in µm per cycle, with the reverse/forward ratio in brackets. Pitch is 0.1. **Bold** marks settings that pass T2 (ratio 0.7-1.2); no setting reaches T1 at the same time.
+
+| m \ r | 1 | 1.25 | 1.5 | 2 | 2.5 | 3.5 |
+|---|---|---|---|---|---|---|
+| 0.5 | 59/−157 (2.67) | 76/−137 (1.80) | 94/−119 (1.26) | **126/−91 (0.72)** | 149/−69 (0.46) | 181/+21 |
+| 1 | 86/−115 (1.34) | **104/−98 (0.95)** | **119/−91 (0.76)** | 138/−75 (0.55) | 151/−61 (0.41) | 172/−41 (0.24) |
+| 2 | **105/−120 (1.15)** | **114/−111 (0.97)** | **124/−101 (0.81)** | 140/−80 (0.57) | 156/−63 (0.41) | 179/−31 (0.17) |
+| 3 | **111/−101 (0.91)** | 121/−78 (0.65) | 127/−68 (0.54) | 140/−74 (0.53) | 155/−58 (0.37) | 173/−37 (0.21) |
+
+- **Turns:** a held left A1-A3 bend turns the body by −18 to −76°. T3 passes in 21 of 24 settings; it fails only at m 0.5, r ≥ 2.
+- **Trade-off:** the forward:backward drag ratio sets both strides at once. Every setting with forward stride in the L1 band (≥ 140 µm) has ratio ≤ 0.57. Every setting with a ratio of 0.7-1.2 has forward stride 104-126 µm, 18-32% below the L1 median.
+- **What closes the gap:** a mechanism that adds stride in forward crawling only. Heckscher 2012 (L1) names one: mouth-hook anchoring by head muscles in the forward piston phase. It is neural, driven from the SEZ, and the body has no such mechanism.
+
+**Step 21 plan:** literature and snapshot first. Find which L1 neurons drive the mouth hooks during forward crawling, and whether the snapshot holds them. Only then build a neurally driven head anchor and pre-register its test.
+
+### Step 21, snapshot check: mouth-hook motor neurons
+
+- **Present:** mouth-hook elevator (MHE-A/B/C) and depressor (MHD-A/B/C) motor neurons on both sides, maxillary nerve, Miroschnikow et al. 2018.
+- **Inputs barely reconstructed:** the 12 motor neurons receive 64 synapses from 22 partners in total. The largest partners are "Premotor for PaN + MN" (14), a thoracic local interneuron, T19v_t1 and SEZ-IN-A04. Only 9 of those synapses come from neurons in the brain LIF model.
+- **Consequence:** the snapshot cannot supply a connectome-driven mouth-hook rhythm. A mouth-hook anchor has to be a derived, documented coupling, in the same class as the thoracic homologs of PR #59.
+
+**Design for pre-registration (not run yet):**
+1. **Effector:** a head-node anchor. MHD (depressor) activation raises the head node's resistance to backward sliding, so the hooks are engaged.
+2. **Drive:** a derived synapse from the anterior-most forward premotor (A27h:A1) to MHD, so the hooks engage when the forward wave reaches the head. This matches Heckscher 2012: the head anchors while the next wave runs.
+3. **Direction specificity:** backward waves (MDN → A18b) have no MHD drive, so reverse crawling is unchanged.
+4. **Test:** the step-20 targets, with ground settings restricted to the T2-passing set. The rule is fixed before running.
+
+## Step 21 result: mouth-hook anchor + ground, ELIGIBLE (`tools/calibrate_mujoco_mouth_hook.py`)
+
+The pre-registered rule picks **m 2, r 1.5, anchor scale 3, window W2**: forward +142.4 µm per cycle (T1 band 140-179.5), backward −101.3 (ratio 0.71), held-bend turn −67°. Three settings were eligible, all at m 2, r 1.5, window W2.
+
+- **Margins:** forward and the ratio both sit close to the lower edges of their bands.
+- **Rejected alternative:** m 0.5, r 1.25, scale 30, W1 reaches forward 153.5 and ratio 0.89, but it fails T3 (turn −25°).
+- **Instability:** at m 2, window W1 is numerically unstable (forward −300 µm, head slip > 600 µm per cycle). The picked W2 setting is stable (head slip 67 µm).
+
+**Neural drive (step 21b):** `motor:SEZ:MHD` is an LIF neuron in the axial circuit, enabled when `mouth_hook_motor_current_a` > 0. Its synapses from A27h of A4-A2 are derived. Each MHD spike re-excites the hook channel, which then decays over one intersegmental delay (0.59 s). The hooks engage while a forward wave passes A4 → A2 and release near A1, which reproduces window W2. MDN/A18b backward waves do not reach MHD. A test checks that MHD fires in forward waves only.
+
+**Brain-free check (not a selection, 12 s):**
+- anterior touch: two backward waves, **−142 µm**, MHD silent;
+- posterior touch: two forward waves, +176 µm with the hook off, **+199 µm** with it on.
+
+The brain-driven touch battery runs on this body as `touch_v3/run.sh`, with the step-15 criteria unchanged.
+
+## Step 21b result: touch battery on body v1.1 (`touch_v3`), FAIL, and a body defect
+
+| condition | backups | forward resumes | median 0-5 s (µm) |
+|---|---|---|---|
+| spontaneous | 3/10 | 1/10 | +20.1 |
+| head touch | **5/10** | 3/10 | **−29.6** |
+| head touch, MDN lesion | 4/10 | 2/10 | −2.8 |
+
+- Head-touch backups pass for the first time (step 15: 1/10, touch_v2: 1/10). The spontaneous criterion (≤ 2/10), the lesion criterion (≤ 2/10) and the resumption criterion (≥ 5/10) fail.
+- Some displacements are implausible: −895 µm and −797 µm in 5 s, against a body length of about 1.3 mm.
+- Shuffle 1 "backs up" 9/10 with a median of −342 µm.
+
+**Defect:** I traced seed 104 (head touch) at half the MuJoCo timestep and got the same events, so they are not integration error.
+
+- At 14.5 s only the head and tail nodes touch the ground, and the mid-body arches about 90 µm above rest. The body then slides across the substrate at > 1 mm/s for about 1 s.
+- The cause is in the body model. The MuJoCo `adhesion` actuators (1e-5 N per pad) pull only while a pad is in contact. A small arch therefore removes both adhesion and ground drag from the mid-body nodes.
+- Under the body-only calibration drive, the median number of nodes in contact is 2 of 13 (≤ 2 for 71-74% of the time), and the highest node rises 50-110 µm above rest. Every traction calibration from step 11 to step 21 ran on a body gripping at its ends.
+
+The touch_v3 shuffles and the queued oracle run (`chemo_v11`) were stopped, because results on this body cannot be interpreted.
+
+**Fix (body v1.2, step 22):** the water-film bridge keeps pulling a node down while it is within 20 µm of its rest height (`adhesion_n_per_node`, `adhesion_capture_m`). The force is fixed at 1e-5 N, the existing per-pad value and close to surface tension × wetted perimeter (1.4e-5 N).
+
+Pilot at the step-21 pick (not a selection):
+
+| | v1.1 | v1.2 (adhesion 1e-5 N) | v1.2 (adhesion 3e-5 N) |
+|---|---|---|---|
+| median nodes in contact | 2 | 10 | 12 |
+| forward (µm per cycle) | +142 | +118 | +75 |
+| backward (µm per cycle) | −101 | −29 | −24 |
+| held-bend turn | −67° | +7° | +7° |
+
+The ground law is recalibrated on the grounded body, with grounding as a fourth target (T4). The grid and rules are pre-registered in `tools/calibrate_mujoco_v12.py`.
+
+## Step 22 result: body v1.2 (grounded) calibration, NEGATIVE (`tools/calibrate_mujoco_v12.py`)
+
+Adhesion within the 20 µm capture range keeps the body grounded in forward runs: median 10 nodes in contact, lift 2.7 µm. No setting passes:
+
+- **T3 fails everywhere.** A held left A1-A3 bend changes the heading by +3 to +15°, the wrong direction and well under 30°.
+- **T4 fails in every backward run.** The median is 7 contacts and the body lifts about 50 µm.
+- **T1 and T2 still trade off.** Forward 140-180 µm comes only at r 3.5, where reversed waves move the body forward. A ratio of 0.7-1.2 comes only at r 1, where forward is 77-101 µm.
+- **Swing traction and the mouth hook change little.** f 0.1-1 moves the forward stride by ≤ 5 µm. Hook scale 10 adds about 10 µm.
+
+**Pilots after the grid (not selections; m 1, r 1, f 1, no hook):**
+
+1. **Lateral drag** 1, 3, 10, 30 × base: turn +6.3, +5.5, +3.7, +2.7°; forward unchanged at +81 µm.
+2. **Source of the backward lift:** with the reverse dorsal lag at 0.35 s the body lifts 51 µm (7 contacts) and moves −65 µm. With the lag at 0 it stays grounded (lift 1 µm, 11 contacts) and moves −52.5 µm. In steps 18-21, part of the backing up came from this arch.
+3. **Bend capacity on the grounded body:** a one-sided A1-A3 contraction reaches 60° after 2 s (lifted body: 62°). The bend forms, but crawling while bent does not reorient the body. Over 4 cycles a forward stride of about 80-150 µm covers less than half of the 1.3 mm body, so the mid-to-tail heading cannot change much. The −67° turns on the lifted body most likely came from sliding on two contact points.
+
+**Conclusion:** the ground-law family used since step 7, direction-gated viscous drag, has failed on a physically grounded body for stride, backing up and reorientation together. Several earlier positives (steps 18-21) were produced by the lift-off defect. Another grid over this family is not justified.
+
+**Step 23:** literature first. Take the ground-contact law, and the turning and backing-up readouts, from published larval body models (Loveless et al. 2019; Sun et al. 2022; Pehlevan et al. 2016) and from L1 kinematics. Pre-register a test only after that.
+
+## Step 23: literature ground law (review) and the symmetric stick-slip body
+
+**Review of published larval body models** (sources and quotes in the session notes; the main points are below).
+
+- **Loveless, Lagogiannis & Webb 2019 (PLoS Comput Biol):** a planar chain with Coulomb friction. It is the only published model that crawls both forward and backward, and it does so with one roughly symmetric law: "If friction is too strongly anisotropic, then locomotion can only occur in one direction regardless of the direction of wave propagation." Net forward force comes from having few segments moving at once.
+- **Sun et al. 2022 (BMC Biol):** stick-slip friction, F_f = 0.05 mN per L3 segment and µ_bf = 10. "Crawling speed did not change even when µ_bf equalled 1": asymmetry is worth about 10% of speed. The model is forward-only.
+- **Pehlevan, Paoletti & Mahadevan 2016 (eLife):** symmetric friction that vanishes on contracting segments, which are "lifted off the ground". The predecessor model (Paoletti & Mahadevan 2014, asymmetry 10) moved forward only.
+- **Booth et al. 2023 (eLife):** protopodia leave the substrate in swing. Vertical forces are 1-7 µN per protopodium (L2), and a water film adheres the animal to the substrate.
+
+**What this means for the model:**
+
+- Steps 7-22 used direction-dependent viscous drag, the law that the literature says locks locomotion into one direction.
+- Symmetric linear drag gives no net motion, so the law needs stick (rate-independent friction) or contact switching.
+
+**Stick force scale:** Sun's friction-to-muscle-force ratio (0.05 / 6.7 mN) × this body's 0.91 mN gives 6.8 µN per node. That agrees with Booth's 1-7 µN.
+
+**Pilots (not selections; symmetric r = 1, stick coefficient 1 N s/m, adhesion 1e-5 N):**
+
+| stick force | forward (µm per cycle) | backward, reverse dorsal lag 0.35 s | backward, no lag | backward, lag 0.05 s |
+|---|---|---|---|---|
+| 2 µN | +148 (f 1), +166 (f 0.1) | −38 / −41 (arched ~50 µm) | −149 / −158 (grounded) | −85 / −104 |
+| 7 µN | +147 / +155 | −18 / −16 (arched) | −100 / −143 (grounded) | −32 / −97 |
+| 20 µN | +127 / +128 | −14 / −12 (arched) | | |
+
+Under a symmetric law the L1 stride band and backing up both come from wave direction alone, as Loveless found. Heckscher's 0.35 s reverse V → D lag arches the grounded body. This points to the body's dorsoventral muscle geometry, which is untested. The lag is therefore a factor in the step-23 grid, not dropped. Pre-registered in `tools/calibrate_mujoco_v13.py`.
+
+## Step 23 result: body v1.3, PASS (`tools/calibrate_mujoco_v13.py`)
+
+Eight settings are eligible. All of them have swing traction 0.1 and no dorsal lag.
+
+- **Pick (pre-registered rule):** stick force 7 µN (the literature-anchored value), r 1 (symmetric), swing traction 0.1, no dorsal lag.
+- **Forward:** +157.0 µm per cycle (Greaney L1 median 153.2).
+- **Backward:** −143.1 µm (reverse/forward ratio 0.91).
+- **Grounding:** median 11 nodes in contact and lift ≤ 1 µm, in both directions.
+- **Held-bend turn:** +9.8° (reported, not a criterion).
+
+**The Heckscher reverse lag:** every setting with the 0.35 s reverse lag fails T2. Backward is −14 to −42 µm because the body arches about 50 µm. The model can match the L1 reverse stride, or it can match the L1 reverse muscle timing, but not both. The likely cause is the body's dorsoventral muscle geometry (pitch moment arms), which has never been checked against data. This is recorded as open. The step-19b delays stay in the code but are off.
+
+**Brain-driven touch battery on body v1.3:** `touch_v4/run.sh`, step-15 criteria unchanged.
+
+## Step 23b result: touch battery on body v1.3 (`touch_v4`), FAIL
+
+| condition | backups | forward resumes | median 0-5 s (µm) | median 5-15 s (µm) | slides > 500 µm/s |
+|---|---|---|---|---|---|
+| spontaneous | 1/10 | 1/10 | +32.7 | +83.9 | 0 |
+| head touch | **0/10** | 0/10 | +13.7 | **−12.9** | 0 |
+| head touch, MDN lesion | 2/10 | 1/10 | +33.9 | +60.1 | 0 |
+
+- **The body defect is gone.** Every run's maximum centroid speed is ≤ 180 µm/s.
+- **Touch changes the motion, but too late and too little.** The 5-15 s displacement turns negative (−12.9 µm, against +83.9 spontaneous), but no run crosses −20 µm in the first 5 s.
+- **Brain-driven forward crawling is slow.** The pre-touch median is 29.6 µm per 5 s; the body-only drive gives +157 per 5 s cycle.
+- **Brain-free on this body** (axial chain only, not a selection): anterior touch moves −57 µm by 4 s and −164 µm by 12 s; posterior touch moves +300 µm in 15 s.
+
+**Seed 100 trace (head touch):**
+
+- **Neural events:** MDN and Pair1 fire at 12.0 s and 14.1 s, and each A18b backward wave reaches A6 about 3 s later. No forward wave restarts before 24 s, so forward resumption fails.
+- **Body over the same window:** the centroid moves +28 µm forward while the two backward waves run.
+
+**Diagnosis:**
+
+1. **Waves collide.** A forward wave had started 0.13 s before the touch (A27h:A6 at 11.87 s). Pair1 stops its later segments, but the posterior segments were already contracting when the reverse wave started at A1.
+2. **Non-wave activity moves the body.** Between 10 and 12 s, before the touch, the body moved 40 µm backward. Casts (one side of A1-A3 held at 0.8-1.0 for about 4 s from 15 s) and tonic anterior activity also move it. The symmetric ground does not convert this activity into forward motion, as the old asymmetric drag did. The brain loop's casting therefore now decides net displacement, in either direction.
+
+**Next:**
+
+1. The oracle chemotaxis test on body v1.3 (`chemo_v13`, pre-registered) runs now. It is the functional test of casting and turning on this body.
+2. Touch: analyse all seeds for the phase of the ongoing forward wave at touch time. The L1 literature says a head touch during crawling stops the forward wave and reverses (Kernan / Titlow), so a fixed 0-5 s readout favours touches that arrive between waves. Any change to the readout is pre-registered first.
+
+## Step 24 (exploratory, not a selection): why touch_v4 failed
+
+Ten runs logged spikes and trajectories: seeds 100-104, spontaneous and head touch at 12 s, 30 s each. These runs were accidentally made **without the cast body**, so there was no casting.
+
+- **Without casting, the brain-driven crawl has L1 timing.**
+  - The brain sends A27h:A6 bursts at about 1 Hz. One in four or five starts a wave that propagates, at 0.6 s per segment, so a wave takes ~2.8 s from A6 to A1.
+  - Complete waves come every 5-7 s. Greaney's L1 cycle median is 5.0 s.
+  - Displacement is about +100 µm per 5 s.
+  - The slow brain-driven crawl in touch_v4 (+30 µm per 5 s) therefore comes from casting, not from the wave.
+- **The reverse response is late.**
+  - MDN fires twice in every head-touch run. The second spike comes ~2.1 s after the first, through recovery:A6 → MDN.
+  - Displacement from 12 to 17 s is −5 to +15 µm. From 17 to 27 s it is −55 to −69 µm in four of five seeds.
+  - The first backward wave collides with a forward wave already in flight. Forward waves had started 0.1-1.9 s before the touch, so the net displacement is about 0. The second backward wave moves the body back.
+  - The 5 s readout from step 15 is one L1 cycle, so it cannot see this. That is the basis for touch_v5, which uses windows two cycles long and is pre-registered as an amendment.
+- **Forward waves do not restart.**
+  - After a head touch, A27h:A6 stays silent for 18 s or more in all five seeds, although its brain input continues (it is even higher).
+  - The cause is the Pair1 gate: a fitted τ of 4 s at 4 nA, re-triggered by the second MDN spike. At gate e^-2 its inhibition is still above the bridge drive.
+  - This is the next neural target: the Pair1 duration is fitted, not measured.
+
+**touch_v5 amendment, written before any run:**
+
+- **Change:** Pair1 τ is set to 2 s.
+- **Why:** 2 s was selected earlier under a pre-registered rule on train seeds (`docs/L1_NERVE_CORD_TOUCH_ORN_REST_M4_V0.md`). It was wired only into `run_brain_body_crawl.py`, so every MuJoCo touch run through touch_v4 used the 4 s default by omission. This applies the existing selection; it is not a new fit.
+
+## Step 24 result: oracle chemotaxis on body v1.3 (`chemo_v13`), FAIL
+
+Mean NI = −0.018; the pass threshold is > 0.15.
+
+| bearing | NI |
+|---|---|
+| 0° | +0.43 |
+| 90° | −0.04 |
+| 180° | −0.48 |
+| 270° | +0.01 |
+
+The larvae keep their starting heading, so the oracle casting does not reorient this body.
+
+**Diagnosis:** step 23 made the ground symmetric fore-aft. It also, unasked, made lateral stick equal to axial stick. In the published Loveless model code (`janeloveless/mechanics-of-exploration`, `neuromech/model.py`), friction magnitude depends on the angle between the velocity and the body axis, so lateral and axial friction differ. That code also anchors the end nodes with high friction (100 against 5).
+
+**Step 25** (`tools/calibrate_mujoco_v14.py`, pre-registered): lateral stick scale {1-32} × 7 µN on body v1.3. The criteria are T1, T2 and T4 kept, plus T3 turn ≥ 30°. The pick is the smallest eligible scale. If one is eligible, the oracle chemotaxis test runs next on it.
+
+## Step 25 result: lateral stick strength, NEGATIVE (`tools/calibrate_mujoco_v14.py`)
+
+- **Turn is flat:** 9.8-10.8° at every lateral cap scale from 1 to 32. Forward and backward are unchanged at +157 / −143.
+- **Exploratory probes:**
+  - A lateral stick coefficient of 1-100 N s/m gives 9.8-11.3°.
+  - Giving the head nodes lateral friction (`free_lateral_head_nodes` 0) gives 5°.
+- **Trace of the held bend:** the head swings about 35°, and the tail counter-rotates about 15°. On release the bend relaxes back about the middle, with every node in stance.
+- **Why friction alone cannot do it:** a chain on a symmetric substrate changes heading only if the friction distribution differs between bending and unbending.
+- **Step 26:** in L1 the head sweeps while peristalsis pauses (Lahiri 2011). Crawling then resumes with the mouth hooks as an anchor (Heckscher 2012). The new mouth-hook lateral anchor is tested with a cast-then-crawl turn readout (`tools/calibrate_mujoco_v15.py`, pre-registered).
+
+## Step 26 result: mouth-hook anchor plus cast-then-crawl, NEGATIVE (`tools/calibrate_mujoco_v15.py`)
+
+| hook scale | run heading after the cast | forward / backward |
+|---|---|---|
+| 0 | 13.4° | 157 / −143 |
+| 3-100 | 14.7-14.8° | unchanged |
+
+**Exploratory probes, all on the cast-then-crawl turn; none is a selection:**
+
+| change | turn |
+|---|---|
+| bend stiffness 0.03 | 17-18° |
+| bend stiffness 0.01 | −2 to +6° |
+| bend damping τ 2 s | 15-17° |
+| full lateral traction during swing (new `swing_lateral_traction_fraction`) | 15-16° |
+| lateral friction at the head nodes | 4-6° |
+| lateral friction ×5 (coefficient and cap) | 6° |
+| lateral friction ×30 (coefficient and cap) | −4 to +2° |
+
+**Trace with the hook off:**
+
+- The 2 s cast reaches +34° at head and thorax, +10° mid-body and −5° at the tail.
+- Over three crawl cycles the head swings back to +15° while the tail comes round to +13°. The body settles near the mean of its bent shape and does not follow the head.
+- More lateral friction lowers the turn, because it shrinks the cast itself.
+
+**Brain-driven oracle runs (chemo_v13):** head sweeps reach 40-60°, yet heading changes per turn are 0-7°.
+
+**Conclusion:** turning on this body is limited by how a bent body converts into a new heading, not by any one friction value. This needs the same literature-first approach as step 23: how published larval models and data produce reorientation after a head sweep.
+
+## Step 27: turning literature review and body capacity for an L1 turn
+
+### Review: how a head sweep becomes a heading
+
+**Lahiri et al. 2011** (PLoS One; L2 imaging, L1/L2 behaviour)
+- Head sweeps are "centered on the A1 segment". T3-A3 bend.
+- For sweeps under 90° the bend "gradually propagates posteriorly, starting from the initial bend at T3-A3", about 2 more segments per wave.
+- After 3-4 waves "the entire larva has made its way around the bend".
+- For larger bends the first wave starts near the bend.
+
+**Berni 2015** (Curr Biol, L1)
+- Thoracic segments generate the turning asymmetry (T2-A2).
+- The asymmetry "is propagated posteriorly through a descending pathway as the movement progresses".
+
+**Luo et al. 2010** (J Neurosci, L1)
+- "The final orientation of the head at the end of the turning event corresponds to the direction of the subsequent run."
+- About 1.5 head sweeps per turn.
+
+**Published 2D models**
+- **Davies 2015 and Wystrach 2016:** kinematic. Body alignment to the head is imposed; Wystrach "does not capture the straightening of the body bend".
+- **Loveless 2019:** angle-dependent Coulomb friction with passive bends. Turns are chaotic exploration, not steering.
+- **Pehlevan 2016 and Sun 2022:** 1D.
+
+**Consequence:** in L1 the bend is held and handed back along the body by successive waves. Our body and brain release it when crawling resumes. That is the step 24-26 failure.
+
+### Step 27 test
+
+`tools/calibrate_mujoco_turn_v16.py`, pre-registered, body-only. It tests whether body v1.3 turns when driven by the Lahiri pattern:
+- a 2 s cast;
+- then a 3-segment left bend window that moves posteriorly at k {1, 2, 3} segments per cycle, at amplitude {0.5, 1}.
+
+**Targets**
+- Run heading ≥ 30°.
+- Within 15° of the cast head angle (Luo 2010).
+- Stride ≥ 0.5 × 157 µm.
+
+Making the brain produce this pattern is a later step. The asymmetry would be gated posteriorly by each wave (Berni's descending pathway).
+
+### Step 27 result: NEGATIVE, but the handoff helps
+
+| bend handed back at k segments per cycle, amplitude a | run heading (cast head 35.1°) | stride |
+|---|---|---|
+| k 1, a 0.5 | **23.3°** (T5 passes: within 15° of the head) | 100 |
+| k 1, a 1.0 | −9.4° | 44 |
+| k 2, a 0.5 | 19.6° | 124 |
+| k 2, a 1.0 | 13.6° | 95 |
+| k 3, a 0.5 | 15.4° | 138 |
+| k 3, a 1.0 | 16.0° | 124 |
+
+No setting reaches 30°.
+
+- **The handoff raises the turn.** The best setting turns 23° against 13-15° with the bend released (step 26). It converts 66% of the cast.
+- **The cast itself is small.** The 2 s body-only cast reaches only 35°. Brain-driven sweeps reach 40-60°.
+- **Open:**
+  1. **Thoracic segments.** They are passive in this body; Berni 2015 puts the turning asymmetry in T2-A2.
+  2. **Cast size.** The cast amplitude is capped by bend stiffness 0.1, a step-11 upper bound.
+  3. **Readout.** The 30° absolute threshold is tested against a 35° cast; T5 (follow the head) is the physical criterion.

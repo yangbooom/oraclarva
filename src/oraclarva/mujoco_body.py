@@ -63,6 +63,8 @@ F = M * L  # N -> nN
 K_AX = F / L  # N/m -> nN/mm
 
 
+MOUTH_HOOK_CHANNEL = "SEZ:mouth_hook_depressor"
+
 @dataclass(frozen=True)
 class MujocoBodyParameters:
     """Numbers the MJCF is built from. Provenance is kept in the v1 spec doc."""
@@ -98,6 +100,48 @@ class MujocoBodyParameters:
     # dorsoventral (pitch) bending; None = bend_stiffness_scale. Step 11
     # calibrated lateral (yaw) bending only.
     pitch_stiffness_scale: float | None = None
+    # Hydrostatic skeleton (step 18): the body is a fluid-filled tube whose
+    # cuticle resists radial expansion, so shortening one segment raises the
+    # internal pressure and pushes every segment to extend (the head and gut
+    # move forward when the tail contracts: the "visceral piston" phase,
+    # Heckscher et al. 2012). Pressure = scale * k1 * (volume deficit /
+    # mean cross-section), acting on each segment in proportion to its
+    # cross-section. 0 = independent segments (v1).
+    hydrostatic_scale: float = 0.0
+    # Mouth-hook anchor (Heckscher et al. 2012, L1: "contraction of external
+    # head muscles move the mouth hooks to a more anterior location where they
+    # act as a point of anchorage"). Activation of the mouth-hook depressor
+    # channel MOUTH_HOOK_CHANNEL (0..1, set like a fiber activation) adds
+    # (scale - 1) x the backward drag to the head node, ungated by contact
+    # (the hooks engage the substrate). 1 = off.
+    mouth_hook_anchor_scale: float = 1.0
+    # Hooks engaged in the substrate also resist sideways slip of the head
+    # node (step 26): extra lateral drag activation x this x drag_lateral on
+    # node 0, which otherwise has no lateral friction (free_lateral_head_nodes).
+    # 0 = off.
+    mouth_hook_lateral_anchor_scale: float = 0.0
+    # Lateral traction of a swinging (contracting) segment, as a fraction of
+    # its stance lateral friction; None = swing_traction_fraction (both axes
+    # gated alike, v1.3). Step 26b.
+    swing_lateral_traction_fraction: float | None = None
+    # Capillary adhesion (N per node): an L1 crawls in the water film on
+    # agar; surface tension along the wetted ventral perimeter pulls each
+    # segment onto the substrate (gamma 0.072 N/m x 2 x ~100 um ~ 1.4e-5 N,
+    # several hundred times the segment's weight). Acts downward on a node
+    # while its height is within ``adhesion_capture_m`` of its rest height
+    # (the film bridge breaks beyond that). 0 = off (v1: gravity only).
+    adhesion_n_per_node: float = 0.0
+    # Stick-slip ground (step 23; Sun et al. 2022 stick friction, Pehlevan et
+    # al. 2016 lift-gated friction): the ground force on a node is the drag
+    # law above capped at this force (N), i.e. b_eff = min(b, F / |v|): stiff
+    # "stick" at low speed, rate-independent slip above. Implicit-friendly
+    # (re-linearised each step). 0 = off (pure viscous law).
+    ground_stick_force_n: float = 0.0
+    # Lateral stick force = ground_stick_force_n x this (step 25; 1 = the
+    # symmetric step-23 law). The fore-aft symmetry needed to crawl both ways
+    # (Loveless et al. 2019) says nothing about lateral vs axial friction.
+    ground_lateral_stick_scale: float = 1.0
+    adhesion_capture_m: float = 20e-6
     # bending damping time constant (s): damping = stiffness * tau
     bend_damping_tau_s: float = 0.2
     # max shortening of a segment (fraction of rest length) for joint range
@@ -419,6 +463,8 @@ class MujocoLarvaBody:
         self._k1 = float(mech.segment_k1_n_per_m if p.k1_n_per_m is None else p.k1_n_per_m) * K_AX
         # rest length (model units) of segment k = slide joint ax{k+1}
         self._rest_len = [seg.rest_length_m * L for seg in self.geometry]
+        area = np.array([seg.width_m * seg.height_m for seg in self.geometry])
+        self._area_w = area / area.mean()  # cross-section relative to the mean
         # Maxwell arm state (force in N) per segment slide
         self._maxwell = np.zeros(self.n_nodes)
         self._normal = np.zeros(self.n_nodes)
@@ -433,12 +479,20 @@ class MujocoLarvaBody:
             if a >= 0:
                 d.ctrl[a] = 1.0
         mujoco.mj_forward(m, d)
+        self._rest_z = np.array([d.xpos[b][2] for b in self._body_ids])
         self.time_s = 0.0
+        self.mouth_hook_activation = 0.0
 
     # --- inputs -------------------------------------------------------------
     def set_fiber_activations(self, activations: Mapping[str, float]) -> None:
         ctrl = self.data.ctrl
         for fid, value in activations.items():
+            if fid == MOUTH_HOOK_CHANNEL:
+                v = float(value)
+                if not 0.0 <= v <= 1.0:
+                    raise ValueError("mouth-hook activation must be in [0, 1]")
+                self.mouth_hook_activation = v
+                continue
             idx = self._act_index.get(fid)
             if idx is None:
                 continue
@@ -455,6 +509,19 @@ class MujocoLarvaBody:
         k2, c = float(p.k2_n_per_m) * K_AX, float(p.c_n_s_per_m) * K_AX
         decay = np.exp(-dt * k2 / c) if c > 0 else 0.0
         soft = 1.0 - p.compression_stiffness_scale
+        if p.adhesion_n_per_node > 0.0:
+            f_adh = np.array([0.0, 0.0, -p.adhesion_n_per_node * F])
+            capture = p.adhesion_capture_m * L
+            zero = np.zeros(3)
+            for i, b in enumerate(self._body_ids):
+                if d.xpos[b][2] - self._rest_z[i] < capture:
+                    mj.mj_applyFT(m, d, f_adh, zero, d.xpos[b], b, d.qfrc_passive)
+        if p.hydrostatic_scale > 0.0:
+            q_all = np.array([d.qpos[self._ax_qpos[i]] for i in range(1, self.n_nodes)])
+            deficit = -float(self._area_w @ q_all)  # > 0 when the body is shorter than rest
+            pressure = p.hydrostatic_scale * self._k1 * deficit
+            for i in range(1, self.n_nodes):
+                d.qfrc_passive[self._ax_dof[i]] += pressure * self._area_w[i - 1]
         for i in range(1, self.n_nodes):
             dof = self._ax_dof[i]
             v = d.qvel[dof]
@@ -476,16 +543,32 @@ class MujocoLarvaBody:
         for i in range(self.n_nodes):
             v_ax = d.actuator_velocity[self._ground_ax[i]]  # + = toward the tail = backward
             gate = min(1.0, self._normal[i] / gate_ref) if gate_ref > 0 else 1.0
+            gate_lat = gate
             if p.swing_traction_fraction < 1.0:
                 k = min(i, self.n_nodes - 2)  # segment whose anterior margin is node i
                 compression = -d.qpos[self._ax_qpos[k + 1]] / self._rest_len[k]
                 span = max(1e-9, p.swing_strain_full - p.swing_strain_start)
                 swing = min(1.0, max(0.0, (compression - p.swing_strain_start) / span))
                 gate *= 1.0 - (1.0 - p.swing_traction_fraction) * swing
+                f_lat_swing = p.swing_traction_fraction if p.swing_lateral_traction_fraction is None else p.swing_lateral_traction_fraction
+                gate_lat *= 1.0 - (1.0 - f_lat_swing) * swing
+            else:
+                gate_lat = gate
             b_ax = gate * (p.drag_backward_n_s_per_m if v_ax > 0.0 else p.drag_forward_n_s_per_m) * K_AX
+            if p.ground_stick_force_n > 0.0:
+                b_ax = min(b_ax, gate * p.ground_stick_force_n * F / max(abs(v_ax), 1e-12))
+            if i == 0 and v_ax > 0.0 and p.mouth_hook_anchor_scale != 1.0:
+                b_ax += self.mouth_hook_activation * (p.mouth_hook_anchor_scale - 1.0) * p.drag_backward_n_s_per_m * K_AX
             lat = p.drag_lateral_n_s_per_m if i >= p.free_lateral_head_nodes else 0.0
             self.model.actuator_biasprm[self._ground_ax[i], 2] = -b_ax
-            self.model.actuator_biasprm[self._ground_lat[i], 2] = -gate * lat * K_AX
+            b_lat = gate_lat * lat * K_AX
+            if p.ground_stick_force_n > 0.0:
+                v_lat = d.actuator_velocity[self._ground_lat[i]]
+                f_lat = p.ground_stick_force_n * p.ground_lateral_stick_scale
+                b_lat = min(b_lat, gate_lat * f_lat * F / max(abs(v_lat), 1e-12))
+            if i == 0 and p.mouth_hook_lateral_anchor_scale > 0.0:
+                b_lat += self.mouth_hook_activation * p.mouth_hook_lateral_anchor_scale * p.drag_lateral_n_s_per_m * K_AX
+            self.model.actuator_biasprm[self._ground_lat[i], 2] = -b_lat
 
     def _update_normals(self) -> None:
         mj, m, d = self._mj, self.model, self.data
