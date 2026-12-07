@@ -933,3 +933,8 @@ Ten runs logged spikes and trajectories: seeds 100-104, spontaneous and head tou
   - After a head touch, A27h:A6 stays silent for 18 s or more in all five seeds, although its brain input continues (it is even higher).
   - The cause is the Pair1 gate: a fitted τ of 4 s at 4 nA, re-triggered by the second MDN spike. At gate e^-2 its inhibition is still above the bridge drive.
   - This is the next neural target: the Pair1 duration is fitted, not measured.
+
+**touch_v5 amendment, written before any run:**
+
+- **Change:** Pair1 τ is set to 2 s.
+- **Why:** 2 s was selected earlier under a pre-registered rule on train seeds (`docs/L1_NERVE_CORD_TOUCH_ORN_REST_M4_V0.md`). It was wired only into `run_brain_body_crawl.py`, so every MuJoCo touch run through touch_v4 used the 4 s default by omission. This applies the existing selection; it is not a new fit.
