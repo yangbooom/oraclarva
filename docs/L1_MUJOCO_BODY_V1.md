@@ -703,3 +703,29 @@ Item 3 points to traction from contact state (lifted vs planted) rather than fro
 5. **If the timing matches:** the microcircuit replaces the segment-uniform A27h/A18b → motor neuron synapses. A1 wiring is copied to A2-A6 by homology, as Zarin 2019 assume. Then the touch battery (step 15) and the oracle chemotaxis test (step 13a) are rerun.
 
 **Body:** LT muscles (MN21-24 targets) are not in the force atlas. They are needed for Heckscher's L group, so they are a follow-up item.
+
+## Step 19 result: the A1 wiring alone does not predict the reverse muscle order (negative)
+
+`tools/a1_microcircuit_timing.py`, pre-registered in its docstring. Network: 62 a1 motor neurons plus their 207 presynaptic partners from the L1 EM snapshot, Shiu LIF. 54 of the premotor signs are unknown and are sampled per seed. Drive: A27h_a1 (forward) or A18b_a1 (backward). Seeds 100-109.
+
+- **v1 (Shiu weights): inconclusive.** Two driven premotors do not recruit the motor neurons. Group rates are 0.6-2 Hz, at background level.
+- **v2 (global gain g picked blind to the groups):** g = 16, the first gain at which the pooled motor-neuron rate is ≥ 20 Hz under both drives.
+
+| network | forward D − V onset | backward D − V onset | (a) fwd V first | (b) bwd V first | (c) lag larger bwd |
+|---|---|---|---|---|---|
+| intact | +1.5 ms | **−76 ms (D first)** | yes | **no** | no |
+| null 1 | −43.5 | +9.5 | no | yes | yes |
+| null 2 | −45.5 | −31.3 | no | no | yes |
+| null 3 | −31.0 | −24.0 | no | no | yes |
+
+Heckscher 2012 (L1) shows V → D → L in both directions. The intact wiring puts V before D in forward waves only; every null puts D first in forward waves. Under A18b drive the wiring recruits dorsal motor neurons first, which matches the raw count (A18b_a1 → aCC, RP2, U1, U2). The test is limited in three ways:
+
+- only one premotor type is driven per direction;
+- a fifth of the signs are unknown;
+- the LIF latencies are in milliseconds, not the hundreds of milliseconds seen in larvae.
+
+**Result:** the wiring does not supply the reverse order, so the connectome replacement in plan item 5 is dropped.
+
+**Step 19b:** the L1 group timing goes into the reduced axial motor layer as literature-derived synaptic delays. Premotor → dorsal motor-neuron synapses (targets all DL/DO, 10 motor neurons per side per segment) get +0.05 s in forward and +0.35 s in backward waves (Heckscher 2012). The parameters are `forward_dorsal_motor_delay_s` and `backward_dorsal_motor_delay_s`, 0 by default, set with `--axial-param`. These are synaptic delays inside the neural layer, not rules on the body. The existing transverse-group delays act only on LT/DT/SBM motor neurons, whose muscles the MuJoCo body does not model. That is why dorsal and ventral muscles were co-active in step 18.
+
+The step-15 touch battery is rerun with these delays (`touch_v2/run.sh`, same criteria).

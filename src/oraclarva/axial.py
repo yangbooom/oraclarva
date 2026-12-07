@@ -488,9 +488,13 @@ class AxialLocomotionProtocol:
                     if node_id in transverse_sources
                     else steps("backward_longitudinal_motor_delay_s")
                 )
-                if node_id in dorsal_sources:
-                    forward_motor_delay += dorsal_delay_forward
-                    backward_motor_delay += dorsal_delay_backward
+                # dorsal MNs: the whole forward (A27h, GDL) and backward (A18b,
+                # Ifb-Bwd, Canon-A18g) input is shifted together, so the group's
+                # onset moves without changing its contraction window
+                shift_f = dorsal_delay_forward if node_id in dorsal_sources else 0
+                shift_b = dorsal_delay_backward if node_id in dorsal_sources else 0
+                forward_motor_delay += shift_f
+                backward_motor_delay += shift_b
                 synapses.extend(
                     (
                         Synapse(
@@ -505,9 +509,9 @@ class AxialLocomotionProtocol:
                             motor_current,
                             delay_steps=backward_motor_delay,
                         ),
-                        Synapse(gdl, motor, inhibitory_current, kind="inhibitory"),
-                        Synapse(ifb, motor, inhibitory_current, kind="inhibitory"),
-                        Synapse(canon, motor, inhibitory_current, kind="inhibitory"),
+                        Synapse(gdl, motor, inhibitory_current, kind="inhibitory", delay_steps=shift_f),
+                        Synapse(ifb, motor, inhibitory_current, kind="inhibitory", delay_steps=shift_b),
+                        Synapse(canon, motor, inhibitory_current, kind="inhibitory", delay_steps=shift_b),
                     )
                 )
 
