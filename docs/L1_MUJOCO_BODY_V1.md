@@ -543,3 +543,43 @@ A weaker SEZ-DN1 relay lets the wave keep running during casts, so the larva cra
 The directional drag acts as a ratchet: it turns any length oscillation into forward motion, whatever direction the wave travels. Real larvae back up with the same muscles. Booth et al. 2023 (eLife RP87746) show that a segment's protopodium leaves the substrate while the segment shortens (swing) and is planted while it extends (stance). Traction depends on which segments are in contact, not only on the direction of motion.
 
 The XPBD body hid this, because its anchoring was activation-driven, which is a shortcut.
+
+## Step 16: protopodium swing traction (pre-registered, `tools/calibrate_mujoco_swing.py`): NEGATIVE (no effect)
+
+| f (swing traction) | r 1: forward / backward (µm per cycle) | r 2 | r 3.5 |
+|---|---|---|---|
+| 1 (off), 0.3, 0.1, 0.03 | +49 to +51 / −37 to −38 | +103 / +43 | +151 / +108 |
+
+Results are identical for every f, so the gate never acts.
+
+**Why:** a contracting segment already pitches up off the substrate, and its node's contact gate is already 0. With one segment fully contracted, only the head and tail nodes keep ground drag. The MuJoCo body has a "swing" of its own: L1 segments are "picked up off the substrate, moved forward, and placed back" (Heckscher et al. 2012, L1, Fig. 2). The forward bias therefore comes from the directional drag on the stance nodes.
+
+The rule picks f = 1, r = 1: the only eligible configs are r = 1, and they tie on stride. That pick has a forward stride of 56 µm, a third of L1, so it is not adopted. The option stays in the code, off by default.
+
+### L1 backward-crawling reference (Heckscher et al. 2012, J Neurosci 32:12460; first instar, 200 µm agarose channels)
+
+| | forward | reverse |
+|---|---|---|
+| speed range (µm/s) | 39.5-126.5 (n = 14) | 21.2-88.0 (n = 17) |
+| speed mean ± SD (µm/s) | 88.7 ± 28.8 | 62.3 ± 21.3 |
+| stride period (s) | 0.6-2.1 | 1.2-3.3 |
+
+Each larva crawled faster forward than in reverse. Reverse speed is about 0.70× forward with a longer stride period, so reverse strides are not shorter than forward ones.
+
+### Pilot (not a selection): traction magnitude
+
+| drag scale | ratio | forward (µm per cycle) | backward (µm per cycle) |
+|---|---|---|---|
+| ×3 | 1 | +49 | −38 |
+| ×3 | 1.5 | +60 | −30 |
+| ×10 | 1 | +105 | +2 |
+| ×10 | 1.5 | +91 | −20 |
+
+The relation is not monotonic. The ground law was calibrated on one number, the forward stride, and that leaves it underdetermined.
+
+**Plan (step 17): a multi-target traction calibration, pre-registered before it runs.** Free parameters: drag magnitude, forward:backward ratio, lateral drag. Targets:
+
+1. forward stride: Greaney L1, 153 µm;
+2. reverse wave moves the body backward, with |reverse stride| / forward stride ≈ 0.7-1.2 (Heckscher L1);
+3. reorientation: a held bend while crawling turns the body (step 13 probe);
+4. A1-A6 shortening rates stay inside the held-out bands.
