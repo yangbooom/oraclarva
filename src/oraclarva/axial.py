@@ -432,6 +432,18 @@ class AxialLocomotionProtocol:
             source for source, groups in groups_by_source.items() if "T" in groups
         }
         self.transverse_source_node_ids = frozenset(transverse_sources)
+        # Dorsal motor neurons (all targets DL/DO): optional direction-specific
+        # premotor -> MN delays, from L1 muscle-group timing (Heckscher et al.
+        # 2012: dorsal after ventral by ~0.05 s forward, ~0.35 s in reverse).
+        # Off (0) unless the config sets them.
+        dorsal_sources = {
+            source
+            for source, groups in groups_by_source.items()
+            if groups and groups <= {"DL", "DO"}
+        }
+        self.dorsal_source_node_ids = frozenset(dorsal_sources)
+        dorsal_delay_forward = round(float(p.get("forward_dorsal_motor_delay_s", 0.0)) / dt)
+        dorsal_delay_backward = round(float(p.get("backward_dorsal_motor_delay_s", 0.0)) / dt)
 
         for segment in AXIAL_SEGMENTS:
             forward = self.index_by_id[f"premotor:A27h:{segment}"]
@@ -476,6 +488,9 @@ class AxialLocomotionProtocol:
                     if node_id in transverse_sources
                     else steps("backward_longitudinal_motor_delay_s")
                 )
+                if node_id in dorsal_sources:
+                    forward_motor_delay += dorsal_delay_forward
+                    backward_motor_delay += dorsal_delay_backward
                 synapses.extend(
                     (
                         Synapse(
