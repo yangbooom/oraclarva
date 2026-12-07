@@ -457,4 +457,4 @@ With the step-11 body, head sweeps (about 50°) and bent frames (18-22%) come cl
 
 **Crawling is not specific:** all four brains produce the forward wave at the same rate (A27h:A4 about 11 /min).
 
-**Net speed fails:** 18.8 µm/s is below the L1 crawl band. Net speed is displacement over 60 s, so it includes turning time. Waves at 12 /min times the calibrated stride of 156 µm give about 31 µm/s on straight runs. A run-only speed is pre-registered from step 13 on (`speed_1s`).
+**Net speed fails:** 18.8 µm/s is below the L1 crawl band. Net speed is displacement over 60 s, so it includes turning time. Waves at 12 /min times the calibrated stride of 156 µm give about 31 µm/s on straight runs. From step 13 on, the 1 s centroid path speed (`speed_1s`) is reported as well. It is not a run-only speed.
