@@ -1032,3 +1032,23 @@ The larvae keep their starting heading, so the oracle casting does not reorient 
 - Stride ≥ 0.5 × 157 µm.
 
 Making the brain produce this pattern is a later step. The asymmetry would be gated posteriorly by each wave (Berni's descending pathway).
+
+### Step 27 result: NEGATIVE, but the handoff helps
+
+| bend handed back at k segments per cycle, amplitude a | run heading (cast head 35.1°) | stride |
+|---|---|---|
+| k 1, a 0.5 | **23.3°** (T5 passes: within 15° of the head) | 100 |
+| k 1, a 1.0 | −9.4° | 44 |
+| k 2, a 0.5 | 19.6° | 124 |
+| k 2, a 1.0 | 13.6° | 95 |
+| k 3, a 0.5 | 15.4° | 138 |
+| k 3, a 1.0 | 16.0° | 124 |
+
+No setting reaches 30°.
+
+- **The handoff raises the turn.** The best setting turns 23° against 13-15° with the bend released (step 26). It converts 66% of the cast.
+- **The cast itself is small.** The 2 s body-only cast reaches only 35°. Brain-driven sweeps reach 40-60°.
+- **Open:**
+  1. **Thoracic segments.** They are passive in this body; Berni 2015 puts the turning asymmetry in T2-A2.
+  2. **Cast size.** The cast amplitude is capped by bend stiffness 0.1, a step-11 upper bound.
+  3. **Readout.** The 30° absolute threshold is tested against a 35° cast; T5 (follow the head) is the physical criterion.
