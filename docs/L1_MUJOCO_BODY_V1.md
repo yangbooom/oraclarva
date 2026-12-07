@@ -525,3 +525,21 @@ The SEZ-DN1 relay current sets how strongly casts block the forward wave. The ca
 **14b:** the same screen with brain steering current 0 (SEZ 9e-10, cast 0.5) gives -0.053. The ORN-driven left/right steering-DN path is not the main reason the oracle fails.
 
 A weaker SEZ-DN1 relay lets the wave keep running during casts, so the larva crawls while the head is still bent. That fits the body-only probe. The screen is small: the pick scores 0.42 at 270° and 0.07 at 90°. The pick goes to the full oracle confirmation (`handover/confirm.sh`: 4 bearings × 4 seeds, pass if NI > 0.15).
+
+## Step 15: head touch on the MuJoCo body (pre-registered, `touch_v1/run.sh`): FAIL
+
+`tools/run_brain_touch_mujoco.py`, held-out seeds 100-109, intact v7. Touch at 12 s for 0.5 s through two routes: the brain's touch_II_III input, and the body's anterior touch → MDN. Readout is the body centroid along the body axis, over whole wave periods.
+
+| condition | backup (< -20 µm in 5 s) | forward resumes | median 0-5 s | median 5-15 s |
+|---|---|---|---|---|
+| spontaneous | 1/10 | 1/10 | +71 µm | +136 µm |
+| head touch | **1/10** (criterion ≥ 5) | 1/10 | +28 µm | +55 µm |
+| head touch, MDN lesion | 0/10 | 0/10 | +55 µm | +177 µm |
+
+**Neurally the reflex works:** touch → MDN (2 spikes) → A18b and the backward-wave interneurons fire in every segment (2 waves), and forward waves drop from 6 to 2 (A27h:A1). The body slows down but does not back up. The shuffle runs were stopped: they cannot change an intact failure.
+
+**Cause (body only):** the step-7 L1 wave played in reverse order moves the calibrated body **forward**, +108 µm per cycle against +151 for the forward wave. With isotropic drag the same reversed wave moves it backward (−38 µm).
+
+The directional drag acts as a ratchet: it turns any length oscillation into forward motion, whatever direction the wave travels. Real larvae back up with the same muscles. Booth et al. 2023 (eLife RP87746) show that a segment's protopodium leaves the substrate while the segment shortens (swing) and is planted while it extends (stance). Traction depends on which segments are in contact, not only on the direction of motion.
+
+The XPBD body hid this, because its anchoring was activation-driven, which is a shortcut.
