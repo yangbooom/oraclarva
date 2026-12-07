@@ -914,3 +914,22 @@ Eight settings are eligible. All of them have swing traction 0.1 and no dorsal l
 
 1. The oracle chemotaxis test on body v1.3 (`chemo_v13`, pre-registered) runs now. It is the functional test of casting and turning on this body.
 2. Touch: analyse all seeds for the phase of the ongoing forward wave at touch time. The L1 literature says a head touch during crawling stops the forward wave and reverses (Kernan / Titlow), so a fixed 0-5 s readout favours touches that arrive between waves. Any change to the readout is pre-registered first.
+
+## Step 24 (exploratory, not a selection): why touch_v4 failed
+
+Ten runs logged spikes and trajectories: seeds 100-104, spontaneous and head touch at 12 s, 30 s each. These runs were accidentally made **without the cast body**, so there was no casting.
+
+- **Without casting, the brain-driven crawl has L1 timing.**
+  - The brain sends A27h:A6 bursts at about 1 Hz. One in four or five starts a wave that propagates, at 0.6 s per segment, so a wave takes ~2.8 s from A6 to A1.
+  - Complete waves come every 5-7 s. Greaney's L1 cycle median is 5.0 s.
+  - Displacement is about +100 µm per 5 s.
+  - The slow brain-driven crawl in touch_v4 (+30 µm per 5 s) therefore comes from casting, not from the wave.
+- **The reverse response is late.**
+  - MDN fires twice in every head-touch run. The second spike comes ~2.1 s after the first, through recovery:A6 → MDN.
+  - Displacement from 12 to 17 s is −5 to +15 µm. From 17 to 27 s it is −55 to −69 µm in four of five seeds.
+  - The first backward wave collides with a forward wave already in flight. Forward waves had started 0.1-1.9 s before the touch, so the net displacement is about 0. The second backward wave moves the body back.
+  - The 5 s readout from step 15 is one L1 cycle, so it cannot see this. That is the basis for touch_v5, which uses windows two cycles long and is pre-registered as an amendment.
+- **Forward waves do not restart.**
+  - After a head touch, A27h:A6 stays silent for 18 s or more in all five seeds, although its brain input continues (it is even higher).
+  - The cause is the Pair1 gate: a fitted τ of 4 s at 4 nA, re-triggered by the second MDN spike. At gate e^-2 its inhibition is still above the bridge drive.
+  - This is the next neural target: the Pair1 duration is fitted, not measured.
