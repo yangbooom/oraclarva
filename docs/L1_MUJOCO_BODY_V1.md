@@ -872,3 +872,17 @@ Adhesion within the 20 µm capture range keeps the body grounded in forward runs
 | 20 µN | +127 / +128 | −14 / −12 (arched) | | |
 
 Under a symmetric law the L1 stride band and backing up both come from wave direction alone, as Loveless found. Heckscher's 0.35 s reverse V → D lag arches the grounded body. This points to the body's dorsoventral muscle geometry, which is untested. The lag is therefore a factor in the step-23 grid, not dropped. Pre-registered in `tools/calibrate_mujoco_v13.py`.
+
+## Step 23 result: body v1.3, PASS (`tools/calibrate_mujoco_v13.py`)
+
+Eight settings are eligible. All of them have swing traction 0.1 and no dorsal lag.
+
+- **Pick (pre-registered rule):** stick force 7 µN (the literature-anchored value), r 1 (symmetric), swing traction 0.1, no dorsal lag.
+- **Forward:** +157.0 µm per cycle (Greaney L1 median 153.2).
+- **Backward:** −143.1 µm (reverse/forward ratio 0.91).
+- **Grounding:** median 11 nodes in contact and lift ≤ 1 µm, in both directions.
+- **Held-bend turn:** +9.8° (reported, not a criterion).
+
+**The Heckscher reverse lag:** every setting with the 0.35 s reverse lag fails T2. Backward is −14 to −42 µm because the body arches about 50 µm. The model can match the L1 reverse stride, or it can match the L1 reverse muscle timing, but not both. The likely cause is the body's dorsoventral muscle geometry (pitch moment arms), which has never been checked against data. This is recorded as open. The step-19b delays stay in the code but are off.
+
+**Brain-driven touch battery on body v1.3:** `touch_v4/run.sh`, step-15 criteria unchanged.
