@@ -1052,3 +1052,23 @@ No setting reaches 30°.
   1. **Thoracic segments.** They are passive in this body; Berni 2015 puts the turning asymmetry in T2-A2.
   2. **Cast size.** The cast amplitude is capped by bend stiffness 0.1, a step-11 upper bound.
   3. **Readout.** The 30° absolute threshold is tested against a 35° cast; T5 (follow the head) is the physical criterion.
+
+## Step 24b result: touch_v5 (two-cycle windows, Pair1 τ 2 s), FAIL
+
+| condition | backups (< −20 µm at +10 s) | forward resumes | median at +10 s | median +10 to +25 s |
+|---|---|---|---|---|
+| spontaneous | 1/10 | 1/10 | +93.2 | +73.8 |
+| head touch | **3/10** | 3/10 | **+4.3** | +105.3 |
+| head touch, MDN lesion | 1/10 | 0/10 | +41.3 | +54.1 |
+
+**What passes and what fails:**
+- **Fails:** the backup criterion (≥ 5/10). As pre-registered, the shuffles were not run.
+- **Passes:** spontaneous ≤ 2/10 and lesion ≤ 2/10.
+- **Forward resumes:** in every run that backed up, forward crawling resumed (3/3). With Pair1 τ 2 s the forward wave restarts, and the median over +10 to +25 s is +105 µm.
+
+**The touch effect is large but mostly a stop, not a reversal.**
+- Median displacement at +10 s is +4 µm against +93 µm spontaneous.
+- MDN is needed: with the lesion the median is +41 µm.
+- Per-seed values at +10 s: +42, −1, +35, −46, +2, −25, +18, −45, +7, +16 µm.
+
+**Interpretation.** On this body the brain-driven reverse response is a halt of about one cycle with a small net backward step. The collision of an in-flight forward wave with the backward wave (step 24) cancels most of it. In L1 a head touch during crawling stops the forward wave and reverses. Whether the forward wave in flight is aborted, and how fast, is the next touch question. The candidate mechanism is the A18b → A27h inhibition (Ifb-Fwd type; Kohsaka 2019), which the model's axial layer does not have.
