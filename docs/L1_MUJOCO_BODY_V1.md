@@ -583,3 +583,20 @@ The relation is not monotonic. The ground law was calibrated on one number, the 
 2. reverse wave moves the body backward, with |reverse stride| / forward stride ≈ 0.7-1.2 (Heckscher L1);
 3. reorientation: a held bend while crawling turns the body (step 13 probe);
 4. A1-A6 shortening rates stay inside the held-out bands.
+
+### Step 14 confirmation (full oracle, SEZ 3e-10 / cast tonic 0.25): FAIL
+
+| start bearing | NI (1 s) | turn rate heading up / down (/min) | turns improving bearing | turn angle | sweeps / turn | speed (1 s) |
+|---|---|---|---|---|---|---|
+| 0° | 0.202 | 3.00 / 5.23 | 58% | 22.2° | 4.1 | 47.0 |
+| 90° | -0.182 | 5.02 / 2.99 | 39% | 17.6° | 4.3 | 41.9 |
+| 180° | -0.225 | 1.08 / 4.91 | 61% | 14.6° | 4.0 | 39.5 |
+| 270° | 0.051 | 1.67 / 1.56 | 50% | 15.6° | 3.7 | 38.7 |
+
+Mean NI is -0.04, so the screen's 0.246 was sampling noise. Step 14 is negative, and the step-12 setting stays.
+
+- **The oracle still modulates turn rate:** turns happen 3-5× more often when the larva heads down the gradient (0° and 180° starts).
+- **Turns still don't reorient** (15-22°).
+- **Movement drifts out of the paper bands with the weaker relay:** sweeps per turn rise to about 4, and speed to 39-47 µm/s.
+
+Reorientation remains the bottleneck, and it depends on the ground law (step 17).
