@@ -846,3 +846,29 @@ Adhesion within the 20 µm capture range keeps the body grounded in forward runs
 **Conclusion:** the ground-law family used since step 7, direction-gated viscous drag, has failed on a physically grounded body for stride, backing up and reorientation together. Several earlier positives (steps 18-21) were produced by the lift-off defect. Another grid over this family is not justified.
 
 **Step 23:** literature first. Take the ground-contact law, and the turning and backing-up readouts, from published larval body models (Loveless et al. 2019; Sun et al. 2022; Pehlevan et al. 2016) and from L1 kinematics. Pre-register a test only after that.
+
+## Step 23: literature ground law (review) and the symmetric stick-slip body
+
+**Review of published larval body models** (sources and quotes in the session notes; the main points are below).
+
+- **Loveless, Lagogiannis & Webb 2019 (PLoS Comput Biol):** a planar chain with Coulomb friction. It is the only published model that crawls both forward and backward, and it does so with one roughly symmetric law: "If friction is too strongly anisotropic, then locomotion can only occur in one direction regardless of the direction of wave propagation." Net forward force comes from having few segments moving at once.
+- **Sun et al. 2022 (BMC Biol):** stick-slip friction, F_f = 0.05 mN per L3 segment and µ_bf = 10. "Crawling speed did not change even when µ_bf equalled 1": asymmetry is worth about 10% of speed. The model is forward-only.
+- **Pehlevan, Paoletti & Mahadevan 2016 (eLife):** symmetric friction that vanishes on contracting segments, which are "lifted off the ground". The predecessor model (Paoletti & Mahadevan 2014, asymmetry 10) moved forward only.
+- **Booth et al. 2023 (eLife):** protopodia leave the substrate in swing. Vertical forces are 1-7 µN per protopodium (L2), and a water film adheres the animal to the substrate.
+
+**What this means for the model:**
+
+- Steps 7-22 used direction-dependent viscous drag, the law that the literature says locks locomotion into one direction.
+- Symmetric linear drag gives no net motion, so the law needs stick (rate-independent friction) or contact switching.
+
+**Stick force scale:** Sun's friction-to-muscle-force ratio (0.05 / 6.7 mN) × this body's 0.91 mN gives 6.8 µN per node. That agrees with Booth's 1-7 µN.
+
+**Pilots (not selections; symmetric r = 1, stick coefficient 1 N s/m, adhesion 1e-5 N):**
+
+| stick force | forward (µm per cycle) | backward, reverse dorsal lag 0.35 s | backward, no lag | backward, lag 0.05 s |
+|---|---|---|---|---|
+| 2 µN | +148 (f 1), +166 (f 0.1) | −38 / −41 (arched ~50 µm) | −149 / −158 (grounded) | −85 / −104 |
+| 7 µN | +147 / +155 | −18 / −16 (arched) | −100 / −143 (grounded) | −32 / −97 |
+| 20 µN | +127 / +128 | −14 / −12 (arched) | | |
+
+Under a symmetric law the L1 stride band and backing up both come from wave direction alone, as Loveless found. Heckscher's 0.35 s reverse V → D lag arches the grounded body. This points to the body's dorsoventral muscle geometry, which is untested. The lag is therefore a factor in the step-23 grid, not dropped. Pre-registered in `tools/calibrate_mujoco_v13.py`.
