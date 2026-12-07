@@ -458,3 +458,38 @@ With the step-11 body, head sweeps (about 50°) and bent frames (18-22%) come cl
 **Crawling is not specific:** all four brains produce the forward wave at the same rate (A27h:A4 about 11 /min).
 
 **Net speed fails:** 18.8 µm/s is below the L1 crawl band. Net speed is displacement over 60 s, so it includes turning time. Waves at 12 /min times the calibrated stride of 156 µm give about 31 µm/s on straight runs. From step 13 on, the 1 s centroid path speed (`speed_1s`) is reported as well. It is not a run-only speed.
+
+## Step 13: chemotaxis on the step-12 body (pre-registered, `chemo_b01/run.sh`)
+
+The NI metric was amended before any run. NI now uses the centroid path sampled every 1 s (`navigation_index_1s`). The 50 ms path of the MuJoCo body is about 3× longer than the 1 s path because of within-cycle oscillation, which would deflate NI against the 0.15 bar.
+
+### 13a: oracle gate K 300, body acceptance (diagnostic): FAIL
+
+The oracle gate replaces the PDM-DN gate signal with an ideal odor-decrease signal (`tools/diagnose_oracle_gate.py`).
+
+| start bearing | NI (1 s) | NI (50 ms) | turns /min | turns improving bearing | turn angle | head sweep | speed (1 s) |
+|---|---|---|---|---|---|---|---|
+| 0° | 0.506 | 0.381 | 3.38 | 44% | 11.1° | 51.9° | 33.9 |
+| 90° | 0.280 | 0.209 | 2.12 | 71% | 18.8° | 50.1° | 34.6 |
+| 180° | -0.359 | -0.325 | 2.38 | 53% | 12.7° | 48.6° | 33.5 |
+| 270° | -0.243 | -0.221 | 2.00 | 38% | 11.9° | 52.5° | 29.3 |
+
+Mean NI is 0.046, below the 0.15 bar. With this body, even an ideal gate signal cannot steer the larva: it keeps roughly its start heading. Two things improved: speed on the 1 s path is 29-35 µm/s, inside the L1 band, and head sweeps are 49-53°.
+
+### Why turns don't reorient (diagnostics, train seed 0, no odor)
+
+- **Bend then release:** body only, one-sided A1-A3 bend held, then released. The heading change fully reverses on release (head +44° and trunk −18° while bent, both back to about 0° after release). Viscous ground drag is time-reversible, so bending and unbending without crawling cannot reorient the body.
+- **Bend held while crawling:** body only, step-7 L1 wave on all segments.
+
+  | bend timing | heading change |
+  |---|---|
+  | held 5 s during the wave | −67° |
+  | held 10 s during the wave | −82° |
+  | released before the wave | −30° |
+
+  When the anterior is still bent as the wave arrives, the body follows the head.
+
+- **Free head nodes are needed:** with `free_lateral_head_nodes = 0` the body does not reorient (about 0° in every condition), so the existing setting (2) stays. Raising the lateral drag 4-10× does not change brain-run turn angles.
+- **Brain runs:** the wave is blocked during casts (SEZ-DN1). The bend decays, or the restarted wave straightens it, before the wave reaches A1-A3. Sweeps also alternate sides (2 sweeps per turn), and the alternation partly cancels.
+
+**Next:** step 14 covers the cast-to-run handover (neuron parameters that set how long casts and waves overlap).

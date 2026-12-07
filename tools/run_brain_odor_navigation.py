@@ -78,6 +78,8 @@ def make_larva(args, lesion_circuit_node_ids=()):
         config["parameters"]["body_engine"] = args["body_engine"]
         if args.get("thoracic_homolog"):
             config["parameters"]["thoracic_homolog_segments"] = list(args["thoracic_homolog"])
+        if args.get("mujoco_params"):
+            config["parameters"].setdefault("mujoco_body_parameters", {}).update(args["mujoco_params"])
     currents = {"descending:MDN": args["mdn_current_a"], "premotor:A27h:A6": args["forward_current_a"]}
     axial = {}
     if args.get("gvli_current_a", 0.0) > 0.0:
@@ -191,6 +193,7 @@ def add_body_args(parser):
     parser.add_argument("--sez-inhibition-a", type=float, default=4e-9, help="SEZ-DN1 -> posterior A27h inhibition")
     parser.add_argument("--pdm-tonic-tau-s", type=float, default=0.0, help="slow PDM-DN tonic-subtraction interneuron onto SEZ-DN1 and the cast neurons: integration time (0 = off)")
     parser.add_argument("--pdm-tonic-fraction", type=float, default=0.0, help="fraction of the steady PDM-DN drive the tonic-subtraction interneuron cancels")
+    parser.add_argument("--mujoco-param", action="append", default=[], metavar="NAME=VALUE", help="mujoco body: override a MujocoBodyParameters field (number), e.g. free_lateral_head_nodes=0")
     parser.add_argument("--thoracic-homolog", nargs="*", default=[], help="mujoco body: thoracic segments given A1-homolog muscles and motor neurons, e.g. T2 T3 (derived)")
     parser.add_argument("--cast-tonic-fraction", type=float, default=None, help="tonic-subtraction fraction onto the cast neurons (default: --pdm-tonic-fraction; 0 = SEZ-DN1 only)")
     parser.add_argument("--transducer-hz", type=float, default=None, help="ORN input through OrnTransducer with this gain (default: rate = orn-max-hz x intensity)")
@@ -211,6 +214,7 @@ def body_params(args):
         "sez_inhibition_a": args.sez_inhibition_a,
         "pdm_tonic_tau_s": args.pdm_tonic_tau_s,
         "thoracic_homolog": list(args.thoracic_homolog),
+        "mujoco_params": {k: (int(v) if v.lstrip("-").isdigit() else float(v)) for k, v in (x.split("=", 1) for x in args.mujoco_param)},
         "pdm_tonic_fraction": args.pdm_tonic_fraction,
         "transducer_hz": args.transducer_hz,
         "transducer_kw": {
