@@ -631,3 +631,33 @@ L1 larvae crawl forward with 2.5× strides and also back up (reverse speed 0.70�
 - traction whose polarity depends on the segment's own state. Booth et al. 2023 describe the protopodium heel-toe pattern, and the larval stage of that study still has to be checked against L1.
 
 Literature first (Heckscher 2012 Fig. 2-3, Booth 2023), then a pre-registered body-only test against all of T1-T3.
+
+### Step 18 design notes: Heckscher et al. 2012 (L1), stride phases and anchoring
+
+Quotes are from the text. Displacement values appear only in figures (Fig. 2C, 3C, 4A).
+
+**Piston phase (0-25% of the stride):**
+
+- "rapid movement of the head, gut, tail and centroid in the direction of the crawl".
+- "both the visceral piston and wave phase began as the tail moved forwards", with "shortening of tail musculature".
+- Gut speed correlates with tail speed (r = 0.67) and anticorrelates with A4 speed (r = −0.39). Gut speed peaks at 0-25% of the stride, A4 speed at 50-75%.
+
+**Head anchor:** "contraction of external head muscles move the mouth hooks to a more anterior location where they act as a point of anchorage". The head motion "was not merely passive".
+
+**Wave phase:** "the head and tail anchor while a body wall wave moves each abdominal segment". Each segment is "picked up", moved and replaced. The tail anchor mechanism is not described.
+
+**Reverse crawling:**
+
+- The wave runs from head to tail.
+- "if the adjacent posterior segment was anchored to the substrate, shortening of A4 would move segment A3 toward the tail. This is what occurs during a reverse crawl."
+- Both phases are seen in reverse crawls: gut-tail r = 0.56, gut-A4 r = −0.41.
+- Muscle order differs between directions. Forward: V-D latency 0.05 s, V-L 0.85 s. Reverse: V, then D, then L (V-D 0.35 s, V-L 0.51 s).
+- Intersegmental phase lag: 12% of the stride forward, 10% in reverse.
+
+**What the model lacks:**
+
+1. A gut (visceral mass) that moves relative to the body wall.
+2. Mouth-hook anchoring driven by head muscles. The snapshot covers A1-A6 body-wall motor neurons only; mouth hooks are driven from the SEZ.
+3. Direction-specific anchoring, so that whichever segment is next to the moving one is planted.
+
+Item 3 points to traction from contact state (lifted vs planted) rather than from velocity direction. The step-16 lift already exists, so the remaining piece is lower friction anisotropy plus a stride source: the piston, or the head/tail anchors. A body-only feasibility test comes first: does a gut mass plus isotropic drag reach 153 µm forward and back up?
