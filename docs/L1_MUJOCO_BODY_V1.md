@@ -733,3 +733,36 @@ The step-15 touch battery is rerun with these delays (`touch_v2/run.sh`, same cr
 **Step 19b implementation note.** Adding the delay to dorsal excitation alone silences dorsal muscles in backward waves. The 0.35 s excitation arrives while the Canon-A18g relaxation inhibition (0.30 s) is active. The delay therefore shifts the dorsal motor neurons' whole input: A27h and GDL in forward waves, A18b, Ifb-Bwd and Canon in backward waves. Onset moves and the contraction window stays the same. `tests/test_axial.py` checks dorsal onset 0.35 s after ventral in backward waves, and no gap with the default settings. The first `touch_v2` launch was stopped before any result appeared, and the amendment is recorded in `run.sh`.
 
 **Pilot (not a selection): axial circuit alone, no brain.** One run per condition. Anterior touch at 1 s gives MDN → two A18b backward waves. Centroid displacement along the body axis at 12 s: dorsal delays off, **+114 µm** (forward, the old ratchet); dorsal delays on, **−52 µm** (backed up). With the delays on, the centroid first moves forward (+56 µm at 3 s) and then reverses.
+
+## Step 19b result: touch battery with L1 group timing, intact FAIL (`touch_v2`)
+
+| condition | backups (< −20 µm in 5 s) | forward resumes | median 0-5 s (µm) | median 5-15 s (µm) |
+|---|---|---|---|---|
+| spontaneous | 1/10 | 0/10 | +59.7 | +124.8 |
+| head touch | **1/10** | 1/10 | +28.8 | +37.9 |
+| head touch, MDN lesion | 1/10 | 0/10 | +45.6 | +87.2 |
+
+- Forward crawling survives: the pre-touch 5 s median is +97.6 µm (step 15: +125.1).
+- Touch fires MDN twice (two backward waves) and halves the forward travel in the next 5 s, but the body does not back up past the −20 µm threshold.
+- The backup criterion fails (1/10 against ≥ 5/10), so the shuffles were stopped after shuffle 1 had started. Specificity is only tested when the intact model passes.
+
+**Why:** at the current ground law, a backward wave with the L1 timing moves the body −40 µm, while a forward wave moves it +172 µm. Two backward waves cannot outweigh the forward wave that is already under way when the touch arrives.
+
+**Next (step 20):** recalibrate traction with the group timing as the drive. Step 17 used co-active D/V and nothing passed. The step-18 pilot at r = 1 gave +86 forward and −115 backward, so a passing setting looks reachable.
+
+## Step 20 result: traction under L1 group timing, NEGATIVE (`tools/calibrate_mujoco_traction_dv.py`)
+
+Forward / backward stride in µm per cycle, with the reverse/forward ratio in brackets. Pitch is 0.1. **Bold** marks settings that pass T2 (ratio 0.7-1.2); no setting reaches T1 at the same time.
+
+| m \ r | 1 | 1.25 | 1.5 | 2 | 2.5 | 3.5 |
+|---|---|---|---|---|---|---|
+| 0.5 | 59/−157 (2.67) | 76/−137 (1.80) | 94/−119 (1.26) | **126/−91 (0.72)** | 149/−69 (0.46) | 181/+21 |
+| 1 | 86/−115 (1.34) | **104/−98 (0.95)** | **119/−91 (0.76)** | 138/−75 (0.55) | 151/−61 (0.41) | 172/−41 (0.24) |
+| 2 | **105/−120 (1.15)** | **114/−111 (0.97)** | **124/−101 (0.81)** | 140/−80 (0.57) | 156/−63 (0.41) | 179/−31 (0.17) |
+| 3 | **111/−101 (0.91)** | 121/−78 (0.65) | 127/−68 (0.54) | 140/−74 (0.53) | 155/−58 (0.37) | 173/−37 (0.21) |
+
+- **Turns:** a held left A1-A3 bend turns the body by −18 to −76°. T3 passes in 21 of 24 settings; it fails only at m 0.5, r ≥ 2.
+- **Trade-off:** the forward:backward drag ratio sets both strides at once. Every setting with forward stride in the L1 band (≥ 140 µm) has ratio ≤ 0.57. Every setting with a ratio of 0.7-1.2 has forward stride 104-126 µm, 18-32% below the L1 median.
+- **What closes the gap:** a mechanism that adds stride in forward crawling only. Heckscher 2012 (L1) names one: mouth-hook anchoring by head muscles in the forward piston phase. It is neural, driven from the SEZ, and the body has no such mechanism.
+
+**Step 21 plan:** literature and snapshot first. Find which L1 neurons drive the mouth hooks during forward crawling, and whether the snapshot holds them. Only then build a neurally driven head anchor and pre-register its test.
