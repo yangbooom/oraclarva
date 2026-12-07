@@ -63,6 +63,8 @@ F = M * L  # N -> nN
 K_AX = F / L  # N/m -> nN/mm
 
 
+MOUTH_HOOK_CHANNEL = "SEZ:mouth_hook_depressor"
+
 @dataclass(frozen=True)
 class MujocoBodyParameters:
     """Numbers the MJCF is built from. Provenance is kept in the v1 spec doc."""
@@ -106,6 +108,13 @@ class MujocoBodyParameters:
     # mean cross-section), acting on each segment in proportion to its
     # cross-section. 0 = independent segments (v1).
     hydrostatic_scale: float = 0.0
+    # Mouth-hook anchor (Heckscher et al. 2012, L1: "contraction of external
+    # head muscles move the mouth hooks to a more anterior location where they
+    # act as a point of anchorage"). Activation of the mouth-hook depressor
+    # channel MOUTH_HOOK_CHANNEL (0..1, set like a fiber activation) adds
+    # (scale - 1) x the backward drag to the head node, ungated by contact
+    # (the hooks engage the substrate). 1 = off.
+    mouth_hook_anchor_scale: float = 1.0
     # bending damping time constant (s): damping = stiffness * tau
     bend_damping_tau_s: float = 0.2
     # max shortening of a segment (fraction of rest length) for joint range
@@ -444,11 +453,18 @@ class MujocoLarvaBody:
                 d.ctrl[a] = 1.0
         mujoco.mj_forward(m, d)
         self.time_s = 0.0
+        self.mouth_hook_activation = 0.0
 
     # --- inputs -------------------------------------------------------------
     def set_fiber_activations(self, activations: Mapping[str, float]) -> None:
         ctrl = self.data.ctrl
         for fid, value in activations.items():
+            if fid == MOUTH_HOOK_CHANNEL:
+                v = float(value)
+                if not 0.0 <= v <= 1.0:
+                    raise ValueError("mouth-hook activation must be in [0, 1]")
+                self.mouth_hook_activation = v
+                continue
             idx = self._act_index.get(fid)
             if idx is None:
                 continue
@@ -499,6 +515,8 @@ class MujocoLarvaBody:
                 swing = min(1.0, max(0.0, (compression - p.swing_strain_start) / span))
                 gate *= 1.0 - (1.0 - p.swing_traction_fraction) * swing
             b_ax = gate * (p.drag_backward_n_s_per_m if v_ax > 0.0 else p.drag_forward_n_s_per_m) * K_AX
+            if i == 0 and v_ax > 0.0 and p.mouth_hook_anchor_scale != 1.0:
+                b_ax += self.mouth_hook_activation * (p.mouth_hook_anchor_scale - 1.0) * p.drag_backward_n_s_per_m * K_AX
             lat = p.drag_lateral_n_s_per_m if i >= p.free_lateral_head_nodes else 0.0
             self.model.actuator_biasprm[self._ground_ax[i], 2] = -b_ax
             self.model.actuator_biasprm[self._ground_lat[i], 2] = -gate * lat * K_AX
