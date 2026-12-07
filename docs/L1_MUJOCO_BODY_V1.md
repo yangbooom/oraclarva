@@ -965,3 +965,32 @@ The larvae keep their starting heading, so the oracle casting does not reorient 
 - **Trace of the held bend:** the head swings about 35°, and the tail counter-rotates about 15°. On release the bend relaxes back about the middle, with every node in stance.
 - **Why friction alone cannot do it:** a chain on a symmetric substrate changes heading only if the friction distribution differs between bending and unbending.
 - **Step 26:** in L1 the head sweeps while peristalsis pauses (Lahiri 2011). Crawling then resumes with the mouth hooks as an anchor (Heckscher 2012). The new mouth-hook lateral anchor is tested with a cast-then-crawl turn readout (`tools/calibrate_mujoco_v15.py`, pre-registered).
+
+## Step 26 result: mouth-hook anchor plus cast-then-crawl, NEGATIVE (`tools/calibrate_mujoco_v15.py`)
+
+| hook scale | run heading after the cast | forward / backward |
+|---|---|---|
+| 0 | 13.4° | 157 / −143 |
+| 3-100 | 14.7-14.8° | unchanged |
+
+**Exploratory probes, all on the cast-then-crawl turn; none is a selection:**
+
+| change | turn |
+|---|---|
+| bend stiffness 0.03 | 17-18° |
+| bend stiffness 0.01 | −2 to +6° |
+| bend damping τ 2 s | 15-17° |
+| full lateral traction during swing (new `swing_lateral_traction_fraction`) | 15-16° |
+| lateral friction at the head nodes | 4-6° |
+| lateral friction ×5 (coefficient and cap) | 6° |
+| lateral friction ×30 (coefficient and cap) | −4 to +2° |
+
+**Trace with the hook off:**
+
+- The 2 s cast reaches +34° at head and thorax, +10° mid-body and −5° at the tail.
+- Over three crawl cycles the head swings back to +15° while the tail comes round to +13°. The body settles near the mean of its bent shape and does not follow the head.
+- More lateral friction lowers the turn, because it shrinks the cast itself.
+
+**Brain-driven oracle runs (chemo_v13):** head sweeps reach 40-60°, yet heading changes per turn are 0-7°.
+
+**Conclusion:** turning on this body is limited by how a bent body converts into a new heading, not by any one friction value. This needs the same literature-first approach as step 23: how published larval models and data produce reorientation after a head sweep.

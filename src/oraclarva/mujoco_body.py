@@ -120,6 +120,10 @@ class MujocoBodyParameters:
     # node 0, which otherwise has no lateral friction (free_lateral_head_nodes).
     # 0 = off.
     mouth_hook_lateral_anchor_scale: float = 0.0
+    # Lateral traction of a swinging (contracting) segment, as a fraction of
+    # its stance lateral friction; None = swing_traction_fraction (both axes
+    # gated alike, v1.3). Step 26b.
+    swing_lateral_traction_fraction: float | None = None
     # Capillary adhesion (N per node): an L1 crawls in the water film on
     # agar; surface tension along the wetted ventral perimeter pulls each
     # segment onto the substrate (gamma 0.072 N/m x 2 x ~100 um ~ 1.4e-5 N,
@@ -539,12 +543,17 @@ class MujocoLarvaBody:
         for i in range(self.n_nodes):
             v_ax = d.actuator_velocity[self._ground_ax[i]]  # + = toward the tail = backward
             gate = min(1.0, self._normal[i] / gate_ref) if gate_ref > 0 else 1.0
+            gate_lat = gate
             if p.swing_traction_fraction < 1.0:
                 k = min(i, self.n_nodes - 2)  # segment whose anterior margin is node i
                 compression = -d.qpos[self._ax_qpos[k + 1]] / self._rest_len[k]
                 span = max(1e-9, p.swing_strain_full - p.swing_strain_start)
                 swing = min(1.0, max(0.0, (compression - p.swing_strain_start) / span))
                 gate *= 1.0 - (1.0 - p.swing_traction_fraction) * swing
+                f_lat_swing = p.swing_traction_fraction if p.swing_lateral_traction_fraction is None else p.swing_lateral_traction_fraction
+                gate_lat *= 1.0 - (1.0 - f_lat_swing) * swing
+            else:
+                gate_lat = gate
             b_ax = gate * (p.drag_backward_n_s_per_m if v_ax > 0.0 else p.drag_forward_n_s_per_m) * K_AX
             if p.ground_stick_force_n > 0.0:
                 b_ax = min(b_ax, gate * p.ground_stick_force_n * F / max(abs(v_ax), 1e-12))
@@ -552,11 +561,11 @@ class MujocoLarvaBody:
                 b_ax += self.mouth_hook_activation * (p.mouth_hook_anchor_scale - 1.0) * p.drag_backward_n_s_per_m * K_AX
             lat = p.drag_lateral_n_s_per_m if i >= p.free_lateral_head_nodes else 0.0
             self.model.actuator_biasprm[self._ground_ax[i], 2] = -b_ax
-            b_lat = gate * lat * K_AX
+            b_lat = gate_lat * lat * K_AX
             if p.ground_stick_force_n > 0.0:
                 v_lat = d.actuator_velocity[self._ground_lat[i]]
                 f_lat = p.ground_stick_force_n * p.ground_lateral_stick_scale
-                b_lat = min(b_lat, gate * f_lat * F / max(abs(v_lat), 1e-12))
+                b_lat = min(b_lat, gate_lat * f_lat * F / max(abs(v_lat), 1e-12))
             if i == 0 and p.mouth_hook_lateral_anchor_scale > 0.0:
                 b_lat += self.mouth_hook_activation * p.mouth_hook_lateral_anchor_scale * p.drag_lateral_n_s_per_m * K_AX
             self.model.actuator_biasprm[self._ground_lat[i], 2] = -b_lat
