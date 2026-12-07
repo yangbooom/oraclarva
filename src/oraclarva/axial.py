@@ -656,16 +656,21 @@ class AxialLocomotionProtocol:
                         external[index] = external.get(index, 0.0) - gvli_current * self.gvli_gate[segment]
         maximum = float(p["sensory_maximum_current_a"])
         forward_gate = max(0.0, 1.0 - self.pair1_gate)
+        # shortening_sensor_bilateral_min 0 (default): mean of the two sides; 1
+        # (step 30): bilateral
+        # shortening only; a one-sided (bending) contraction does not count
+        # as the segment shortening, so a held turn bend does not start
+        # premotor spikes out of wave order. A wave contracts both sides, so
+        # min ~ mean there.
+        bilateral_min = float(p.get("shortening_sensor_bilateral_min", 0.0)) > 0.0
         for segment in AXIAL_SEGMENTS:
             sensor_id = f"mechanosensory:shortening:{segment}"
+            sides = [
+                body_state.contraction_channels[f"{segment}:{side}"].drive_0_1
+                for side in ("left", "right")
+            ]
             drive = (
-                0.5
-                * sum(
-                    body_state.contraction_channels[
-                        f"{segment}:{side}"
-                    ].drive_0_1
-                    for side in ("left", "right")
-                )
+                (min(sides) if bilateral_min else 0.5 * sum(sides))
                 * min(
                     1.0,
                     max(0.0, float(local_tension_drive[segment]))

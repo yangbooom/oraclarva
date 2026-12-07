@@ -1183,3 +1183,22 @@ Everything below is implemented and off by default. Nothing here is a selection.
 3. Then the oracle chemotaxis test.
 
 **Swing-gate hypothesis ruled out (probe).** With swing gating off, the hold probe still moves backward (fraction 0.5: −166 µm in 24 s, head 28° → 3°), while the same probe without the hold crawls +272 µm. Something else in the neural hold reverses crawling. Next probe: run the step-29 body-only drive with the neural features added one at a time (discrete handoff at wave passage, half recruitment at full activation, cast overlapping the first wave) to isolate it.
+
+**Probe: cause of the hold-induced backward drift found.**
+
+- **Replay confirms it is the activation pattern.** Replaying the recorded neural fiber activations into a bare body reproduces the drift (−27.5 µm). The cause is the pattern, not the loop.
+- **Symmetrizing removes the drift, but the wave is still weak.** Making every segment's left side equal to its right gives only +49.5 µm. Without the hold the run crawls +365 µm, so the wave itself is altered.
+- **The A1 → T3 → T2 part of the wave falls out of order.** The cause:
+  - At hold onset (0.017 s) the A2 shortening sensor fires, then adapts (fraction 3.35, τ 4 s).
+  - When the wave reaches A2 at 3.0 s, the sensor stays silent. A27h:A1 then waits 2.6 s instead of 0.6 s.
+  - The anterior segments end up contracting half a cycle out of phase with the posterior push.
+- **Two fixes tried, neither enough. Both are kept, off by default:**
+  1. A bilateral-min shortening sensor (`shortening_sensor_bilateral_min`).
+  2. Side-resolved wall-length channels in the transducer.
+
+  At hold onset both walls shorten a little, because a one-sided contraction also shortens the segment, and the rate-sensitive sensor still fires and adapts.
+- **Not yet tested:** in L1 the cast happens while the wave is paused, so the sensor adapts during the cast either way. A held bend should not keep a sensor adapted into the next wave. Candidates:
+  - a sensor that reads only bilateral shortening above the held level;
+  - casting whose onset rates stay below the shortening-rate threshold.
+
+  Step 30 continues from here.

@@ -832,6 +832,11 @@ class AxialSteeringLarva:
                 self.axial_config["body_state_transduction"],
                 ground_z_m=0.0,
             )
+            # side-resolved contraction channels go with the bilateral
+            # shortening sensor (axial shortening_sensor_bilateral_min; step 30)
+            self.transducer.side_resolved = (
+                float(self.axial_config["parameters"].get("shortening_sensor_bilateral_min", 0.0)) > 0.0
+            )
         elif self.body_engine != "xpbd":
             raise ValueError("body_engine must be xpbd or mujoco")
         # Turn hold (src/oraclarva/turn_hold.py; step 30): off unless configured.
