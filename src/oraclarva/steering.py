@@ -1039,6 +1039,9 @@ class AxialSteeringLarva:
         initial_lateral = Vec3(-initial_forward.y, initial_forward.x, 0.0)
         previous_center = initial_center
         local_tension_drive = dict.fromkeys(AXIAL_SEGMENTS, 0.0)
+        self._bilateral_tension = (
+            float(self.axial_config["parameters"].get("shortening_sensor_bilateral_min", 0.0)) > 0.0
+        )
         last_retention = {
             index: float(contact["planted_velocity_retention"])
             for index in range(len(self.body.particles))
@@ -1314,6 +1317,17 @@ class AxialSteeringLarva:
                 / len(self.axial.axial_fiber_ids_by_segment[segment])
                 for segment in AXIAL_SEGMENTS
             }
+            if self._bilateral_tension:
+                # step 30 (off by default): the segment's tension gate is the
+                # smaller side's mean, so a one-sided (bending) hold does not
+                # open the shortening/recovery sensor gates
+                for segment in AXIAL_SEGMENTS:
+                    by_side: dict = {}
+                    for fiber_id in self.axial.axial_fiber_ids_by_segment[segment]:
+                        by_side.setdefault(fiber_id.split(":")[1], []).append(
+                            force.fibers[fiber_id].active_tension_model_units / active_gain
+                        )
+                    local_tension_drive[segment] = min(sum(v) / len(v) for v in by_side.values()) if len(by_side) == 2 else 0.0
             acceleration_scale = float(
                 coupling["acceleration_scale_m_s2_per_model_force"]
             )

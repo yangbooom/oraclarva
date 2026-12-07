@@ -1202,3 +1202,18 @@ Everything below is implemented and off by default. Nothing here is a selection.
   - casting whose onset rates stay below the shortening-rate threshold.
 
   Step 30 continues from here.
+
+**Probe: cause found and removed.**
+
+- **Diagnosis.** The shortening sensor is effectively binary: strain threshold 1e-8, rate threshold 0, any shortening gives drive 1. It is gated by the segment's mean motor tension.
+- **What went wrong.** A one-sided hold keeps that tension gate open. Numerical shortening noise (|rate| < 0.05/s) then fires the sensor at hold onset. It adapts and is silent when the wave arrives.
+- **Fix.** Under `shortening_sensor_bilateral_min`, the tension gate also takes the smaller side's mean. A bend opens neither the shortening gate nor the recovery gate; a wave contracts both sides and opens both.
+- **Result** (brain-free probe; hold 3e-10 A, fraction 0.5, cast set at t = 0):
+  - The wave order is restored: A3 → A2 → A1 every cycle, the same timing as without the hold.
+  - Head 50° after the cast, 28° at 24 s. Mid-body heading 25.5°, so the body follows the head.
+  - +142 µm forward in 24 s.
+- **Without the hold** this setting crawls +333 µm, unchanged.
+
+This is the first neural turn in which the run follows the head.
+
+**Next:** a pre-registered neural turn calibration (hold fraction × current) on train seeds, then the oracle chemotaxis test.
