@@ -95,6 +95,9 @@ class MujocoBodyParameters:
     # whose one-sided A1-A3 capacity reaches the upper L2 first-sweep size
     # (57 deg; docs/L1_MUJOCO_BODY_V1.md step 11): a lower-bound calibration.
     bend_stiffness_scale: float | None = 0.1
+    # dorsoventral (pitch) bending; None = bend_stiffness_scale. Step 11
+    # calibrated lateral (yaw) bending only.
+    pitch_stiffness_scale: float | None = None
     # bending damping time constant (s): damping = stiffness * tau
     bend_damping_tau_s: float = 0.2
     # max shortening of a segment (fraction of rest length) for joint range
@@ -348,7 +351,8 @@ def _nest(spec, params, node_body, sizes, k1) -> str:
             continue
         seg = geometry[i - 1]
         kb = bend_scale * k1 * (0.5 * seg.width_m * L) ** 2
-        kp = bend_scale * k1 * (0.5 * seg.height_m * L) ** 2
+        pitch_scale = bend_scale if params.pitch_stiffness_scale is None else params.pitch_stiffness_scale
+        kp = pitch_scale * k1 * (0.5 * seg.height_m * L) ** 2
         rng = params.slide_range_fraction * seg.rest_length_m * L
         dz = sizes[i][2] - sizes[i - 1][2]
         joints = (
