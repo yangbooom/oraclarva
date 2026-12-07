@@ -1181,3 +1181,5 @@ Everything below is implemented and off by default. Nothing here is a selection.
 1. A pre-registered neural cast-then-crawl calibration that matches step 29's timing.
 2. A swing gate that ignores one-sided compression: lateral asymmetry is a bend, not a swing.
 3. Then the oracle chemotaxis test.
+
+**Swing-gate hypothesis ruled out (probe).** With swing gating off, the hold probe still moves backward (fraction 0.5: −166 µm in 24 s, head 28° → 3°), while the same probe without the hold crawls +272 µm. Something else in the neural hold reverses crawling. Next probe: run the step-29 body-only drive with the neural features added one at a time (discrete handoff at wave passage, half recruitment at full activation, cast overlapping the first wave) to isolate it.
