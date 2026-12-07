@@ -47,5 +47,7 @@ def main():
     summ = rc.summarize(rows)
     json.dump({'K': K, 'summary': summ, 'runs': rows}, open(a.out, 'w'))
     ni = {k: v['navigation_index_mean'] for k, v in summ.items()}
-    print('K', K, 'NI', ni, 'mean %.3f' % (sum(ni.values()) / len(ni)), 'up/down', summ['0.0']['turn_rate_up_per_min'], summ['180.0']['turn_rate_down_per_min'])
+    ni1 = {k: v.get('navigation_index_1s_mean') for k, v in summ.items()}
+    print('K', K, 'NI', ni, 'mean %.3f' % (sum(ni.values()) / len(ni)), 'NI_1s', ni1,
+          'up/down', summ.get('0.0', {}).get('turn_rate_up_per_min'), summ.get('180.0', {}).get('turn_rate_down_per_min'))
 if __name__ == '__main__': main()
