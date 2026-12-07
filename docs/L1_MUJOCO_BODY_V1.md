@@ -1107,3 +1107,35 @@ Cast-then-crawl turns; the cast head angle is 76.6° in every run:
 - **Step 29** keeps the thorax in the wave and redefines T5 against the head orientation when the bend window leaves A6. The handoff rate and amplitude are refined.
 
 **Open:** backward crawling with thoracic waves is weaker (ratio 0.58). It needs its own check.
+
+## Step 29 result: PASS. Body v1.3 with thoracic waves turns like an L1 larva (`tools/calibrate_mujoco_turn_v18.py`)
+
+The cast head angle is 76.6° in every run.
+
+| k (segments per cycle), a | end-of-turn head | run heading | stride | criteria |
+|---|---|---|---|---|
+| 1.5, 0.25 | 37.8° | 37.2° | 124 | ELIGIBLE |
+| 1.5, 0.50 | 51.4° | 49.9° | 78 | T3, T5 (stride 0.4 µm short) |
+| 1.5, 0.75 | 52.9° | 51.0° | 62 | T3, T5 |
+| 2.0, 0.25 | 29.6° | 29.3° | 133 | T5, T6 |
+| **2.0, 0.50** | **42.9°** | **42.1°** | **92** | **ELIGIBLE, the pick** |
+| 2.0, 0.75 | 42.0° | 40.8° | 74 | T3, T5 |
+| 2.5, 0.25 | 28.0° | 27.1° | 138 | T5, T6 |
+| 2.5, 0.50 | 40.4° | 38.7° | 99 | ELIGIBLE |
+| 2.5, 0.75 | 44.2° | 42.1° | 74 | T3, T5 |
+
+**Findings:**
+
+- **The pick matches Lahiri's handoff rate.** The rule picks k = 2, Lahiri's ~2 segments per wave. It turns 42° and keeps 58% of the straight stride.
+- **The run follows the end-of-turn head in all nine settings**, within 2.7°. This is Luo 2010's observation, here produced by the body mechanics, not imposed.
+- **Amplitude trades turn size against speed.** A larger handoff amplitude a gives a larger turn and a shorter stride.
+
+**What the brain needs, in body terms:**
+1. Thoracic segments T2 and T3 must take part in the cast and in the forward wave.
+2. The cast asymmetry must not be released when crawling resumes. It has to be handed back about 2 segments per wave.
+
+Berni 2015 calls this a "descending pathway". The neurons are not identified, so it will be a reduced circuit gated by the wave.
+
+**Open items:**
+- **Backward crawling with thoracic waves** is weaker (ratio 0.58). T2 is not met with the thorax on; this needs its own step.
+- **The thoracic wave timing** is extrapolated from A1, not measured.
