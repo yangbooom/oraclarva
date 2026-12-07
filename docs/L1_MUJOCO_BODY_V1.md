@@ -827,3 +827,22 @@ Pilot at the step-21 pick (not a selection):
 | held-bend turn | −67° | +7° | +7° |
 
 The ground law is recalibrated on the grounded body, with grounding as a fourth target (T4). The grid and rules are pre-registered in `tools/calibrate_mujoco_v12.py`.
+
+## Step 22 result: body v1.2 (grounded) calibration, NEGATIVE (`tools/calibrate_mujoco_v12.py`)
+
+Adhesion within the 20 µm capture range keeps the body grounded in forward runs: median 10 nodes in contact, lift 2.7 µm. No setting passes:
+
+- **T3 fails everywhere.** A held left A1-A3 bend changes the heading by +3 to +15°, the wrong direction and well under 30°.
+- **T4 fails in every backward run.** The median is 7 contacts and the body lifts about 50 µm.
+- **T1 and T2 still trade off.** Forward 140-180 µm comes only at r 3.5, where reversed waves move the body forward. A ratio of 0.7-1.2 comes only at r 1, where forward is 77-101 µm.
+- **Swing traction and the mouth hook change little.** f 0.1-1 moves the forward stride by ≤ 5 µm. Hook scale 10 adds about 10 µm.
+
+**Pilots after the grid (not selections; m 1, r 1, f 1, no hook):**
+
+1. **Lateral drag** 1, 3, 10, 30 × base: turn +6.3, +5.5, +3.7, +2.7°; forward unchanged at +81 µm.
+2. **Source of the backward lift:** with the reverse dorsal lag at 0.35 s the body lifts 51 µm (7 contacts) and moves −65 µm. With the lag at 0 it stays grounded (lift 1 µm, 11 contacts) and moves −52.5 µm. In steps 18-21, part of the backing up came from this arch.
+3. **Bend capacity on the grounded body:** a one-sided A1-A3 contraction reaches 60° after 2 s (lifted body: 62°). The bend forms, but crawling while bent does not reorient the body. Over 4 cycles a forward stride of about 80-150 µm covers less than half of the 1.3 mm body, so the mid-to-tail heading cannot change much. The −67° turns on the lifted body most likely came from sliding on two contact points.
+
+**Conclusion:** the ground-law family used since step 7, direction-gated viscous drag, has failed on a physically grounded body for stride, backing up and reorientation together. Several earlier positives (steps 18-21) were produced by the lift-off defect. Another grid over this family is not justified.
+
+**Step 23:** literature first. Take the ground-contact law, and the turning and backing-up readouts, from published larval body models (Loveless et al. 2019; Sun et al. 2022; Pehlevan et al. 2016) and from L1 kinematics. Pre-register a test only after that.
