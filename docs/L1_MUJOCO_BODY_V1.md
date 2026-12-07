@@ -955,3 +955,13 @@ The larvae keep their starting heading, so the oracle casting does not reorient 
 **Diagnosis:** step 23 made the ground symmetric fore-aft. It also, unasked, made lateral stick equal to axial stick. In the published Loveless model code (`janeloveless/mechanics-of-exploration`, `neuromech/model.py`), friction magnitude depends on the angle between the velocity and the body axis, so lateral and axial friction differ. That code also anchors the end nodes with high friction (100 against 5).
 
 **Step 25** (`tools/calibrate_mujoco_v14.py`, pre-registered): lateral stick scale {1-32} × 7 µN on body v1.3. The criteria are T1, T2 and T4 kept, plus T3 turn ≥ 30°. The pick is the smallest eligible scale. If one is eligible, the oracle chemotaxis test runs next on it.
+
+## Step 25 result: lateral stick strength, NEGATIVE (`tools/calibrate_mujoco_v14.py`)
+
+- **Turn is flat:** 9.8-10.8° at every lateral cap scale from 1 to 32. Forward and backward are unchanged at +157 / −143.
+- **Exploratory probes:**
+  - A lateral stick coefficient of 1-100 N s/m gives 9.8-11.3°.
+  - Giving the head nodes lateral friction (`free_lateral_head_nodes` 0) gives 5°.
+- **Trace of the held bend:** the head swings about 35°, and the tail counter-rotates about 15°. On release the bend relaxes back about the middle, with every node in stance.
+- **Why friction alone cannot do it:** a chain on a symmetric substrate changes heading only if the friction distribution differs between bending and unbending.
+- **Step 26:** in L1 the head sweeps while peristalsis pauses (Lahiri 2011). Crawling then resumes with the mouth hooks as an anchor (Heckscher 2012). The new mouth-hook lateral anchor is tested with a cast-then-crawl turn readout (`tools/calibrate_mujoco_v15.py`, pre-registered).
