@@ -493,3 +493,21 @@ Mean NI is 0.046, below the 0.15 bar. With this body, even an ideal gate signal 
 - **Brain runs:** the wave is blocked during casts (SEZ-DN1). The bend decays, or the restarted wave straightens it, before the wave reaches A1-A3. Sweeps also alternate sides (2 sweeps per turn), and the alternation partly cancels.
 
 **Next:** step 14 covers the cast-to-run handover (neuron parameters that set how long casts and waves overlap).
+
+### 13b: brain PDM-DN chemotaxis (train seeds 0-3): FAIL
+
+| start bearing | NI (1 s) | turns /min | turns improving bearing | turn angle | speed (1 s) | PDM-DN falling / rising |
+|---|---|---|---|---|---|---|
+| 0° | 0.192 | 2.62 | 38% | 23.6° | 38.6 | 6.52 / 4.38 Hz |
+| 90° | 0.169 | 3.88 | 45% | 15.9° | 39.3 | 6.46 / 4.44 Hz |
+| 180° | -0.415 | 3.88 | 48% | 13.3° | 39.1 | 7.60 / 5.95 Hz |
+| 270° | 0.077 | 3.00 | 46% | 13.2° | 37.3 | 6.49 / 4.73 Hz |
+
+- **NI fails.** Mean NI (1 s) is 0.006, below the 0.15 bar. Held-out seeds and shuffles were not run, as pre-registered.
+- **The brain does tell odor falling from rising:** PDM-DN fires about 2 Hz more when the odor falls than when it rises.
+- **Turns don't use that signal:**
+  - Turns toward the odor are 38-48% of turns. L1 larvae reach 79%, and about 50% would be chance.
+  - Turns do not reorient the body (median turn angle 13-24°).
+- **Two parameters drift above the paper bands in this assay:**
+  - Speed on the 1 s path is 37-39 µm/s, at the top of the L1 band.
+  - Turn rate is 2.6-3.9 /min, inside the band.
