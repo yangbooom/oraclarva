@@ -799,13 +799,24 @@ class AxialSteeringLarva:
         # the MuJoCo body; the XPBD force, curvature and retention paths below
         # still run but their outputs are ignored by MujocoSteeringBody.step.
         self.body_engine = str(self.config["parameters"].get("body_engine", "xpbd"))
+        self.thoracic = None
+        if self.config["parameters"].get("thoracic_homolog_segments") and self.body_engine != "mujoco":
+            raise ValueError("thoracic homolog segments need the mujoco body")
         if self.body_engine == "mujoco":
             from .body_sensing import BodyStateSensoryTransducer
             from .mujoco_body import MujocoBodyParameters, MujocoLarvaBody, MujocoSteeringBody
 
-            mujoco_parameters = MujocoBodyParameters(
-                **dict(self.config["parameters"].get("mujoco_body_parameters", {}))
-            )
+            body_options = dict(self.config["parameters"].get("mujoco_body_parameters", {}))
+            thoracic = tuple(self.config["parameters"].get("thoracic_homolog_segments", ()))
+            if thoracic:
+                # derived T2/T3 muscles and motor neurons (src/oraclarva/thoracic.py)
+                from .thoracic import ThoracicMotorPool
+
+                body_options["thoracic_homolog_segments"] = thoracic
+                self.thoracic = ThoracicMotorPool(
+                    self.axial.projection, self.axial_config["parameters"], thoracic
+                )
+            mujoco_parameters = MujocoBodyParameters(**body_options)
             self.body = MujocoSteeringBody(MujocoLarvaBody(params=mujoco_parameters))
             self.transducer = BodyStateSensoryTransducer(
                 self.body,
@@ -1276,7 +1287,20 @@ class AxialSteeringLarva:
                 accelerations[index] = applied_force * acceleration_scale
             last_retention, _ = self.axial._contact_retention(contact_activation)
             if self.body_engine == "mujoco":
-                self.body.set_fiber_activations(activation.activations)
+                fiber_activations = activation.activations
+                if self.thoracic is not None:
+                    fiber_activations = {
+                        **fiber_activations,
+                        **self.thoracic.step(
+                            time_s,
+                            circuit_frame.motor_current_by_source,
+                            {
+                                side: self.protocol.side_relaxation_drive.get(("A1", side), 0.0)
+                                for side in SIDES
+                            },
+                        ),
+                    }
+                self.body.set_fiber_activations(fiber_activations)
             self.body.step(
                 dt,
                 gravity=Vec3(0.0, 0.0, -9.81),

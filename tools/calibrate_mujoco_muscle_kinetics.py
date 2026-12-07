@@ -44,7 +44,8 @@ def simulate(job):
     sys.path.insert(0, str(ROOT / "src"))
     from oraclarva.mujoco_body import MujocoBodyParameters, MujocoLarvaBody  # noqa: PLC0415
 
-    k, ratio, cycles = job
+    k, ratio, cycles, *rest = job
+    extra = dict(rest[0]) if rest else {}
     g = json.loads(GREANEY.read_text())["calibration_targets"]
     period = g["cycle_metrics"]["cycle_period_s"]["median"]
     timing = {
@@ -54,7 +55,7 @@ def simulate(job):
     p = json.loads(AXIAL.read_text())["parameters"]
     rise = p["muscle_activation_rise_tau_s_by_segment"]
     decay = p["muscle_activation_decay_tau_s_by_segment"]
-    body = MujocoLarvaBody(params=MujocoBodyParameters(drag_forward_n_s_per_m=0.05 / ratio))
+    body = MujocoLarvaBody(params=MujocoBodyParameters(drag_forward_n_s_per_m=0.05 / ratio, **extra))
     for _ in range(100):
         body.step(1e-3)
     ids = {s: [f.fiber_id for f in body.fibers if not f.inert and f.fiber_id.startswith(s + ":")] for s in SEGS}

@@ -88,10 +88,13 @@ class MujocoBodyParameters:
     # extra axial damping on the slide joint (N s/m), numerical floor
     axial_damping_n_s_per_m: float = 0.01
     # bending: torque stiffness = bend_stiffness_scale * k1 * r^2 (N m/rad).
-    # None = derived from the compression scale s: a bend stretches one wall
-    # (k1/2) and compresses the other (s k1/2); with the neutral axis where the
-    # two wall forces balance, M/theta = 2 s / (1 + s) * k1 r^2 (s = 1: k1 r^2).
-    bend_stiffness_scale: float | None = None
+    # Not measured. None = derived from the compression scale s (a bend
+    # stretches one wall, k1/2, and compresses the other, s k1/2: M/theta =
+    # 2 s / (1 + s) k1 r^2 = 0.46 k1 r^2); that caps a full one-sided A1-A3
+    # contraction at 26 deg, below L1/L2 head sweeps. 0.1 is the largest scale
+    # whose one-sided A1-A3 capacity reaches the upper L2 first-sweep size
+    # (57 deg; docs/L1_MUJOCO_BODY_V1.md step 11): a lower-bound calibration.
+    bend_stiffness_scale: float | None = 0.1
     # bending damping time constant (s): damping = stiffness * tau
     bend_damping_tau_s: float = 0.2
     # max shortening of a segment (fraction of rest length) for joint range
@@ -109,11 +112,11 @@ class MujocoBodyParameters:
     base_friction: float = 0.01
     # Ground law: direction-dependent viscous drag per node (N s/m), gated by
     # contact. Backward > forward follows denticle polarity (most rows point
-    # posteriorly); no measurement exists. The ratio 4.0 is calibrated on L1
-    # stride with segments shortening at L1 rates (docs/L1_MUJOCO_BODY_V1.md,
-    # step 7; step 3b gave 2.2 under an unrealistically fast square drive);
-    # Sun et al. assumed 10.
-    drag_forward_n_s_per_m: float = 0.05 / 4.0
+    # posteriorly); no measurement exists. The ratio 3.5 is calibrated on L1
+    # stride with segments shortening at L1 rates and the step-11 bending
+    # stiffness (docs/L1_MUJOCO_BODY_V1.md, steps 7 and 11b; step 3b gave 2.2
+    # under an unrealistically fast square drive); Sun et al. assumed 10.
+    drag_forward_n_s_per_m: float = 0.05 / 3.5
     drag_backward_n_s_per_m: float = 0.05
     drag_lateral_n_s_per_m: float = 0.05
     # normal force at which the contact gate is fully open (N)
