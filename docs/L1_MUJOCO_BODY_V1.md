@@ -794,3 +794,36 @@ The pre-registered rule picks **m 2, r 1.5, anchor scale 3, window W2**: forward
 - posterior touch: two forward waves, +176 µm with the hook off, **+199 µm** with it on.
 
 The brain-driven touch battery runs on this body as `touch_v3/run.sh`, with the step-15 criteria unchanged.
+
+## Step 21b result: touch battery on body v1.1 (`touch_v3`), FAIL, and a body defect
+
+| condition | backups | forward resumes | median 0-5 s (µm) |
+|---|---|---|---|
+| spontaneous | 3/10 | 1/10 | +20.1 |
+| head touch | **5/10** | 3/10 | **−29.6** |
+| head touch, MDN lesion | 4/10 | 2/10 | −2.8 |
+
+- Head-touch backups pass for the first time (step 15: 1/10, touch_v2: 1/10). The spontaneous criterion (≤ 2/10), the lesion criterion (≤ 2/10) and the resumption criterion (≥ 5/10) fail.
+- Some displacements are implausible: −895 µm and −797 µm in 5 s, against a body length of about 1.3 mm.
+- Shuffle 1 "backs up" 9/10 with a median of −342 µm.
+
+**Defect:** I traced seed 104 (head touch) at half the MuJoCo timestep and got the same events, so they are not integration error.
+
+- At 14.5 s only the head and tail nodes touch the ground, and the mid-body arches about 90 µm above rest. The body then slides across the substrate at > 1 mm/s for about 1 s.
+- The cause is in the body model. The MuJoCo `adhesion` actuators (1e-5 N per pad) pull only while a pad is in contact. A small arch therefore removes both adhesion and ground drag from the mid-body nodes.
+- Under the body-only calibration drive, the median number of nodes in contact is 2 of 13 (≤ 2 for 71-74% of the time), and the highest node rises 50-110 µm above rest. Every traction calibration from step 11 to step 21 ran on a body gripping at its ends.
+
+The touch_v3 shuffles and the queued oracle run (`chemo_v11`) were stopped, because results on this body cannot be interpreted.
+
+**Fix (body v1.2, step 22):** the water-film bridge keeps pulling a node down while it is within 20 µm of its rest height (`adhesion_n_per_node`, `adhesion_capture_m`). The force is fixed at 1e-5 N, the existing per-pad value and close to surface tension × wetted perimeter (1.4e-5 N).
+
+Pilot at the step-21 pick (not a selection):
+
+| | v1.1 | v1.2 (adhesion 1e-5 N) | v1.2 (adhesion 3e-5 N) |
+|---|---|---|---|
+| median nodes in contact | 2 | 10 | 12 |
+| forward (µm per cycle) | +142 | +118 | +75 |
+| backward (µm per cycle) | −101 | −29 | −24 |
+| held-bend turn | −67° | +7° | +7° |
+
+The ground law is recalibrated on the grounded body, with grounding as a fourth target (T4). The grid and rules are pre-registered in `tools/calibrate_mujoco_v12.py`.
