@@ -151,6 +151,12 @@ def run_one(job):
     pdm_hz = np.array([pdm[i * per_sample : (i + 1) * per_sample].sum() for i in range(len(times))]) / SAMPLE_S / 2.0
     dcdt = np.gradient(head_conc, times)
     path = float(np.linalg.norm(np.diff(centers, axis=0), axis=1).sum())
+    # Path on the centroid sampled every 1 s: the 50 ms path also counts the
+    # within-cycle centroid oscillation of the MuJoCo body (peristalsis, head
+    # sweeps), about 3x the 1 s path. Larval tracking is usually smoothed at
+    # this scale.
+    step_1s = max(1, round(1.0 / SAMPLE_S))
+    path_1s = float(np.linalg.norm(np.diff(centers[::step_1s], axis=0), axis=1).sum())
     up_disp = float((centers[-1] - centers[0]) @ up)
     falling, rising = dcdt < -1e-4, dcdt > 1e-4
     return {
@@ -165,6 +171,8 @@ def run_one(job):
         "net_um": round(float(np.linalg.norm(centers[-1] - centers[0])), 1),
         "up_gradient_displacement_um": round(up_disp, 1) if bearing0 is not None else None,
         "navigation_index": round(up_disp / path, 3) if bearing0 is not None and path > 0 else None,
+        "path_1s_um": round(path_1s, 1),
+        "navigation_index_1s": round(up_disp / path_1s, 3) if bearing0 is not None and path_1s > 0 else None,
         "pdm_hz_mean": round(float(pdm_hz.mean()), 2),
         "bent_over_30deg_frac": round(float(np.mean(np.abs(bend) > 30.0)), 3),
         "pdm_hz_odor_falling": round(float(pdm_hz[falling].mean()), 2) if falling.any() else None,
@@ -215,6 +223,7 @@ def summarize(rows):
             "a27h_a4_per_min": round(sum(r["a27h_spikes"]["A4"] for r in rs) / minutes, 2),
             "net_speed_um_s_median": float(np.median([r["net_um"] / r["duration_s"] for r in rs])),
             "path_um_median": float(np.median([r["path_um"] for r in rs])),
+            "speed_1s_um_s_median": float(np.median([r.get("path_1s_um", np.nan) / r["duration_s"] for r in rs])),
         }
         if key != "None":
             up = [r["turn_rate_by_bearing"]["up"] for r in rs]
@@ -225,6 +234,7 @@ def summarize(rows):
                 turn_rate_down_per_min=rate(down),
                 turns_improving_bearing_frac=round(float(np.mean([t["bearing_improved"] for t in turns])), 2) if turns else None,
                 navigation_index_mean=round(float(np.mean([r["navigation_index"] for r in rs])), 3),
+                navigation_index_1s_mean=round(float(np.mean([r.get("navigation_index_1s", np.nan) for r in rs])), 3),
                 up_gradient_um_median=float(np.median([r["up_gradient_displacement_um"] for r in rs])),
                 pdm_hz_falling_vs_rising=[
                     _nanmean([r["pdm_hz_odor_falling"] for r in rs]),

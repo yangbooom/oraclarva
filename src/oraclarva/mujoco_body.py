@@ -88,10 +88,16 @@ class MujocoBodyParameters:
     # extra axial damping on the slide joint (N s/m), numerical floor
     axial_damping_n_s_per_m: float = 0.01
     # bending: torque stiffness = bend_stiffness_scale * k1 * r^2 (N m/rad).
-    # None = derived from the compression scale s: a bend stretches one wall
-    # (k1/2) and compresses the other (s k1/2); with the neutral axis where the
-    # two wall forces balance, M/theta = 2 s / (1 + s) * k1 r^2 (s = 1: k1 r^2).
-    bend_stiffness_scale: float | None = None
+    # Not measured. None = derived from the compression scale s (a bend
+    # stretches one wall, k1/2, and compresses the other, s k1/2: M/theta =
+    # 2 s / (1 + s) k1 r^2 = 0.46 k1 r^2); that caps a full one-sided A1-A3
+    # contraction at 26 deg, below L1/L2 head sweeps. 0.1 is the largest scale
+    # whose one-sided A1-A3 capacity reaches the upper L2 first-sweep size
+    # (57 deg; docs/L1_MUJOCO_BODY_V1.md step 11): a lower-bound calibration.
+    bend_stiffness_scale: float | None = 0.1
+    # dorsoventral (pitch) bending; None = bend_stiffness_scale. Step 11
+    # calibrated lateral (yaw) bending only.
+    pitch_stiffness_scale: float | None = None
     # bending damping time constant (s): damping = stiffness * tau
     bend_damping_tau_s: float = 0.2
     # max shortening of a segment (fraction of rest length) for joint range
@@ -109,11 +115,11 @@ class MujocoBodyParameters:
     base_friction: float = 0.01
     # Ground law: direction-dependent viscous drag per node (N s/m), gated by
     # contact. Backward > forward follows denticle polarity (most rows point
-    # posteriorly); no measurement exists. The ratio 4.0 is calibrated on L1
-    # stride with segments shortening at L1 rates (docs/L1_MUJOCO_BODY_V1.md,
-    # step 7; step 3b gave 2.2 under an unrealistically fast square drive);
-    # Sun et al. assumed 10.
-    drag_forward_n_s_per_m: float = 0.05 / 4.0
+    # posteriorly); no measurement exists. The ratio 3.5 is calibrated on L1
+    # stride with segments shortening at L1 rates and the step-11 bending
+    # stiffness (docs/L1_MUJOCO_BODY_V1.md, steps 7 and 11b; step 3b gave 2.2
+    # under an unrealistically fast square drive); Sun et al. assumed 10.
+    drag_forward_n_s_per_m: float = 0.05 / 3.5
     drag_backward_n_s_per_m: float = 0.05
     drag_lateral_n_s_per_m: float = 0.05
     # normal force at which the contact gate is fully open (N)
@@ -122,6 +128,18 @@ class MujocoBodyParameters:
     # denticle term (s); contact normal forces are noisy at solver scale
     normal_force_tau_s: float = 2e-3
     free_lateral_head_nodes: int = 2
+    # Protopodium swing (Booth et al. 2023 eLife 12:RP87746): while a segment
+    # shortens, its posterior denticle row moves to the anterior row, the
+    # protopodium folds into a pocket and leaves the substrate (swing); it is
+    # planted again when the segment re-extends (stance). Modelled as ground
+    # physics: the traction of node i (anterior margin of segment i, where the
+    # denticle belt sits) is scaled down with the segment's own compression,
+    # from 1 at swing_strain_start to swing_traction_fraction at
+    # swing_strain_full (fractions of rest length). A mechanical state, not a
+    # command. swing_traction_fraction = 1 switches it off.
+    swing_traction_fraction: float = 1.0
+    swing_strain_start: float = 0.1
+    swing_strain_full: float = 0.3
     # contact softness (MuJoCo solref time constant, s); used only when
     # contact_stiffness_n_per_m is None
     contact_timeconst_s: float = 2e-4
@@ -333,7 +351,8 @@ def _nest(spec, params, node_body, sizes, k1) -> str:
             continue
         seg = geometry[i - 1]
         kb = bend_scale * k1 * (0.5 * seg.width_m * L) ** 2
-        kp = bend_scale * k1 * (0.5 * seg.height_m * L) ** 2
+        pitch_scale = bend_scale if params.pitch_stiffness_scale is None else params.pitch_stiffness_scale
+        kp = pitch_scale * k1 * (0.5 * seg.height_m * L) ** 2
         rng = params.slide_range_fraction * seg.rest_length_m * L
         dz = sizes[i][2] - sizes[i - 1][2]
         joints = (
@@ -398,6 +417,8 @@ class MujocoLarvaBody:
         self._ground_ax = [mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_ACTUATOR, f"ground_ax{i}") for i in range(self.n_nodes)]
         self._ground_lat = [mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_ACTUATOR, f"ground_lat{i}") for i in range(self.n_nodes)]
         self._k1 = float(mech.segment_k1_n_per_m if p.k1_n_per_m is None else p.k1_n_per_m) * K_AX
+        # rest length (model units) of segment k = slide joint ax{k+1}
+        self._rest_len = [seg.rest_length_m * L for seg in self.geometry]
         # Maxwell arm state (force in N) per segment slide
         self._maxwell = np.zeros(self.n_nodes)
         self._normal = np.zeros(self.n_nodes)
@@ -455,6 +476,12 @@ class MujocoLarvaBody:
         for i in range(self.n_nodes):
             v_ax = d.actuator_velocity[self._ground_ax[i]]  # + = toward the tail = backward
             gate = min(1.0, self._normal[i] / gate_ref) if gate_ref > 0 else 1.0
+            if p.swing_traction_fraction < 1.0:
+                k = min(i, self.n_nodes - 2)  # segment whose anterior margin is node i
+                compression = -d.qpos[self._ax_qpos[k + 1]] / self._rest_len[k]
+                span = max(1e-9, p.swing_strain_full - p.swing_strain_start)
+                swing = min(1.0, max(0.0, (compression - p.swing_strain_start) / span))
+                gate *= 1.0 - (1.0 - p.swing_traction_fraction) * swing
             b_ax = gate * (p.drag_backward_n_s_per_m if v_ax > 0.0 else p.drag_forward_n_s_per_m) * K_AX
             lat = p.drag_lateral_n_s_per_m if i >= p.free_lateral_head_nodes else 0.0
             self.model.actuator_biasprm[self._ground_ax[i], 2] = -b_ax

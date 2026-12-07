@@ -356,3 +356,308 @@ Adopted as the MuJoCo-engine setting for the next steps (CLI): `--pdm-tonic-tau-
 1. **Bending** (largest gap). Add T2-T3 muscles by homology (capacity 26° → 38.5°) and their motor neurons. These are derived: the public snapshot has no thoracic motor neurons. Let the steering/cast circuit reach them (Berni 2015: turning is generated in the thoracic/anterior nerve cord). Then measure head sweep, bent fraction and turn angle against the papers.
 2. Speed (22.4 vs 25.7 µm/s): check that A6 and A1 are not held during the wave (duty 0.79 / 0.86 vs Greaney 0.42 / 0.32).
 3. Chemotaxis on this body (NI > 0.15, about 79% of turns toward the odor), with the oracle gate as the body acceptance test.
+
+## Step 9: thoracic motor pool by homology (pre-registered): negative
+
+`src/oraclarva/thoracic.py`; enabled with `--thoracic-homolog T2 T3` (MuJoCo body only).
+
+- Each A1 Ib motor neuron gets a derived LIF homolog in T2 and in T3.
+- Each homolog receives the same steering/cast premotor current as its A1 neuron and drives the A1 muscle pattern copied into its segment.
+- Activation kinetics are A1's, and A1 crossed relaxation also relaxes the same thoracic side.
+- Thoracic segments do not join the forward wave.
+- All of this is derived: the public snapshot has no thoracic motor neurons.
+
+Rule (`thoracic_v0/run.sh`; train seeds 0-3, no odor, 60 s): adopt if the median head sweep is ≥ 30°, turns are 2.4-4.75 /min and speed is ≥ 20 µm/s.
+
+| | turns /min | net speed (µm/s) | head sweep | bent ≥ 30° | path (µm) |
+|---|---|---|---|---|---|
+| none | 3.75 | 23.5 | 21.9° | 0% | 2828 |
+| T2-T3 | 7.25 | 20.9 | 27.9° | 4% | 5451 |
+
+Not adopted: the sweep is below 30° and turns are out of band.
+
+Diagnosis (train seed 0, 40 s, T2-T3 on; mean activation per side):
+
+| brain steering current | T2 co-active (both > 0.3) | one-sided (\|L−R\| > 0.7) | \|bend\| p90 | max |
+|---|---|---|---|---|
+| 4e-10 | 62% | 30% | 32° | 36° |
+| 0 | 6% | 18% | 24° | 36° |
+
+- Full one-sided casts reach the body's capacity (36°, against 38.5° in the static probe). So the body limits the peak sweep.
+- Most of the time, though, both sides are active together. This comes from tonic left and right steering-DN input. Co-activation stiffens and shortens the head instead of bending it, and the left side is on average more active (a handedness bias).
+
+## Step 10: steering current × thoracic grid (stopped)
+
+Pre-registered (`steer_thoracic/grid.sh`): brain steering current {0, 2e-10, 4e-10} × thoracic {none, T2-T3}. It was stopped before any configuration finished, because step 11 changed the body. The same grid is rerun on the new body as step 12.
+
+## Step 11: bending stiffness, a lower-bound calibration (pre-registered)
+
+`tools/calibrate_mujoco_bend.py` (rule in its docstring). Bending stiffness is the only unmeasured mechanical term. Muscle force and compression stiffness are fixed by the L1 axial calibration, and the derived 0.46·k1·r² caps a full one-sided A1-A3 contraction at 26°.
+
+L1 larvae are bent ≥ 30° in about 30% of frames (Almeida-Carvalho 2017), and first head sweeps are 53-57° (L2, Lahiri 2011). A capacity of 26° is incompatible with both.
+
+Full left activation for 2 s; head-midpoint vs midpoint-tail angle:
+
+| bend scale (× k1·r²) | 0.46 | 0.3 | 0.2 | 0.15 | **0.1** | 0.07 | 0.05 |
+|---|---|---|---|---|---|---|---|
+| A1-A3 | 26.4° | 36.4° | 46.6° | 53.5° | **62.0°** | 68.1° | 72.8° |
+| T2-A3 (homolog) | 38.6° | 53.0° | 67.6° | 77.3° | 89.3° | 98.0° | 104.8° |
+
+Rule: the largest scale with A1-A3 capacity ≥ 57°. Pick: **0.1**. This is a lower bound: the data show the body must bend at least this far, not exactly how stiff it is.
+
+Straight-crawl check (step 7 drive): shortening rates and amplitudes are unchanged (A6-A1 69-72 / 48-51%). Stride rises from 154.1 to 168.2 µm, above the held-out p90 (159.7). Pitch (dorsoventral) bending uses the same wall model, and softer pitch changes traction.
+
+### Step 11b: drag ratio recalibrated at bend scale 0.1 (pre-registered)
+
+Same rule as step 7B (stride closest to the calibration median 153.2 µm):
+
+| r | 3.0 | 3.25 | **3.5** | 3.75 | 4.0 |
+|---|---|---|---|---|---|
+| stride (µm) | 142.0 | 150.1 | **156.0** | 164.9 | 168.2 |
+
+Pick: **r = 3.5**. Shortening rates are unchanged, so held-out rates stay 6/6. Stride 156.0 µm is inside the held-out band (reused, not independent).
+
+**New defaults:** `bend_stiffness_scale = 0.1`, drag ratio 3.5.
+
+## Step 12: steering current × thoracic on the step-11 body (pre-registered)
+
+`steer_thoracic_b01/grid.sh`. No odor, 60 s, train seeds 0-3. Eligible: turns 2.4-4.75 /min, speed ≥ 20 µm/s, A27h:A4 ≥ 6 /min. Pick: median head sweep closest to 55°; a tie (< 2°) goes to no thoracic, then to the higher steering current.
+
+| steering | thoracic | turns /min | speed (µm/s) | sweeps / turn | head sweep | turn angle | bent ≥ 30° | eligible |
+|---|---|---|---|---|---|---|---|---|
+| 0 | none | 4.5 | 23.9 | 2.0 | 49.7° | 12.4° | 18% | yes |
+| 0 | T2-T3 | 5.0 | 20.4 | 2.1 | 70.5° | 17.6° | 29% | no |
+| **2e-10** | **none** | 4.75 | 22.7 | 2.21 | **51.2°** | 12.4° | **22%** | **pick** |
+| 2e-10 | T2-T3 | 4.5 | 22.3 | 1.94 | 75.1° | 17.2° | 31% | yes |
+| 4e-10 | none | 5.75 | 20.3 | 2.35 | 39.2° | 14.7° | 23% | no |
+| 4e-10 | T2-T3 | 2.25 | 19.9 | 7.11 | 46.6° | 6.9° | 40% | no |
+
+With the step-11 body, head sweeps (about 50°) and bent frames (18-22%) come close to the paper values for the first time. Before step 11 they were 22° and 0%.
+
+- **Pick:** steering 2e-10 without thoracic muscles. 0 / none is within the 2° tie and loses on the tie rule.
+- **Thoracic homologs not adopted:** with the softer body they overshoot (70-75° sweeps).
+- **Remaining gaps on train seeds:**
+  - sweeps per turn are about 2 (L1 about 1.5);
+  - turn angles are small (12°);
+  - speed is 22.7 µm/s.
+
+### Step 12 held-out (seeds 100-109, no odor, 60 s) and shuffle control
+
+`heldout_v2/run.sh`. Intact v7 brain vs the three block-shuffled fits:
+
+| brain | turns /min | head sweep | bent ≥ 30° | sweeps / turn | turn angle | run (s) | net speed (µm/s) | A27h:A4 /min |
+|---|---|---|---|---|---|---|---|---|
+| **intact** | **4.4 ✓** | **54.5° ✓** | **24% ✓** | 2.23 | 15.8° | 4.2 | 18.8 ✗ | 10.8 |
+| shuffle 1 | 4.5 ✓ | 35.9° ✗ | 21% ✗ | 3.98 | 22.0° | 2.5 | 23.4 ✗ | 11.5 |
+| shuffle 2 | 3.5 ✓ | 40.0° ✗ | 26% ✓ | 5.69 | 20.5° | 2.3 | 20.9 ✗ | 10.7 |
+| shuffle 3 | 8.3 ✗ | 30.9° ✗ | 10% ✗ | 2.47 | 10.3° | 2.9 | 20.8 ✗ | 11.2 |
+| paper | 2.4-4.75 | 53-57° (L2) | 22.5-37.5% (L1) | ~1.5 (L1) | | | 25.7-38.2 (L1) | |
+
+**Movement specificity:** for the first time, the intact connectome shows movement the shuffles do not. Only the intact brain meets all three bend measures (turn rate, head sweep, bent fraction). No shuffle reaches the L2 head-sweep band, and the shuffles cast more often per turn and run for shorter periods.
+
+**Crawling is not specific:** all four brains produce the forward wave at the same rate (A27h:A4 about 11 /min).
+
+**Net speed fails:** 18.8 µm/s is below the L1 crawl band. Net speed is displacement over 60 s, so it includes turning time. Waves at 12 /min times the calibrated stride of 156 µm give about 31 µm/s on straight runs. From step 13 on, the 1 s centroid path speed (`speed_1s`) is reported as well. It is not a run-only speed.
+
+## Step 13: chemotaxis on the step-12 body (pre-registered, `chemo_b01/run.sh`)
+
+The NI metric was amended before any run. NI now uses the centroid path sampled every 1 s (`navigation_index_1s`). The 50 ms path of the MuJoCo body is about 3× longer than the 1 s path because of within-cycle oscillation, which would deflate NI against the 0.15 bar.
+
+### 13a: oracle gate K 300, body acceptance (diagnostic): FAIL
+
+The oracle gate replaces the PDM-DN gate signal with an ideal odor-decrease signal (`tools/diagnose_oracle_gate.py`).
+
+| start bearing | NI (1 s) | NI (50 ms) | turns /min | turns improving bearing | turn angle | head sweep | speed (1 s) |
+|---|---|---|---|---|---|---|---|
+| 0° | 0.506 | 0.381 | 3.38 | 44% | 11.1° | 51.9° | 33.9 |
+| 90° | 0.280 | 0.209 | 2.12 | 71% | 18.8° | 50.1° | 34.6 |
+| 180° | -0.359 | -0.325 | 2.38 | 53% | 12.7° | 48.6° | 33.5 |
+| 270° | -0.243 | -0.221 | 2.00 | 38% | 11.9° | 52.5° | 29.3 |
+
+Mean NI is 0.046, below the 0.15 bar. With this body, even an ideal gate signal cannot steer the larva: it keeps roughly its start heading. Two things improved: speed on the 1 s path is 29-35 µm/s, inside the L1 band, and head sweeps are 49-53°.
+
+### Why turns don't reorient (diagnostics, train seed 0, no odor)
+
+- **Bend then release:** body only, one-sided A1-A3 bend held, then released. The heading change fully reverses on release (head +44° and trunk −18° while bent, both back to about 0° after release). Viscous ground drag is time-reversible, so bending and unbending without crawling cannot reorient the body.
+- **Bend held while crawling:** body only, step-7 L1 wave on all segments.
+
+  | bend timing | heading change |
+  |---|---|
+  | held 5 s during the wave | −67° |
+  | held 10 s during the wave | −82° |
+  | released before the wave | −30° |
+
+  When the anterior is still bent as the wave arrives, the body follows the head.
+
+- **Free head nodes are needed:** with `free_lateral_head_nodes = 0` the body does not reorient (about 0° in every condition), so the existing setting (2) stays. Raising the lateral drag 4-10× does not change brain-run turn angles.
+- **Brain runs:** the wave is blocked during casts (SEZ-DN1). The bend decays, or the restarted wave straightens it, before the wave reaches A1-A3. Sweeps also alternate sides (2 sweeps per turn), and the alternation partly cancels.
+
+**Next:** step 14 covers the cast-to-run handover (neuron parameters that set how long casts and waves overlap).
+
+### 13b: brain PDM-DN chemotaxis (train seeds 0-3): FAIL
+
+| start bearing | NI (1 s) | turns /min | turns improving bearing | turn angle | speed (1 s) | PDM-DN falling / rising |
+|---|---|---|---|---|---|---|
+| 0° | 0.192 | 2.62 | 38% | 23.6° | 38.6 | 6.52 / 4.38 Hz |
+| 90° | 0.169 | 3.88 | 45% | 15.9° | 39.3 | 6.46 / 4.44 Hz |
+| 180° | -0.415 | 3.88 | 48% | 13.3° | 39.1 | 7.60 / 5.95 Hz |
+| 270° | 0.077 | 3.00 | 46% | 13.2° | 37.3 | 6.49 / 4.73 Hz |
+
+- **NI fails.** Mean NI (1 s) is 0.006, below the 0.15 bar. Held-out seeds and shuffles were not run, as pre-registered.
+- **The brain does tell odor falling from rising:** PDM-DN fires about 2 Hz more when the odor falls than when it rises.
+- **Turns don't use that signal:**
+  - Turns toward the odor are 38-48% of turns. L1 larvae reach 79%, and about 50% would be chance.
+  - Turns do not reorient the body (median turn angle 13-24°).
+- **Movement stays inside the paper bands in this assay:**
+  - Speed on the 1 s path is 37-39 µm/s, at the top of the L1 band.
+  - Turn rate is 2.6-3.9 /min.
+
+## Step 14: cast-to-run handover, oracle screen (pre-registered, `handover/grid.sh`)
+
+The SEZ-DN1 relay current sets how strongly casts block the forward wave. The cast tonic fraction sets how long cast neurons keep firing. Screen: oracle gate K 300, start bearings 90°/270°, train seeds 0-1, 120 s. Mean NI (1 s):
+
+| SEZ-DN1 relay | cast tonic 0.5 | cast tonic 0.25 |
+|---|---|---|
+| 9e-10 (step 12) | -0.014 | -0.107 |
+| 6e-10 | 0.133 | 0.147 |
+| 3e-10 | 0.045 | **0.246** (pick) |
+
+**14b:** the same screen with brain steering current 0 (SEZ 9e-10, cast 0.5) gives -0.053. The ORN-driven left/right steering-DN path is not the main reason the oracle fails.
+
+A weaker SEZ-DN1 relay lets the wave keep running during casts, so the larva crawls while the head is still bent. That fits the body-only probe. The screen is small: the pick scores 0.42 at 270° and 0.07 at 90°. The pick goes to the full oracle confirmation (`handover/confirm.sh`: 4 bearings × 4 seeds, pass if NI > 0.15).
+
+## Step 15: head touch on the MuJoCo body (pre-registered, `touch_v1/run.sh`): FAIL
+
+`tools/run_brain_touch_mujoco.py`, held-out seeds 100-109, intact v7. Touch at 12 s for 0.5 s through two routes: the brain's touch_II_III input, and the body's anterior touch → MDN. Readout is the body centroid along the body axis, over whole wave periods.
+
+| condition | backup (< -20 µm in 5 s) | forward resumes | median 0-5 s | median 5-15 s |
+|---|---|---|---|---|
+| spontaneous | 1/10 | 1/10 | +71 µm | +136 µm |
+| head touch | **1/10** (criterion ≥ 5) | 1/10 | +28 µm | +55 µm |
+| head touch, MDN lesion | 0/10 | 0/10 | +55 µm | +177 µm |
+
+**Neurally the reflex works:** touch → MDN (2 spikes) → A18b and the backward-wave interneurons fire in every segment (2 waves), and forward waves drop from 6 to 2 (A27h:A1). The body slows down but does not back up. The shuffle runs were stopped: they cannot change an intact failure.
+
+**Cause (body only):** the step-7 L1 wave played in reverse order moves the calibrated body **forward**, +108 µm per cycle against +151 for the forward wave. With isotropic drag the same reversed wave moves it backward (−38 µm).
+
+The directional drag acts as a ratchet: it turns any length oscillation into forward motion, whatever direction the wave travels. Real larvae back up with the same muscles. Booth et al. 2023 (eLife RP87746) show that a segment's protopodium leaves the substrate while the segment shortens (swing) and is planted while it extends (stance). Traction depends on which segments are in contact, not only on the direction of motion.
+
+The XPBD body hid this, because its anchoring was activation-driven, which is a shortcut.
+
+## Step 16: protopodium swing traction (pre-registered, `tools/calibrate_mujoco_swing.py`): NEGATIVE (no effect)
+
+| f (swing traction) | r 1: forward / backward (µm per cycle) | r 2 | r 3.5 |
+|---|---|---|---|
+| 1 (off), 0.3, 0.1, 0.03 | +49 to +51 / −37 to −38 | +103 / +43 | +151 / +108 |
+
+Results are identical for every f, so the gate never acts.
+
+**Why:** a contracting segment already pitches up off the substrate, and its node's contact gate is already 0. With one segment fully contracted, only the head and tail nodes keep ground drag. The MuJoCo body has a "swing" of its own: L1 segments are "picked up off the substrate, moved forward, and placed back" (Heckscher et al. 2012, L1, Fig. 2). The forward bias therefore comes from the directional drag on the stance nodes.
+
+The rule picks f = 1, r = 1: the only eligible configs are r = 1, and they tie on stride. That pick has a forward stride of 56 µm, a third of L1, so it is not adopted. The option stays in the code, off by default.
+
+### L1 backward-crawling reference (Heckscher et al. 2012, J Neurosci 32:12460; first instar, 200 µm agarose channels)
+
+| | forward | reverse |
+|---|---|---|
+| speed range (µm/s) | 39.5-126.5 (n = 14) | 21.2-88.0 (n = 17) |
+| speed mean ± SD (µm/s) | 88.7 ± 28.8 | 62.3 ± 21.3 |
+| stride period (s) | 0.6-2.1 | 1.2-3.3 |
+
+Each larva crawled faster forward than in reverse. Reverse speed is about 0.70× forward with a longer stride period, so reverse strides are not shorter than forward ones.
+
+### Pilot (not a selection): traction magnitude
+
+| drag scale | ratio | forward (µm per cycle) | backward (µm per cycle) |
+|---|---|---|---|
+| ×3 | 1 | +49 | −38 |
+| ×3 | 1.5 | +60 | −30 |
+| ×10 | 1 | +105 | +2 |
+| ×10 | 1.5 | +91 | −20 |
+
+The relation is not monotonic. The ground law was calibrated on one number, the forward stride, and that leaves it underdetermined.
+
+**Plan (step 17): a multi-target traction calibration, pre-registered before it runs.** Free parameters: drag magnitude, forward:backward ratio, lateral drag. Targets:
+
+1. forward stride: Greaney L1, 153 µm;
+2. reverse wave moves the body backward, with |reverse stride| / forward stride ≈ 0.7-1.2 (Heckscher L1);
+3. reorientation: a held bend while crawling turns the body (step 13 probe);
+4. A1-A6 shortening rates stay inside the held-out bands.
+
+### Step 14 confirmation (full oracle, SEZ 3e-10 / cast tonic 0.25): FAIL
+
+| start bearing | NI (1 s) | turn rate heading up / down (/min) | turns improving bearing | turn angle | sweeps / turn | speed (1 s) |
+|---|---|---|---|---|---|---|
+| 0° | 0.202 | 3.00 / 5.23 | 58% | 22.2° | 4.1 | 47.0 |
+| 90° | -0.182 | 5.02 / 2.99 | 39% | 17.6° | 4.3 | 41.9 |
+| 180° | -0.225 | 1.08 / 4.91 | 61% | 14.6° | 4.0 | 39.5 |
+| 270° | 0.051 | 1.67 / 1.56 | 50% | 15.6° | 3.7 | 38.7 |
+
+Mean NI is -0.04, so the screen's 0.246 was sampling noise. Step 14 is negative, and the step-12 setting stays.
+
+- **The oracle still modulates turn rate:** turns happen 3-5× more often when the larva heads down the gradient (0° and 180° starts).
+- **Turns still don't reorient** (15-22°).
+- **Movement drifts out of the paper bands with the weaker relay:** sweeps per turn rise to about 4, and speed to 39-47 µm/s.
+
+Reorientation remains the bottleneck, and it depends on the ground law (step 17).
+
+## Step 17: multi-target traction calibration (pre-registered, `tools/calibrate_mujoco_traction.py`): NEGATIVE for this ground law
+
+The grid is 3 drag magnitudes × 4 forward:backward ratios × 2 pitch stiffnesses, 24 configs. The full table is in `data/local/mujoco_body/calib_traction.json`. Selected rows:
+
+| m | r | pitch | forward (µm per cycle) | reversed wave | reverse / forward | held-bend turn |
+|---|---|---|---|---|---|---|
+| 1 | 1 | 0.1 | 50.4 | **−38.0** | 0.75 ✓ | −49° ✓ |
+| 3 | 1 | 0.1 | 49.2 | **−38.1** | 0.77 ✓ | −91° ✓ |
+| 3 | 1.5 | 0.1 | 59.7 | −30.0 | 0.50 | −67° |
+| 10 | 2 | 0.1 | 85.5 | −20.7 | 0.24 | −83° |
+| 1 | 3.5 | 0.1 (current) | 150.6 | +107.8 ✗ | — | −21° |
+| 3 | 3.5 | 0.46 | 130.5 | +103.8 ✗ | — | −46° |
+
+Only r = 1 meets T2 (reversed wave backward, ratio 0.7-1.2) and T3 (turn ≥ 30°). The rule picks m 1 / r 1 / pitch 0.1. Its shortening rates stay inside the held-out bands (6/6), and bend capacity is 62°.
+
+**Not adopted:** its forward stride is 50 µm, a third of L1's 153 µm. The pre-registration set no tolerance on T1. That was an oversight, and the pick is reported as found rather than adopted. The current law stays.
+
+**Why the law can't meet T1 and T2 together:** Greaney L1 segments shorten by about 61 µm per contraction (rest length × amplitude, T3-A7: 47-64 µm). The L1 stride is 153 µm, about 2.5×. Peristalsis without slip moves the body one segment shortening per wave, and r = 1 sits right at that limit (50 µm). The extra 1.5× must come from one of two places:
+
+- **Forward sliding:** low forward drag lets the extending anterior slide forward. This is the current r = 3.5. The same asymmetry makes any wave, including a backward one, drive forward motion.
+- **The visceral piston:** Heckscher et al. 2012 (L1) split each stride into a piston phase and a wave phase. In the piston phase "the head, tail, and gut translocate" while "most abdominal segments remain planted". In the wave phase "the head and tail anchor while a body wall wave moves each abdominal segment". The body has no gut and no head/tail anchoring structures (mouth hooks, posterior processes), so it cannot produce a piston phase.
+
+L1 larvae crawl forward with 2.5× strides and also back up (reverse speed 0.70× forward). A purely velocity-direction ground law cannot do both.
+
+**Next (step 18), to design before any calibration:**
+
+- the piston phase: a visceral mass coupled to the body wall, and head/tail anchoring with its timing;
+- traction whose polarity depends on the segment's own state. Booth et al. 2023 describe the protopodium heel-toe pattern, and the larval stage of that study still has to be checked against L1.
+
+Literature first (Heckscher 2012 Fig. 2-3, Booth 2023), then a pre-registered body-only test against all of T1-T3.
+
+### Step 18 design notes: Heckscher et al. 2012 (L1), stride phases and anchoring
+
+Quotes are from the text. Displacement values appear only in figures (Fig. 2C, 3C, 4A).
+
+**Piston phase (0-25% of the stride):**
+
+- "rapid movement of the head, gut, tail and centroid in the direction of the crawl".
+- "both the visceral piston and wave phase began as the tail moved forwards", with "shortening of tail musculature".
+- Gut speed correlates with tail speed (r = 0.67) and anticorrelates with A4 speed (r = −0.39). Gut speed peaks at 0-25% of the stride, A4 speed at 50-75%.
+
+**Head anchor:** "contraction of external head muscles move the mouth hooks to a more anterior location where they act as a point of anchorage". The head motion "was not merely passive".
+
+**Wave phase:** "the head and tail anchor while a body wall wave moves each abdominal segment". Each segment is "picked up", moved and replaced. The tail anchor mechanism is not described.
+
+**Reverse crawling:**
+
+- The wave runs from head to tail.
+- "if the adjacent posterior segment was anchored to the substrate, shortening of A4 would move segment A3 toward the tail. This is what occurs during a reverse crawl."
+- Both phases are seen in reverse crawls: gut-tail r = 0.56, gut-A4 r = −0.41.
+- Muscle order differs between directions. Forward: V-D latency 0.05 s, V-L 0.85 s. Reverse: V, then D, then L (V-D 0.35 s, V-L 0.51 s).
+- Intersegmental phase lag: 12% of the stride forward, 10% in reverse.
+
+**What the model lacks:**
+
+1. A gut (visceral mass) that moves relative to the body wall.
+2. Mouth-hook anchoring driven by head muscles. The snapshot covers A1-A6 body-wall motor neurons only; mouth hooks are driven from the SEZ.
+3. Direction-specific anchoring, so that whichever segment is next to the moving one is planted.
+
+Item 3 points to traction from contact state (lifted vs planted) rather than from velocity direction. The step-16 lift already exists, so the remaining piece is lower friction anisotropy plus a stride source: the piston, or the head/tail anchors. A body-only feasibility test comes first: does a gut mass plus isotropic drag reach 153 µm forward and back up?
