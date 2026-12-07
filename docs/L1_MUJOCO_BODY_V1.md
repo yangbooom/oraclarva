@@ -600,3 +600,34 @@ Mean NI is -0.04, so the screen's 0.246 was sampling noise. Step 14 is negative,
 - **Movement drifts out of the paper bands with the weaker relay:** sweeps per turn rise to about 4, and speed to 39-47 µm/s.
 
 Reorientation remains the bottleneck, and it depends on the ground law (step 17).
+
+## Step 17: multi-target traction calibration (pre-registered, `tools/calibrate_mujoco_traction.py`): NEGATIVE for this ground law
+
+The grid is 3 drag magnitudes × 4 forward:backward ratios × 2 pitch stiffnesses, 24 configs. The full table is in `data/local/mujoco_body/calib_traction.json`. Selected rows:
+
+| m | r | pitch | forward (µm per cycle) | reversed wave | reverse / forward | held-bend turn |
+|---|---|---|---|---|---|---|
+| 1 | 1 | 0.1 | 50.4 | **−38.0** | 0.75 ✓ | −49° ✓ |
+| 3 | 1 | 0.1 | 49.2 | **−38.1** | 0.77 ✓ | −91° ✓ |
+| 3 | 1.5 | 0.1 | 59.7 | −30.0 | 0.50 | −67° |
+| 10 | 2 | 0.1 | 85.5 | −20.7 | 0.24 | −83° |
+| 1 | 3.5 | 0.1 (current) | 150.6 | +107.8 ✗ | — | −21° |
+| 3 | 3.5 | 0.46 | 130.5 | +103.8 ✗ | — | −46° |
+
+Only r = 1 meets T2 (reversed wave backward, ratio 0.7-1.2) and T3 (turn ≥ 30°). The rule picks m 1 / r 1 / pitch 0.1. Its shortening rates stay inside the held-out bands (6/6), and bend capacity is 62°.
+
+**Not adopted:** its forward stride is 50 µm, a third of L1's 153 µm. The pre-registration set no tolerance on T1. That was an oversight, and the pick is reported as found rather than adopted. The current law stays.
+
+**Why the law can't meet T1 and T2 together:** Greaney L1 segments shorten by about 61 µm per contraction (rest length × amplitude, T3-A7: 47-64 µm). The L1 stride is 153 µm, about 2.5×. Peristalsis without slip moves the body one segment shortening per wave, and r = 1 sits right at that limit (50 µm). The extra 1.5× must come from one of two places:
+
+- **Forward sliding:** low forward drag lets the extending anterior slide forward. This is the current r = 3.5. The same asymmetry makes any wave, including a backward one, drive forward motion.
+- **The visceral piston:** Heckscher et al. 2012 (L1) split each stride into a piston phase and a wave phase. In the piston phase "the head, tail, and gut translocate" while "most abdominal segments remain planted". In the wave phase "the head and tail anchor while a body wall wave moves each abdominal segment". The body has no gut and no head/tail anchoring structures (mouth hooks, posterior processes), so it cannot produce a piston phase.
+
+L1 larvae crawl forward with 2.5× strides and also back up (reverse speed 0.70× forward). A purely velocity-direction ground law cannot do both.
+
+**Next (step 18), to design before any calibration:**
+
+- the piston phase: a visceral mass coupled to the body wall, and head/tail anchoring with its timing;
+- traction whose polarity depends on the segment's own state. Booth et al. 2023 describe the protopodium heel-toe pattern, and the larval stage of that study still has to be checked against L1.
+
+Literature first (Heckscher 2012 Fig. 2-3, Booth 2023), then a pre-registered body-only test against all of T1-T3.
