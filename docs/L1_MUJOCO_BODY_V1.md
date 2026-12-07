@@ -1250,3 +1250,9 @@ Pre-registered in `tools/calibrate_neural_turn_v19.py` (docstring) before any ru
 - **Comparison with step 29** (body-only): 42° there. The neural turn reaches 72% of it, through the same mechanism (thorax in the wave, bend handed back about 2 segments per wave).
 
 **Next (step 30c):** the oracle chemotaxis test chemo_v14. It is chemo_v13 (FAIL) plus the neural turn at this pick, with the same assay and pass rule (NI > 0.15, train seeds 0–3).
+
+**Probe: backward crawling with the neural thoracic wave.**
+- **Setup:** brain-free; anterior touch at 2 s; step 30 settings with no hold.
+- **Response:** MDN fires 2 spikes, giving 2 backward waves (A18b A6 and A1, 2 spikes each). There are no thoracic MN spikes: the relay reads only forward-wave A27h:A1 spikes.
+- **Distance:** −164 µm in 2 waves, about −82 µm per wave. The forward control does about +72–90 µm per wave (357.6 µm in 4–5 waves).
+- **Reverse/forward ratio per wave is therefore about 1.** The 0.58 ratio in step 29 came from the body-only drive, which put the thorax into backward waves. The neural model does not, so no separate backward step is needed.
