@@ -115,6 +115,11 @@ class MujocoBodyParameters:
     # (scale - 1) x the backward drag to the head node, ungated by contact
     # (the hooks engage the substrate). 1 = off.
     mouth_hook_anchor_scale: float = 1.0
+    # Hooks engaged in the substrate also resist sideways slip of the head
+    # node (step 26): extra lateral drag activation x this x drag_lateral on
+    # node 0, which otherwise has no lateral friction (free_lateral_head_nodes).
+    # 0 = off.
+    mouth_hook_lateral_anchor_scale: float = 0.0
     # Capillary adhesion (N per node): an L1 crawls in the water film on
     # agar; surface tension along the wetted ventral perimeter pulls each
     # segment onto the substrate (gamma 0.072 N/m x 2 x ~100 um ~ 1.4e-5 N,
@@ -552,6 +557,8 @@ class MujocoLarvaBody:
                 v_lat = d.actuator_velocity[self._ground_lat[i]]
                 f_lat = p.ground_stick_force_n * p.ground_lateral_stick_scale
                 b_lat = min(b_lat, gate * f_lat * F / max(abs(v_lat), 1e-12))
+            if i == 0 and p.mouth_hook_lateral_anchor_scale > 0.0:
+                b_lat += self.mouth_hook_activation * p.mouth_hook_lateral_anchor_scale * p.drag_lateral_n_s_per_m * K_AX
             self.model.actuator_biasprm[self._ground_lat[i], 2] = -b_lat
 
     def _update_normals(self) -> None:
