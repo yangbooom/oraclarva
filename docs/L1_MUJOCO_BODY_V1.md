@@ -1217,3 +1217,16 @@ Everything below is implemented and off by default. Nothing here is a selection.
 This is the first neural turn in which the run follows the head.
 
 **Next:** a pre-registered neural turn calibration (hold fraction × current) on train seeds, then the oracle chemotaxis test.
+
+## Step 30b (pre-registered): neural turn calibration
+
+Pre-registered in `tools/calibrate_neural_turn_v19.py` (docstring) before any run.
+- **Setup:** brain-free; posterior-touch forward waves; a left cast spike goes into the turn-hold register at t = 0.
+- **Grid:** hold current {2, 3, 5}e-10 A × recruitment fraction {0.25, 0.5, 0.75} × shift {1, 2}.
+- **Targets:**
+  - T3: run heading ≥ 30°.
+  - T5: |run heading − head angle at 15 s| ≤ 15° (Luo 2010).
+  - T6: net displacement ≥ 0.5 × the no-hold control.
+  - T7: A27h:A1 spike count within ±1 of the control.
+- **Pick:** shift 2, then fraction closest to 0.5, then the smallest current.
+- **Diagnostic:** a right-cast mirror run for the pick.
