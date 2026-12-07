@@ -681,3 +681,25 @@ Item 3 points to traction from contact state (lifted vs planted) rather than fro
 4. **What the neural model sends:** brain-driven run, seed 100, head touch at 8 s. The dorsal and ventral group activations of A3 and A5 are identical at every sample, in forward and backward waves alike. The axial motor layer moves a whole segment as one unit, so it cannot produce the lags L1 larvae use.
 
 **Revised step 18:** give the axial motor layer group-specific timing through the connectome. Zarin et al. 2019 describe premotor neurons with different targets among motor-neuron groups and the resulting recruitment order in forward and backward crawling. The step-15 touch battery is then rerun, and body-only tests use the Heckscher timing from here on.
+
+## Step 19 plan: the A1 premotor-to-motor microcircuit from the L1 EM snapshot
+
+**What the snapshot holds** (`data/local/.../compiled/l1em_connectome_v0.json`; source sets Zarin, Mark et al. 2019, Fushiki 2016, Heckscher 2015, Zwart 2016):
+
+- 79 body-wall motor neurons in a1/a2, including LT1-4 (MN21-24), LO1, VA1-3, the U/RP families and aCC.
+- 205 presynaptic partners making 7,080 synapses onto them. The largest are A31k, A26f, A27h, A03a1/a3/a5, A01c1, A18j, A27l, A19l and A18b.
+
+**Raw wiring already separates the directions:**
+
+- A27h_a1l (forward premotor) → mostly ventral motor neurons: VO4-6 (14 synapses), RP5, MN28, VL1, VO4/5, RP1, RP3.
+- A18b_a1l (backward premotor) → mostly dorsal motor neurons: aCC/DA1 (11 + 3), RP2/DA2 (7), U2/DO2 (6 + 6), U1/DO1, MN19.
+
+**Plan, pre-registered before it is built:**
+
+1. **Network:** a LIF model (Shiu canonical parameters, transmitter signs from the compiled data) of the A1 premotor set plus the motor neurons.
+2. **Drive:** the forward direction is driven through A27h_a1 and the backward direction through A18b_a1. Each receives the spike trains of the existing reduced chain (A27h / A18b nodes), so the segment wave stays as it is and only the within-segment timing comes from the connectome.
+3. **Prediction (no fitting):** motor-neuron group onset lags against Heckscher 2012 (L1). Forward: D lags V by 0.05 s, L by 0.85 s. Reverse: D by 0.35 s, L by 0.51 s. The criterion is the sign and order of the lags in each direction.
+4. **Controls:** three degree-preserving shuffles of the premotor → motor neuron edges.
+5. **If the timing matches:** the microcircuit replaces the segment-uniform A27h/A18b → motor neuron synapses. A1 wiring is copied to A2-A6 by homology, as Zarin 2019 assume. Then the touch battery (step 15) and the oracle chemotaxis test (step 13a) are rerun.
+
+**Body:** LT muscles (MN21-24 targets) are not in the force atlas. They are needed for Heckscher's L group, so they are a follow-up item.
