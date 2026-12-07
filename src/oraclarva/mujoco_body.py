@@ -122,6 +122,12 @@ class MujocoBodyParameters:
     # while its height is within ``adhesion_capture_m`` of its rest height
     # (the film bridge breaks beyond that). 0 = off (v1: gravity only).
     adhesion_n_per_node: float = 0.0
+    # Stick-slip ground (step 23; Sun et al. 2022 stick friction, Pehlevan et
+    # al. 2016 lift-gated friction): the ground force on a node is the drag
+    # law above capped at this force (N), i.e. b_eff = min(b, F / |v|): stiff
+    # "stick" at low speed, rate-independent slip above. Implicit-friendly
+    # (re-linearised each step). 0 = off (pure viscous law).
+    ground_stick_force_n: float = 0.0
     adhesion_capture_m: float = 20e-6
     # bending damping time constant (s): damping = stiffness * tau
     bend_damping_tau_s: float = 0.2
@@ -531,11 +537,17 @@ class MujocoLarvaBody:
                 swing = min(1.0, max(0.0, (compression - p.swing_strain_start) / span))
                 gate *= 1.0 - (1.0 - p.swing_traction_fraction) * swing
             b_ax = gate * (p.drag_backward_n_s_per_m if v_ax > 0.0 else p.drag_forward_n_s_per_m) * K_AX
+            if p.ground_stick_force_n > 0.0:
+                b_ax = min(b_ax, gate * p.ground_stick_force_n * F / max(abs(v_ax), 1e-12))
             if i == 0 and v_ax > 0.0 and p.mouth_hook_anchor_scale != 1.0:
                 b_ax += self.mouth_hook_activation * (p.mouth_hook_anchor_scale - 1.0) * p.drag_backward_n_s_per_m * K_AX
             lat = p.drag_lateral_n_s_per_m if i >= p.free_lateral_head_nodes else 0.0
             self.model.actuator_biasprm[self._ground_ax[i], 2] = -b_ax
-            self.model.actuator_biasprm[self._ground_lat[i], 2] = -gate * lat * K_AX
+            b_lat = gate * lat * K_AX
+            if p.ground_stick_force_n > 0.0:
+                v_lat = d.actuator_velocity[self._ground_lat[i]]
+                b_lat = min(b_lat, gate * p.ground_stick_force_n * F / max(abs(v_lat), 1e-12))
+            self.model.actuator_biasprm[self._ground_lat[i], 2] = -b_lat
 
     def _update_normals(self) -> None:
         mj, m, d = self._mj, self.model, self.data
