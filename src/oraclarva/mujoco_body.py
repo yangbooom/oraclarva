@@ -115,6 +115,14 @@ class MujocoBodyParameters:
     # (scale - 1) x the backward drag to the head node, ungated by contact
     # (the hooks engage the substrate). 1 = off.
     mouth_hook_anchor_scale: float = 1.0
+    # Capillary adhesion (N per node): an L1 crawls in the water film on
+    # agar; surface tension along the wetted ventral perimeter pulls each
+    # segment onto the substrate (gamma 0.072 N/m x 2 x ~100 um ~ 1.4e-5 N,
+    # several hundred times the segment's weight). Acts downward on a node
+    # while its height is within ``adhesion_capture_m`` of its rest height
+    # (the film bridge breaks beyond that). 0 = off (v1: gravity only).
+    adhesion_n_per_node: float = 0.0
+    adhesion_capture_m: float = 20e-6
     # bending damping time constant (s): damping = stiffness * tau
     bend_damping_tau_s: float = 0.2
     # max shortening of a segment (fraction of rest length) for joint range
@@ -452,6 +460,7 @@ class MujocoLarvaBody:
             if a >= 0:
                 d.ctrl[a] = 1.0
         mujoco.mj_forward(m, d)
+        self._rest_z = np.array([d.xpos[b][2] for b in self._body_ids])
         self.time_s = 0.0
         self.mouth_hook_activation = 0.0
 
@@ -481,6 +490,13 @@ class MujocoLarvaBody:
         k2, c = float(p.k2_n_per_m) * K_AX, float(p.c_n_s_per_m) * K_AX
         decay = np.exp(-dt * k2 / c) if c > 0 else 0.0
         soft = 1.0 - p.compression_stiffness_scale
+        if p.adhesion_n_per_node > 0.0:
+            f_adh = np.array([0.0, 0.0, -p.adhesion_n_per_node * F])
+            capture = p.adhesion_capture_m * L
+            zero = np.zeros(3)
+            for i, b in enumerate(self._body_ids):
+                if d.xpos[b][2] - self._rest_z[i] < capture:
+                    mj.mj_applyFT(m, d, f_adh, zero, d.xpos[b], b, d.qfrc_passive)
         if p.hydrostatic_scale > 0.0:
             q_all = np.array([d.qpos[self._ax_qpos[i]] for i in range(1, self.n_nodes)])
             deficit = -float(self._area_w @ q_all)  # > 0 when the body is shorter than rest
