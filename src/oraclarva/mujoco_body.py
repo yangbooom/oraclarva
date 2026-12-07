@@ -128,6 +128,10 @@ class MujocoBodyParameters:
     # "stick" at low speed, rate-independent slip above. Implicit-friendly
     # (re-linearised each step). 0 = off (pure viscous law).
     ground_stick_force_n: float = 0.0
+    # Lateral stick force = ground_stick_force_n x this (step 25; 1 = the
+    # symmetric step-23 law). The fore-aft symmetry needed to crawl both ways
+    # (Loveless et al. 2019) says nothing about lateral vs axial friction.
+    ground_lateral_stick_scale: float = 1.0
     adhesion_capture_m: float = 20e-6
     # bending damping time constant (s): damping = stiffness * tau
     bend_damping_tau_s: float = 0.2
@@ -546,7 +550,8 @@ class MujocoLarvaBody:
             b_lat = gate * lat * K_AX
             if p.ground_stick_force_n > 0.0:
                 v_lat = d.actuator_velocity[self._ground_lat[i]]
-                b_lat = min(b_lat, gate * p.ground_stick_force_n * F / max(abs(v_lat), 1e-12))
+                f_lat = p.ground_stick_force_n * p.ground_lateral_stick_scale
+                b_lat = min(b_lat, gate * f_lat * F / max(abs(v_lat), 1e-12))
             self.model.actuator_biasprm[self._ground_lat[i], 2] = -b_lat
 
     def _update_normals(self) -> None:
