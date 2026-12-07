@@ -843,14 +843,19 @@ class AxialSteeringLarva:
             thor = self.thoracic.segments if self.thoracic is not None else ()
             abdominal = tuple(sorted(AXIAL_SEGMENTS, key=lambda x: int(x[1:])))  # A1 first
             order = tuple(x for x in ("T1", "T2", "T3") if x in thor) + abdominal
+            from .muscles import load_muscle_atlas  # noqa: PLC0415
+
+            group_of = {m.number: m.spatial_group for m in load_muscle_atlas().template}
             sources: dict = {}
-            for m in self.axial.projection.mappings:
-                sources.setdefault((m.segment_id, m.side), []).append(m.source_node_id)
+            mappings = list(self.axial.projection.mappings)
             if self.thoracic is not None:
-                for m in self.thoracic.projection.mappings:
-                    sources.setdefault((m.segment_id, m.side), []).append(m.source_node_id)
+                mappings += list(self.thoracic.projection.mappings)
+            for m in mappings:
+                sources.setdefault((m.segment_id, m.side), {}).setdefault(m.source_node_id, group_of[m.muscle_number])
+            # MNs ordered by muscle group, then id (for proportional recruitment)
+            ordered = {k: [x for x, _ in sorted(v.items(), key=lambda kv: (kv[1], kv[0]))] for k, v in sources.items()}
             window = tuple(hold.get("cast_window") or (order[:4] if thor else order[:3]))
-            self.turn_hold = TurnHoldRegister(order, window, {k: sorted(set(v)) for k, v in sources.items()},
+            self.turn_hold = TurnHoldRegister(order, window, ordered,
                                               float(hold["hold_current_a"]), int(hold.get("shift", 2)),
                                               recruit_fraction=float(hold.get("recruit_fraction", 1.0)))
         group_by_fiber = {

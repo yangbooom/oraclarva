@@ -1139,3 +1139,45 @@ Berni 2015 calls this a "descending pathway". The neurons are not identified, so
 **Open items:**
 - **Backward crawling with thoracic waves** is weaker (ratio 0.58). T2 is not met with the thorax on; this needs its own step.
 - **The thoracic wave timing** is extrapolated from A1, not measured.
+
+## Step 30 (in progress): the brain produces the L1 turn pattern
+
+Everything below is implemented and off by default. Nothing here is a selection.
+
+**Thoracic forward wave** (`thoracic.py`, `--thoracic-forward-wave`)
+- A relay copies each premotor:A27h:A1 spike into a derived premotor chain A1 → T3 → T2, with one intersegmental delay per link.
+- Each thoracic premotor neuron excites its segment's derived motor neurons at the axial motor current.
+- Brain-free posterior-touch probe: thoracic motor neurons fire every wave (560 spikes, 5 waves in 25 s), and crawling is intact at +365 µm in 25 s.
+
+**Turn-hold register** (`turn_hold.py`, `--turn-hold-current-a`, `--turn-hold-fraction`, `--turn-hold-shift`)
+- One hold gate per hemisegment (T2-A6). It is reduced and unidentified, like the Pair1 and GVLI gates: Berni 2015's "descending pathway".
+- A cast-neuron spike sets the cast window (T2-A2) on its side and clears the other side.
+- Each forward-wave premotor spike makes its segment take the gates of the segment 2 places anterior. There is at most one handoff per segment per second, so bursts are ignored.
+- Gates add current to their hemisegment's motor neurons, with causal origins for the trace check: cast spike → gate → motor neuron.
+- Because a motor-neuron event drives activation to one target, the amplitude is graded by recruitment: a fraction of the hemisegment's motor neurons, evenly spread across muscle groups. An unstratified first half was 8/12 dorsal.
+- Unit tests: `tests/test_turn_hold.py`.
+
+**Brain-free probes** (cast set at t = 0, posterior-touch waves)
+
+| setting | head after the cast | head at 24 s | displacement |
+|---|---|---|---|
+| fraction 1.0 | 46° | −2° | −142 µm |
+| fraction 0.5, stratified | 30° | +3° | −27 µm |
+| fraction 0.5, dorsal-biased | 35° | −27° (wrong way) | negative |
+
+- **Every hold setting moves the body backward.**
+- **The hold, not the thoracic wave, is the cause.** The same probe without the hold crawls +365 µm, and the forward-wave counts are identical.
+- **Suspected cause: the swing gate.** It gates traction by centreline compression, so it reads a one-sided held contraction as swing. The held segments lose their anchoring for whole cycles.
+
+**Body-only vs neural (step 29 vs these probes):**
+
+| | step 29, body-only | these probes, neural |
+|---|---|---|
+| cast and crawl | separated: 2 s cast, then crawl | overlapping |
+| handoff | continuous | in jumps, one per wave |
+| held fibers | all at 0.5 | half at 1.0 |
+
+**Next:**
+1. A pre-registered neural cast-then-crawl calibration that matches step 29's timing.
+2. A swing gate that ignores one-sided compression: lateral asymmetry is a bend, not a swing.
+3. Then the oracle chemotaxis test.

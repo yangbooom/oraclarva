@@ -51,14 +51,18 @@ class TurnHoldRegister:
         self.hold_current_a = float(hold_current_a)
         # graded hold by recruitment: MN events drive muscle activation
         # towards one target, so a gate cannot grade a single MN; it recruits
-        # the first round(fraction x n) of the hemisegment's sorted MNs
+        # round(fraction x n) of the hemisegment's MNs, evenly spaced over the given order
         if not 0.0 < recruit_fraction <= 1.0:
             raise ValueError("recruit_fraction must be in (0, 1]")
         self.recruit_fraction = float(recruit_fraction)
-        self.sources = {
-            key: tuple(sorted(v))[: max(1, round(self.recruit_fraction * len(tuple(v))))]
-            for key, v in sources_by_channel.items()
-        }
+        # evenly spaced over the given order (callers order MNs by muscle
+        # group, so every group is recruited in proportion)
+        def pick(v):
+            v = tuple(v)
+            n = max(1, round(self.recruit_fraction * len(v)))
+            return tuple(v[int(i * len(v) / n)] for i in range(n))
+
+        self.sources = {key: pick(v) for key, v in sources_by_channel.items()}
         self.gate = {(s, side): 0.0 for s in self.segments for side in SIDES}
         # causal origin per gate: the cast-neuron spike that set it, and the
         # time the gate was set or last handed on (processed after the spike
