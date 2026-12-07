@@ -994,3 +994,41 @@ The larvae keep their starting heading, so the oracle casting does not reorient 
 **Brain-driven oracle runs (chemo_v13):** head sweeps reach 40-60°, yet heading changes per turn are 0-7°.
 
 **Conclusion:** turning on this body is limited by how a bent body converts into a new heading, not by any one friction value. This needs the same literature-first approach as step 23: how published larval models and data produce reorientation after a head sweep.
+
+## Step 27: turning literature review and body capacity for an L1 turn
+
+### Review: how a head sweep becomes a heading
+
+**Lahiri et al. 2011** (PLoS One; L2 imaging, L1/L2 behaviour)
+- Head sweeps are "centered on the A1 segment". T3-A3 bend.
+- For sweeps under 90° the bend "gradually propagates posteriorly, starting from the initial bend at T3-A3", about 2 more segments per wave.
+- After 3-4 waves "the entire larva has made its way around the bend".
+- For larger bends the first wave starts near the bend.
+
+**Berni 2015** (Curr Biol, L1)
+- Thoracic segments generate the turning asymmetry (T2-A2).
+- The asymmetry "is propagated posteriorly through a descending pathway as the movement progresses".
+
+**Luo et al. 2010** (J Neurosci, L1)
+- "The final orientation of the head at the end of the turning event corresponds to the direction of the subsequent run."
+- About 1.5 head sweeps per turn.
+
+**Published 2D models**
+- **Davies 2015 and Wystrach 2016:** kinematic. Body alignment to the head is imposed; Wystrach "does not capture the straightening of the body bend".
+- **Loveless 2019:** angle-dependent Coulomb friction with passive bends. Turns are chaotic exploration, not steering.
+- **Pehlevan 2016 and Sun 2022:** 1D.
+
+**Consequence:** in L1 the bend is held and handed back along the body by successive waves. Our body and brain release it when crawling resumes. That is the step 24-26 failure.
+
+### Step 27 test
+
+`tools/calibrate_mujoco_turn_v16.py`, pre-registered, body-only. It tests whether body v1.3 turns when driven by the Lahiri pattern:
+- a 2 s cast;
+- then a 3-segment left bend window that moves posteriorly at k {1, 2, 3} segments per cycle, at amplitude {0.5, 1}.
+
+**Targets**
+- Run heading ≥ 30°.
+- Within 15° of the cast head angle (Luo 2010).
+- Stride ≥ 0.5 × 157 µm.
+
+Making the brain produce this pattern is a later step. The asymmetry would be gated posteriorly by each wave (Berni's descending pathway).
