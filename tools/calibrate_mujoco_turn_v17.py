@@ -22,6 +22,9 @@ Readouts and targets as step 27: T3' run heading >= 30 deg; T5 |run heading
 each W: straight forward and backward strides with the thorax on (no cast).
 Eligible: T3', T5, T6. Pick: k = 2 (Lahiri) if eligible, else k = 1; then W
 off (fewer derived parts); then a = 1.0. None -> negative.
+Amendment (first launch crashed with KeyError 'T2' before any result): the
+thoracic homologs take A1's muscle activation rise/decay time constants, as
+they take A1's muscle pattern.
 """
 from __future__ import annotations
 
@@ -63,7 +66,9 @@ def drive(job):
     if mode == "backward":
         timing = {x: timing[y] for x, y in zip(SEGS, reversed(SEGS))}
     p = json.loads(AXIAL.read_text())["parameters"]
-    rise, decay = p["muscle_activation_rise_tau_s_by_segment"], p["muscle_activation_decay_tau_s_by_segment"]
+    rise, decay = dict(p["muscle_activation_rise_tau_s_by_segment"]), dict(p["muscle_activation_decay_tau_s_by_segment"])
+    for t_seg in ("T2", "T3"):  # thoracic homologs take A1's activation time constants
+        rise[t_seg], decay[t_seg] = rise["A1"], decay["A1"]
     body = MujocoLarvaBody(params=MujocoBodyParameters(
         drag_backward_n_s_per_m=1.0, drag_lateral_n_s_per_m=1.0, drag_forward_n_s_per_m=1.0,
         pitch_stiffness_scale=0.1, swing_traction_fraction=0.1, adhesion_n_per_node=1e-5, ground_stick_force_n=7e-6,
