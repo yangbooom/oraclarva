@@ -440,3 +440,21 @@ With the step-11 body, head sweeps (about 50°) and bent frames (18-22%) come cl
   - sweeps per turn are about 2 (L1 about 1.5);
   - turn angles are small (12°);
   - speed is 22.7 µm/s.
+
+### Step 12 held-out (seeds 100-109, no odor, 60 s) and shuffle control
+
+`heldout_v2/run.sh`. Intact v7 brain vs the three block-shuffled fits:
+
+| brain | turns /min | head sweep | bent ≥ 30° | sweeps / turn | turn angle | run (s) | net speed (µm/s) | A27h:A4 /min |
+|---|---|---|---|---|---|---|---|---|
+| **intact** | **4.4 ✓** | **54.5° ✓** | **24% ✓** | 2.23 | 15.8° | 4.2 | 18.8 ✗ | 10.8 |
+| shuffle 1 | 4.5 ✓ | 35.9° ✗ | 21% ✗ | 3.98 | 22.0° | 2.5 | 23.4 ✗ | 11.5 |
+| shuffle 2 | 3.5 ✓ | 40.0° ✗ | 26% ✓ | 5.69 | 20.5° | 2.3 | 20.9 ✗ | 10.7 |
+| shuffle 3 | 8.3 ✗ | 30.9° ✗ | 10% ✗ | 2.47 | 10.3° | 2.9 | 20.8 ✗ | 11.2 |
+| paper | 2.4-4.75 | 53-57° (L2) | 22.5-37.5% (L1) | ~1.5 (L1) | | | 25.7-38.2 (L1) | |
+
+**Movement specificity:** for the first time, the intact connectome shows movement the shuffles do not. Only the intact brain meets all three bend measures (turn rate, head sweep, bent fraction). No shuffle reaches the L2 head-sweep band, and the shuffles cast more often per turn and run for shorter periods.
+
+**Crawling is not specific:** all four brains produce the forward wave at the same rate (A27h:A4 about 11 /min).
+
+**Net speed fails:** 18.8 µm/s is below the L1 crawl band. Net speed is displacement over 60 s, so it includes turning time. Waves at 12 /min times the calibrated stride of 156 µm give about 31 µm/s on straight runs. A run-only speed is pre-registered from step 13 on (`speed_1s`).
