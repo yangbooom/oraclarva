@@ -34,6 +34,8 @@ FORWARD_WAVE = WAVE_SEGMENTS
 BACKWARD_WAVE = tuple(reversed(WAVE_SEGMENTS))
 AXIAL_SEGMENTS = BACKWARD_WAVE
 T3_CONTACT_PROXY_NODE = "motor_proxy:T3_transverse_backward"
+MOUTH_HOOK_MOTOR_NODE = "motor:SEZ:MHD"
+MOUTH_HOOK_DRIVE_SEGMENTS = ("A4", "A3", "A2")
 
 
 def default_axial_locomotion_path() -> Path:
@@ -322,6 +324,15 @@ class AxialLocomotionProtocol:
         self.sez_dn1_enabled = float(config["parameters"].get("sez_dn1_inhibitory_current_a", 0.0)) > 0.0
         if self.sez_dn1_enabled:
             labels.append("descending:SEZ-DN1")
+        # Mouth-hook depressor motor neuron (SEZ, maxillary nerve MHD-A/B/C,
+        # Miroschnikow et al. 2018). Derived drive from the forward premotor
+        # of A4-A2, so the hooks engage while a forward wave runs through the
+        # mid abdomen and release as it reaches A1 (Heckscher et al. 2012; the
+        # snapshot's MHD inputs are too sparse to wire from the connectome).
+        # Off unless ``mouth_hook_motor_current_a`` > 0.
+        self.mouth_hook_enabled = float(config["parameters"].get("mouth_hook_motor_current_a", 0.0)) > 0.0
+        if self.mouth_hook_enabled:
+            labels.append(MOUTH_HOOK_MOTOR_NODE)
         labels.extend(sorted(projection.source_node_ids))
         if len(labels) != len(set(labels)):
             raise ValueError("axial neural labels must be unique")
@@ -405,6 +416,15 @@ class AxialLocomotionProtocol:
                         self.index_by_id[f"premotor:A27h:{segment}"],
                         float(p["sez_dn1_inhibitory_current_a"]),
                         kind="inhibitory",
+                    )
+                )
+        if self.mouth_hook_enabled:
+            for segment in MOUTH_HOOK_DRIVE_SEGMENTS:
+                synapses.append(
+                    Synapse(
+                        self.index_by_id[f"premotor:A27h:{segment}"],
+                        self.index_by_id[MOUTH_HOOK_MOTOR_NODE],
+                        float(p["mouth_hook_motor_current_a"]),
                     )
                 )
         for segment, sources in self.gvli_inputs.items():

@@ -194,3 +194,22 @@ def _dorsal_ventral_onset_gap(delays: bool) -> float:
 def test_backward_dorsal_motor_delay_is_off_by_default_and_delays_dorsal_onset():
     assert abs(_dorsal_ventral_onset_gap(False)) < 0.01
     assert _dorsal_ventral_onset_gap(True) == pytest.approx(0.35, abs=0.02)
+
+
+def test_mouth_hook_motor_neuron_is_off_by_default_and_fires_only_in_forward_waves():
+    from oraclarva.axial import MOUTH_HOOK_MOTOR_NODE
+
+    assert MOUTH_HOOK_MOTOR_NODE not in AxialLocomotionLarva().protocol.labels
+    counts = {}
+    for touch in ("posterior", "anterior"):
+        config = load_axial_locomotion_config()
+        config["parameters"]["mouth_hook_motor_current_a"] = config["parameters"]["motor_current_a"]
+        result = AxialLocomotionLarva(config).run(
+            posterior_touch=touch == "posterior",
+            anterior_touch=touch == "anterior",
+            duration_s=4.0,
+            record_trajectory_interval_s=None,
+        )
+        counts[touch] = result.spike_counts.get(MOUTH_HOOK_MOTOR_NODE, 0)
+    assert counts["posterior"] >= 1
+    assert counts["anterior"] == 0

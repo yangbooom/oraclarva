@@ -983,6 +983,7 @@ class AxialSteeringLarva:
         coupling = self.axial_config["named_fiber_body_coupling"]
         contact = self.axial_config["continuous_ground_contact"]
         dt = float(p["dt_s"])
+        self._mouth_hook = 0.0
         duration = float(p["duration_s"] if duration_s is None else duration_s)
         steps = round(duration / dt)
         if steps <= 0:
@@ -1289,6 +1290,17 @@ class AxialSteeringLarva:
             last_retention, _ = self.axial._contact_retention(contact_activation)
             if self.body_engine == "mujoco":
                 fiber_activations = activation.activations
+                if self.protocol.mouth_hook_enabled:
+                    # MHD spike -> hook excitation 1, decaying over one
+                    # intersegmental delay (the next premotor re-excites it)
+                    from .axial import MOUTH_HOOK_MOTOR_NODE  # noqa: PLC0415
+                    from .mujoco_body import MOUTH_HOOK_CHANNEL  # noqa: PLC0415
+
+                    tau = float(self.axial_config["parameters"]["intersegmental_delay_s"])
+                    self._mouth_hook *= exp(-dt / tau)
+                    if MOUTH_HOOK_MOTOR_NODE in self.protocol.last_spiked_labels:
+                        self._mouth_hook = 1.0
+                    fiber_activations = {**fiber_activations, MOUTH_HOOK_CHANNEL: self._mouth_hook}
                 if self.thoracic is not None:
                     fiber_activations = {
                         **fiber_activations,
