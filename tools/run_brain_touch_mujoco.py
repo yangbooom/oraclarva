@@ -17,7 +17,8 @@ centroid along the anatomical forward axis at touch time (mid -> head),
 - backup: < -20 um over the 5 s after the touch;
 - forward resumption: > +20 um in the 10 s after that window.
 Windows are whole wave periods (about 5 s) because the MuJoCo centroid
-oscillates within a cycle. Also reported (diagnostic, not a criterion): the
+oscillates within a cycle; ``--backup-window-s`` / ``--resume-window-s``
+change them (default 5 / 10 s, step 15; touch_v5 uses 10 / 15 s). Also reported (diagnostic, not a criterion): the
 maximum centroid speed over 0.5 s windows; > 500 um/s flags a slide (L1
 crawling is ~90 um/s; step 21b defect). The -20/+20 um thresholds are those of
 ``run_brain_body_crawl.py``; the spontaneous condition gives the false-positive
@@ -86,7 +87,8 @@ def run_one(job):
     i0 = at(a["touch_at"])
     fwd = nodes[i0][0] - nodes[i0][mid]
     fwd = fwd / max(1e-9, float(np.linalg.norm(fwd)))
-    i1, i2 = at(a["touch_at"] + 5.0), at(a["touch_at"] + 15.0)
+    wb, wr = a.get("backup_window_s", 5.0), a.get("resume_window_s", 10.0)
+    i1, i2 = at(a["touch_at"] + wb), at(a["touch_at"] + wb + wr)
     backup_um = float((centers[i1] - centers[i0]) @ fwd)
     resume_um = float((centers[i2] - centers[i1]) @ fwd)
     pre = at(a["touch_at"] - 5.0)
@@ -135,6 +137,8 @@ def main(argv=None) -> int:
     parser.add_argument("--duration-s", type=float, default=30.0)
     parser.add_argument("--touch-at", type=float, default=12.0)
     parser.add_argument("--touch-s", type=float, default=0.5)
+    parser.add_argument("--backup-window-s", type=float, default=5.0)
+    parser.add_argument("--resume-window-s", type=float, default=10.0)
     parser.add_argument("--touch-hz", type=float, default=150.0)
     parser.add_argument("--orn-max-hz", type=float, default=150.0)
     parser.add_argument("--steering-current-a", type=float, default=2e-10)
@@ -148,7 +152,7 @@ def main(argv=None) -> int:
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
-    keys = ("duration_s", "touch_at", "touch_s", "touch_hz", "orn_max_hz", "steering_current_a", "forward_current_a", "mdn_current_a")
+    keys = ("duration_s", "touch_at", "touch_s", "backup_window_s", "resume_window_s", "touch_hz", "orn_max_hz", "steering_current_a", "forward_current_a", "mdn_current_a")
     params = {k: getattr(args, k) for k in keys}
     params.update(nav.body_params(args))
     jobs = [(s, c, params) for c in args.conditions for s in args.seeds]
