@@ -17,7 +17,9 @@ centroid along the anatomical forward axis at touch time (mid -> head),
 - backup: < -20 um over the 5 s after the touch;
 - forward resumption: > +20 um in the 10 s after that window.
 Windows are whole wave periods (about 5 s) because the MuJoCo centroid
-oscillates within a cycle. The -20/+20 um thresholds are those of
+oscillates within a cycle. Also reported (diagnostic, not a criterion): the
+maximum centroid speed over 0.5 s windows; > 500 um/s flags a slide (L1
+crawling is ~90 um/s; step 21b defect). The -20/+20 um thresholds are those of
 ``run_brain_body_crawl.py``; the spontaneous condition gives the false-positive
 rate of the same readout.
 """
@@ -88,7 +90,11 @@ def run_one(job):
     backup_um = float((centers[i1] - centers[i0]) @ fwd)
     resume_um = float((centers[i2] - centers[i1]) @ fwd)
     pre = at(a["touch_at"] - 5.0)
+    # slide diagnostic (step 21b defect): max centroid speed over 0.5 s windows
+    k = max(1, int(round(0.5 / SAMPLE_S)))
+    speeds = np.linalg.norm(centers[k:] - centers[:-k], axis=1) / (times[k:] - times[:-k])
     return {
+        "max_speed_0_5s_um_s": round(float(speeds.max()), 1) if speeds.size else 0.0,
         "seed": seed,
         "condition": condition,
         "pre_touch_forward_um_5s": round(float((centers[i0] - centers[pre]) @ fwd), 1),
@@ -116,6 +122,7 @@ def summarize(rows):
             "displacement_5_15s_um_median": float(np.median([r["displacement_5_15s_um"] for r in rs])),
             "pre_touch_forward_um_5s_median": float(np.median([r["pre_touch_forward_um_5s"] for r in rs])),
             "axial_mdn_spikes_mean": float(np.mean([r["axial_mdn_spikes"] for r in rs])),
+            "runs_with_slide_over_500_um_s": int(sum(r.get("max_speed_0_5s_um_s", 0.0) > 500.0 for r in rs)),
         }
     return out
 
