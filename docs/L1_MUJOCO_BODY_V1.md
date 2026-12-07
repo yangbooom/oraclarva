@@ -766,3 +766,15 @@ Forward / backward stride in µm per cycle, with the reverse/forward ratio in br
 - **What closes the gap:** a mechanism that adds stride in forward crawling only. Heckscher 2012 (L1) names one: mouth-hook anchoring by head muscles in the forward piston phase. It is neural, driven from the SEZ, and the body has no such mechanism.
 
 **Step 21 plan:** literature and snapshot first. Find which L1 neurons drive the mouth hooks during forward crawling, and whether the snapshot holds them. Only then build a neurally driven head anchor and pre-register its test.
+
+### Step 21, snapshot check: mouth-hook motor neurons
+
+- **Present:** mouth-hook elevator (MHE-A/B/C) and depressor (MHD-A/B/C) motor neurons on both sides, maxillary nerve, Miroschnikow et al. 2018.
+- **Inputs barely reconstructed:** the 12 motor neurons receive 64 synapses from 22 partners in total. The largest partners are "Premotor for PaN + MN" (14), a thoracic local interneuron, T19v_t1 and SEZ-IN-A04. Only 9 of those synapses come from neurons in the brain LIF model.
+- **Consequence:** the snapshot cannot supply a connectome-driven mouth-hook rhythm. A mouth-hook anchor has to be a derived, documented coupling, in the same class as the thoracic homologs of PR #59.
+
+**Design for pre-registration (not run yet):**
+1. **Effector:** a head-node anchor. MHD (depressor) activation raises the head node's resistance to backward sliding, so the hooks are engaged.
+2. **Drive:** a derived synapse from the anterior-most forward premotor (A27h:A1) to MHD, so the hooks engage when the forward wave reaches the head. This matches Heckscher 2012: the head anchors while the next wave runs.
+3. **Direction specificity:** backward waves (MDN → A18b) have no MHD drive, so reverse crawling is unchanged.
+4. **Test:** the step-20 targets, with ground settings restricted to the T2-passing set. The rule is fixed before running.
