@@ -161,6 +161,13 @@ def load_axial_steering_config(
 #   resting PDM-DN rate. The neurons are reduced and unidentified.
 OTHER_SIDE = {"left": "right", "right": "left"}
 
+
+def _sum_currents(a: Mapping[str, float], b: Mapping[str, float]) -> dict[str, float]:
+    out = dict(a)
+    for key, value in b.items():
+        out[key] = out.get(key, 0.0) + value
+    return out
+
 CAST_BODY_PARAMETERS: dict[str, Any] = {
     "active_curvature_gain": 0.18,
     "contralateral_relaxation_s_1": 10.0,
@@ -552,6 +559,7 @@ class BilateralSteeringCircuit:
                 )
         spikes = self.network.step(external)
         spiked = tuple(self.labels[index] for index in spikes)
+        self.last_spiked = spiked
         if self.cast is not None:
             for side in SIDES:
                 if f"cast:{side}" in spiked:
@@ -814,7 +822,8 @@ class AxialSteeringLarva:
 
                 body_options["thoracic_homolog_segments"] = thoracic
                 self.thoracic = ThoracicMotorPool(
-                    self.axial.projection, self.axial_config["parameters"], thoracic
+                    self.axial.projection, self.axial_config["parameters"], thoracic,
+                    forward_wave=bool(self.config["parameters"].get("thoracic_forward_wave", False)),
                 )
             mujoco_parameters = MujocoBodyParameters(**body_options)
             self.body = MujocoSteeringBody(MujocoLarvaBody(params=mujoco_parameters))
@@ -825,6 +834,25 @@ class AxialSteeringLarva:
             )
         elif self.body_engine != "xpbd":
             raise ValueError("body_engine must be xpbd or mujoco")
+        # Turn hold (src/oraclarva/turn_hold.py; step 30): off unless configured.
+        self.turn_hold = None
+        hold = self.config["parameters"].get("turn_hold")
+        if hold:
+            from .turn_hold import TurnHoldRegister  # noqa: PLC0415
+
+            thor = self.thoracic.segments if self.thoracic is not None else ()
+            abdominal = tuple(sorted(AXIAL_SEGMENTS, key=lambda x: int(x[1:])))  # A1 first
+            order = tuple(x for x in ("T1", "T2", "T3") if x in thor) + abdominal
+            sources: dict = {}
+            for m in self.axial.projection.mappings:
+                sources.setdefault((m.segment_id, m.side), []).append(m.source_node_id)
+            if self.thoracic is not None:
+                for m in self.thoracic.projection.mappings:
+                    sources.setdefault((m.segment_id, m.side), []).append(m.source_node_id)
+            window = tuple(hold.get("cast_window") or (order[:4] if thor else order[:3]))
+            self.turn_hold = TurnHoldRegister(order, window, {k: sorted(set(v)) for k, v in sources.items()},
+                                              float(hold["hold_current_a"]), int(hold.get("shift", 2)),
+                                              recruit_fraction=float(hold.get("recruit_fraction", 1.0)))
         group_by_fiber = {
             item.fiber_id: item.spatial_group for item in self.coupling.geometries
         }
@@ -984,6 +1012,8 @@ class AxialSteeringLarva:
         contact = self.axial_config["continuous_ground_contact"]
         dt = float(p["dt_s"])
         self._mouth_hook = 0.0
+        self._hold_currents: dict[str, float] = {}
+        self._hold_origins: dict[str, dict] = {}
         duration = float(p["duration_s"] if duration_s is None else duration_s)
         steps = round(duration / dt)
         if steps <= 0:
@@ -1123,9 +1153,14 @@ class AxialSteeringLarva:
                 descending_spikes=bridge_counts,
                 additional_motor_current_by_source=(
                     circuit_frame.motor_current_by_source
+                    if self.turn_hold is None
+                    else _sum_currents(circuit_frame.motor_current_by_source,
+                                       {k: v for k, v in self._hold_currents.items() if not k.startswith("derived_thoracic")})
                 ),
                 additional_motor_origin_by_source=(
                     circuit_frame.motor_origin_by_source
+                    if self.turn_hold is None
+                    else {**self._hold_origins, **circuit_frame.motor_origin_by_source}
                 ),
                 side_relaxation_impulse_by_channel=(
                     circuit_frame.contralateral_relaxation_by_channel
@@ -1311,8 +1346,24 @@ class AxialSteeringLarva:
                                 side: self.protocol.side_relaxation_drive.get(("A1", side), 0.0)
                                 for side in SIDES
                             },
+                            a27h_a1_spiked="premotor:A27h:A1" in self.protocol.last_spiked_labels,
+                            extra_current_by_source=(
+                                None if self.turn_hold is None
+                                else {k: v for k, v in self._hold_currents.items() if k.startswith("derived_thoracic")}
+                            ),
                         ),
                     }
+                if self.turn_hold is not None:
+                    for side in SIDES:
+                        if f"cast:{side}" in getattr(self.circuit, "last_spiked", ()):
+                            self.turn_hold.cast_spike(side, time_s, dt)
+                    waves = [x.split(":")[-1] for x in self.protocol.last_spiked_labels if x.startswith("premotor:A27h:")]
+                    if self.thoracic is not None:
+                        waves += list(self.thoracic.last_premotor_segments)
+                    for segment in waves:
+                        self.turn_hold.wave_spike(segment, time_s, dt)
+                    self._hold_currents = self.turn_hold.motor_currents()
+                    self._hold_origins = {k: v for k, v in self.turn_hold.motor_origins().items() if not k.startswith("derived_thoracic")}
                 self.body.set_fiber_activations(fiber_activations)
             self.body.step(
                 dt,
