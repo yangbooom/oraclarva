@@ -886,3 +886,31 @@ Eight settings are eligible. All of them have swing traction 0.1 and no dorsal l
 **The Heckscher reverse lag:** every setting with the 0.35 s reverse lag fails T2. Backward is −14 to −42 µm because the body arches about 50 µm. The model can match the L1 reverse stride, or it can match the L1 reverse muscle timing, but not both. The likely cause is the body's dorsoventral muscle geometry (pitch moment arms), which has never been checked against data. This is recorded as open. The step-19b delays stay in the code but are off.
 
 **Brain-driven touch battery on body v1.3:** `touch_v4/run.sh`, step-15 criteria unchanged.
+
+## Step 23b result: touch battery on body v1.3 (`touch_v4`), FAIL
+
+| condition | backups | forward resumes | median 0-5 s (µm) | median 5-15 s (µm) | slides > 500 µm/s |
+|---|---|---|---|---|---|
+| spontaneous | 1/10 | 1/10 | +32.7 | +83.9 | 0 |
+| head touch | **0/10** | 0/10 | +13.7 | **−12.9** | 0 |
+| head touch, MDN lesion | 2/10 | 1/10 | +33.9 | +60.1 | 0 |
+
+- **The body defect is gone.** Every run's maximum centroid speed is ≤ 180 µm/s.
+- **Touch changes the motion, but too late and too little.** The 5-15 s displacement turns negative (−12.9 µm, against +83.9 spontaneous), but no run crosses −20 µm in the first 5 s.
+- **Brain-driven forward crawling is slow.** The pre-touch median is 29.6 µm per 5 s; the body-only drive gives +157 per 5 s cycle.
+- **Brain-free on this body** (axial chain only, not a selection): anterior touch moves −57 µm by 4 s and −164 µm by 12 s; posterior touch moves +300 µm in 15 s.
+
+**Seed 100 trace (head touch):**
+
+- **Neural events:** MDN and Pair1 fire at 12.0 s and 14.1 s, and each A18b backward wave reaches A6 about 3 s later. No forward wave restarts before 24 s, so forward resumption fails.
+- **Body over the same window:** the centroid moves +28 µm forward while the two backward waves run.
+
+**Diagnosis:**
+
+1. **Waves collide.** A forward wave had started 0.13 s before the touch (A27h:A6 at 11.87 s). Pair1 stops its later segments, but the posterior segments were already contracting when the reverse wave started at A1.
+2. **Non-wave activity moves the body.** Between 10 and 12 s, before the touch, the body moved 40 µm backward. Casts (one side of A1-A3 held at 0.8-1.0 for about 4 s from 15 s) and tonic anterior activity also move it. The symmetric ground does not convert this activity into forward motion, as the old asymmetric drag did. The brain loop's casting therefore now decides net displacement, in either direction.
+
+**Next:**
+
+1. The oracle chemotaxis test on body v1.3 (`chemo_v13`, pre-registered) runs now. It is the functional test of casting and turning on this body.
+2. Touch: analyse all seeds for the phase of the ongoing forward wave at touch time. The L1 literature says a head touch during crawling stops the forward wave and reverses (Kernan / Titlow), so a fixed 0-5 s readout favours touches that arrive between waves. Any change to the readout is pre-registered first.
