@@ -1586,3 +1586,36 @@ A single pass is weak (four cells, binomial p ≈ 0.06 each) and goes to confirm
 **Secondary (reported, not judged):** NI, |turn| median and p90, sweeps per turn, cast spikes per side.
 
 **Plumbing:** the navigation and touch tools now pass the run seed into `make_larva`, which seeds the background.
+
+### Step 35c result: FAIL as pre-registered (too few turns); direction is chosen correctly
+
+| gate g | bias b | turns improving bearing | no-odor turns per minute (3 runs) | NI | \|turn\| median / p90 |
+|---|---|---|---|---|---|
+| 2.4e-11 | 0 | 5/6 | 2.67 | 0.120 | 34° / 63° |
+| 3.6e-11 | 0 | 8/8 | 4.67 | 0.122 | 23° / 55° |
+| 4.8e-11 | 0 | 2/2 | 2.33 | 0.059 | 65° / 71° |
+| 2.4e-11 | 3e-11 | 8/13 | 2.33 | 0.154 | 24° / 55° |
+
+No cell reaches 20 gradient turns, so none passes; step 35d (confirmation) does not run.
+
+**Reading** (checked against the per-run rows):
+- **Direction is chosen by acceptance alone.** With b = 0, oracle gate, and steering current 0 (no lateral information anywhere), turns go towards the gradient side:
+  - from 90° every turn but one is negative; from 270° every turn is positive;
+  - 15/16 turns turn towards up-gradient;
+  - the dominant cast side flips with bearing in all 6 b = 0 gradient runs: left-dominant at 90°, right-dominant at 270° (e.g. 1378/863 vs 666/947).
+  - In no-odor runs the turn sign is mixed.
+  - This is the L1 mechanism (Gomez-Marin & Louis 2014), shown here with the ideal oracle signal only.
+- **Turns are now L1-sized** (median 23–34°, against about 10° under the old steering-DN casts).
+- **The failure is cast termination.** In gradient runs the larva casts for very long:
+  - 15–50 head sweeps per turn, against 1–3 in L1;
+  - 700–3000 cast spikes per side, against 100–470 without odor.
+  - So there are only 0–4 turns per 120 s run, and NI stays about 0.12.
+  - Odor rising on an up-gradient sweep does not end the cast quickly enough.
+- **Metric artifact.** In no-odor runs the "turns improving" count is meaningless. The reference direction is 0° and the larva starts at 180°, so every turn "improves". It was never used as a criterion. In gradient runs the start is at ±90°, which is symmetric, and the turn signs confirm the reading.
+
+**Next (step 36):** why the cast does not end on acceptance. Candidates:
+- the gate trace τ (0.5 s) holds the gate up across the accepting sweep;
+- cast adaptation is too slow;
+- the hold set by each cast keeps re-bending.
+
+Diagnose first, then pre-register.
