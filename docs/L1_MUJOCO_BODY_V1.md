@@ -2172,7 +2172,7 @@ Two more logged re-runs (hold on, g 0.9e-11, logged every 50 ms):
 - Logged every 50 ms: cast spikes, A27h spikes per segment, held segments, all 13 body nodes.
 - Bouts = cast events at least 10 spikes long, with gaps of 1 s or less.
 
-| run | NI | net µm | late \|b\| | bouts | time in bouts | wave arrivals at A1 per min, in bouts vs outside | net heading change |
+| run | NI | net µm | late \|b\| | bouts | time in bouts | A1 wave arrivals per min, in bouts vs outside (misleading; see finding 1) | net heading change (mid→tail axis) |
 |---|---|---|---|---|---|---|---|
 | seed 4, 180° | 0.002 | 278 | 149° | 15 | 19% | 10.8 vs 4.9 | −32° |
 | seed 5, 180° | 0.027 | 803 | 100° | 14 | 17% | 23.4 vs 9.6 | −90° |
@@ -2184,14 +2184,27 @@ Two more logged re-runs (hold on, g 0.9e-11, logged every 50 ms):
 
 The other runs look the same.
 
-**Findings:**
-1. **Crawling does not pause during casts.** In 2 of 3 runs waves reach A1 about twice as often during bouts as outside them. In L1, peristalsis stops while the head sweeps (Lahiri 2011) and resumes in the accepted direction. Here the body crawls through the cast.
-2. **The head never bends.** The first two joints stay at 0.1°. The cast bend (and the held bend) sits in the middle of the body: joints 3–8, the segments the cast window and the contralateral relaxation (A1–A3) act on. L1 casts are anterior bends of the head and thorax over a nearly stationary body.
-3. **Heading change per bout is small:** −22° to +13°, and the following gap adds ±30°. The head-versus-body angle at bout end varies between −43° and +101°, but the body does not follow it.
-4. **The body is more bent between bouts than during them** (the hold's S-shapes; during a bout the contralateral relaxation partly releases it).
+**Findings (corrected after re-analysis; the first draft counted wave arrivals at A1, which mark waves that started about 3 s before):**
+1. **Crawling runs independently of casting.** Wave onsets at the origin (A5) come at the same rate in bouts as overall: 5.4 vs 6.0, 11.6 vs 12.0 and 2.4 vs 3.5 per minute. Crawling neither pauses nor speeds up during a cast. In L1, peristalsis stops while the head sweeps (Lahiri 2011).
+   - The oracle runs make only 6–24 waves per 120 s, against 19–24 under the brain gate in step 39. The oracle also drives SEZ-DN1, which may suppress wave initiation; the step-36 stop-relay entry applies.
+   - The run that made the fewest waves (seed 4, 90°: 7 onsets) turned 0° net.
+2. **The head joints never bend.** Joints at nodes 1–2 stay at 0.1°, while every other joint moves.
+   - The body does have passive yaw hinges at nodes 1–11 (`mujoco_body.py`), so the front is not rigid by construction.
+   - Nothing drives it: cast output goes to A1–A3 only (`steering_segments`, `l1_axial_steering_v1.json`), and thoracic homolog muscles exist only in T2–T3 (`--thoracic-homolog T2 T3`).
+   - The cast bend and the held bend therefore sit at joints 3–8. L1 casts are anterior bends of the head and thorax.
+3. **Casts rotate the body, and the gaps undo it.** Heading here is the rear axis (nodes 9→12), which the hold does not bend:
 
-**Reading:** the model's cast is a mid-body bend made while crawling continues. It is not an anterior head sweep made while crawling pauses. That fits step 36 ("casts swing the whole body"), the small turns, and the lack of turnaround even with an ideal gate. Two neuron-based changes follow from the L1 description and stay within spec §2:
-- **(a) Pause during casts:** cast neurons inhibit forward-wave initiation (an inhibitory premotor onto the wave-origin A27h or its drive). Turning and crawling would then alternate, as in run–cast–run.
-- **(b) Anterior cast bend:** cast output to the anterior hemisegments (the head/T1 joints that never bend now, plus T2–A1), not A1–A3. The accepted head angle then sets the new heading as crawling resumes, and the hold hands that bend back.
+   | run | summed in bouts | summed in gaps | net |
+   |---|---|---|---|
+   | seed 4, 180° | −60° | +43° | −17° |
+   | seed 5, 180° | −118° | +13° | −91° |
+   | seed 4, 90° | −117° | +105° | −1° |
 
-Next: confirm that the first two joints can bend at all (actuators and drive), then pilot (a) and (b) on train seeds with the oracle gate. Readouts: turnaround from 180°, heading change per bout, bent fraction, and NI at 0°.
+   The mid→tail axis, which the hold bends, had hidden this. Centroid track direction over 10 s windows swings by up to ±180°: the larva wanders without progressing.
+4. **The body is more bent between bouts than during them** (the hold's S-shapes).
+
+**Reading:** each cast rotates the body, and the following gap largely reverses it. This is the step-36 observation "casts swing to the rejected side, the hold turns back", now measured on an axis the hold does not bend. The candidate changes are:
+- **(a)** pause waves during casts;
+- **(b)** an anterior cast bend, which would need T1 and thoracic steering drive, a body/neural change that triggers re-scoring of crawl and touch.
+
+Neither is chosen yet. Next: the isolated cast-then-crawl assay (step 26 / 30b tools). Script one calibrated 1.65 s sweep with the hold on and off, and read where the bend forms, its peak angle, and the heading after each following wave, against the 30° calibration. Change one thing at a time.
