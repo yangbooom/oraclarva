@@ -2551,3 +2551,37 @@ Which one depends on the sourced L1 stride.
 - The turn assay strides even less (about 59 µm per wave without hold, about 30 with it).
 
 This item changes S1/S2 from "matches Greaney" to "stride and speed about half of Greaney". It is also the most likely reason a turn cannot be completed. Turn retention needs the bend to be handed back at the stride, and Lahiri's 2 segments per wave assumes a larval stride of about 15% of body length.
+
+### Literature read from user-supplied PDFs (local `data/articles/`, git-ignored)
+
+**Heckscher, Lockery & Doe 2012** (J Neurosci 32:12460, "Characterization of Drosophila larval crawling…")
+- **Animals:** first instar, "newly hatched larvae <1000 µm in average length", in 200 × 200 µm agarose channels, imaged at 4 Hz.
+- **Forward:** stride period "ranged from 0.6 to 2.1 s"; speed "39.5–126.5 µm/s [n = 14]", 88.7 ± 28.8 µm/s; intersegmental phase lag "12 ± 0.2% of the stride cycle/segment".
+- **Reverse:** period 1.2–3.3 s; speed 21.2–88.0 µm/s.
+- **Stride length** is defined as the centroid's net displacement per stride, but no value is reported. Speed × period gives about 90–120 µm, roughly 10–13% of a sub-mm larva.
+- **Speed regulation:** speed is regulated mainly by stride period: speed vs period has slope −71, R² 0.87.
+- **Anchors:** "the head and tail anchor while a body wall wave moves each abdominal segment", and the mouth hooks plant "into the substrate".
+- **Wave order:** each stride starts with a visceral-piston phase (head, gut and tail together, 0–25% of the cycle), then a posterior-to-anterior wave.
+- **Turning is not studied** (channels).
+
+**Gomez-Marin, Stephens & Louis 2011** (Nat Commun 2:441): **third instar** foraging larvae, so not an L1 benchmark.
+- **Turns:** a turn is |dα/dt| > 12° s⁻¹ lasting ≥ 1 s; a head cast is a peak with |θ| > 37°.
+- **Casts per turn** fall off exponentially; > 3 is rare.
+- **Before a turn,** forward locomotion is reduced for 1–3 s.
+- **"Because the body follows the head during forward peristalsis, the last head cast determines the direction of the turn."**
+- **Turn decisions:**
+  - 81.6% of turns start down-gradient (|β| > 90°);
+  - 73.9% reorient toward higher concentration;
+  - about 70% are preceded by a first cast toward high.
+- **Not reported:** turn-angle statistics, run speed and stride.
+
+**Wystrach, Lagogiannis & Webb 2016** (eLife 5:e15504): reanalyses the Gomez-Marin **third-instar** tracks.
+- Peristalsis is about 1.1 Hz; lateral oscillation is about 0.3 Hz and "seems decoupled from the peristalsis motion".
+- "The simultaneous forward peristalsis motion bring[s] the posterior part of the body towards the axis of the anterior part."
+- The model is a kinematic point agent, so it says nothing about body mechanics.
+
+**What converges for L1:**
+- **Stride per wave is about 10–15% of body length:** Heckscher L1 about 10–13% (derived), Greaney L1 153 µm about 15%, Lahiri L2 0.13.
+- **The body follows the head through forward peristalsis** (all three turning papers).
+
+The model's stride is 6.4% in the free crawl and about 2–5% in the turn assay. The stride, not the gate, the hold or the friction law, is the sourced defect that blocks turn completion. **The L1 turn-angle distribution and turnaround time remain unsourced** (both turning papers are L3), so the step-39 L1 bar stays our own bar.
