@@ -1957,3 +1957,34 @@ Open problem: each cast bout throws the body around. Even at 0°, net displaceme
 - **The L1 logic fits the brain's signal:** suppress casting while odor rises (about 5–6 Hz), cast otherwise (about 9 Hz).
   - With f 0, a cast threshold near 7.5 Hz needs g ≈ 150 pA / (7.5 × 0.5) ≈ 4e-11.
   - Next pilot: f 0, g {3.0, 3.6, 4.2}e-11, at 0°/90°/180°.
+
+### Step 38 pilot b (f 0, g 3.0–4.2e-11, train seed 0, 60 s): casting still not suppressed going up
+
+| g | cast spikes 0° / 90° / 180° | NI 0° / 90° / 180° |
+|---|---|---|
+| 3.0e-11 | 859 / 727 / 799 | 0.033 / 0.195 / −0.064 |
+| 3.6e-11 | 992 / 820 / 1153 | 0.065 / 0.185 / 0.094 |
+| 4.2e-11 | 1189 / 1026 / 1463 | 0.028 / 0.132 / −0.014 |
+
+PDM-DN in these runs: 4.1–5.5 Hz.
+
+### Open-loop PDM-DN transfer function (`tools/probe_pdm_transfer.py`; brain only, seeds 0–3, 30 s per condition)
+
+The brain and ORN transducers are those of the chemo_v14 flags. Both sides get the same concentration (a straight run), adapted at c0 = 0.5. The gate trace is PDM-DN spikes per ms, leaky with τ 0.5 s; the threshold proxy is 150 pA; crossings are counted with a 0.5 s refractory.
+
+| dC/dt (per s) | PDM-DN (Hz) | gate p50 / p90 / p99 | crossings/min, g 1.0 / 1.1 / 1.2 / 3.0e-11 |
+|---|---|---|---|
+| −1e-2 (sweep scale) | 8.40 | 8.3 / 11.3 / 13.8 | 5.0 / 11.5 / 17.5 / 20 (above threshold 94% of the time) |
+| −1.6e-3 (down run) | 8.44 | 8.3 / 11.5 / 14.1 | 7.5 / 14.0 / 24.0 / 22 (93%) |
+| 0 (flat) | 8.44 | 8.3 / 11.4 / 14.3 | 4.5 / 10.0 / 18.5 / 20.5 (95%) |
+| +1.6e-3 (up run, 16 µm/s × 100/m) | **3.93** | 3.9 / 6.0 / 8.4 | **0 / 0 / 0** / 46.5 (25%) |
+| +1e-2 (sweep scale) | 0.92 | 0.8 / 2.0 / 6.2 | 0 / 0 / 0 / 0.5 |
+
+**Reading:**
+- **The brain's PDM-DN is a one-sided rising-odor detector.** Flat and falling are identical (about 8.4 Hz). Rising at run speed suppresses it by 55%, and at sweep speed by 89%.
+- **This is the L1 signal:** turning is suppressed while climbing. The brain cannot tell down from flat, but L1 behavior is dominated by that suppression too.
+- **Every gate current tried since step 35 put the threshold below the flat mean,** so the cast generator saw a sustained supra-threshold drive and cast continuously (paced only by adaptation). The original chemo_v14 setting (g 1.2e-11, f 0.5) subtracted half the drive and never crossed.
+- **At g ≈ 1.0e-11 with f 0** the threshold sits in the tail of the flat-odor fluctuations, giving about 4.5–7.5 crossings per minute at flat or falling odor (L1: a few turns per minute) and **0 while climbing**. Turns become discrete, odor-modulated events.
+- Caveat: the proxy ignores the cast neurons' background noise and adaptation. The closed-loop rate will differ, so a pilot is needed.
+
+**Next:** closed-loop pilot with f 0, g {0.9, 1.0, 1.1}e-11, brain gate, train seed 0, at 0°/90°/180°. Then a pre-registered four-bearing assay on fresh seeds: seeds 0–3 are spent for this line of work.
