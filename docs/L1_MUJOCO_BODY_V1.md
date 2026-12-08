@@ -1518,3 +1518,16 @@ Oracle K 300, slow ORN, LIF hold with one side held at a time; seeds 0–1 × 90
 **Next (step 35):** resolve the conflict in a way consistent with L1, where acceptance chooses direction and bilateral input only refines it. Candidates:
 1. **Gate-driven cast initiation** (a pre-registered calibration of gate coupling / tonic fraction onto the cast neurons), so casts start on odor decrease without steering-DN input, then measure direction with steering-DN input as a weak bias.
 2. **Separate ORN channels:** fast for the PDM-DN path, slow for the steering path. Is there anatomical support (different ORN classes or projection neurons per pathway)? This needs a literature and connectome check first.
+
+## Step 35 (pre-registered): gate-driven cast initiation, direction by acceptance
+
+Pre-registered in `tools/calibrate_cast_gate_v20.py` (docstring) before any run.
+- **Setup:** oracle gate K 300; chemo_v14 body with the LIF hold; steering current 0.
+- **Grid:** gate current {2.4, 3.6, 4.8, 6.0}e-11 A × steering-DN → cast bias {0, 3e-11} A.
+- **Runs** (60 s): no odor (seed 0); 90° and 270° (seeds 0–1).
+- **Targets:**
+  - T1: no-odor turn rate between 2.4 and 4.75 per minute.
+  - T2: mean NI > 0.15.
+  - T3: at least 60% of turns improve bearing.
+- **Pick:** smallest bias (acceptance alone first), then smallest gate. The pick then goes to the full oracle assay.
+- **Smoke test** (4 s, not a result): at 3.6e-11 A the gate alone fires the cast neurons (16 left / 16 right). At 1.2e-11 A it did not.
