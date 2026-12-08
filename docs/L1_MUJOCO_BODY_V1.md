@@ -1550,8 +1550,16 @@ Pre-registered in `tools/calibrate_cast_gate_v20.py` (docstring) before any run.
 | 6.0e-11 | 0 | 4.0 | 0.004 | 0.08 (12) |
 | 6.0e-11 | 3e-11 | 0.0 | 0.106 | — (0) |
 
-**Reading** (exploratory: the counts are small, and each no-odor rate comes from one 60 s run):
-- **Acceptance alone can choose direction.** At g 3.6e-11, b 0 — no bilateral input at all — 9 of 10 turns improve bearing, and the no-odor turn rate is in band. Under the old drive, steering-DN-initiated casts improved bearing at chance or worse.
-- **NI stays low**, because a 60 s run from a perpendicular start leaves little time to climb after reorienting.
-- **The bias b suppresses turns**: 0–1 per run at g ≥ 3.6e-11. The bilateral input onto the cast neurons seems to stabilize the run rather than steer it.
-- **Too much gate (6.0e-11) loses direction** (0.08 improving): casts no longer depend on the sweep outcome.
+**Reading** (exploratory; checked against the per-run rows):
+
+- **The "9/10" is not evidence for acceptance.** It is the best of 8 cells, chosen after the fact. Its 10 turns come from 4 runs (2/2, 1/2, 5/5, 1/1). Along g at b = 0 the improving fraction is not monotonic: 1/3, 9/10, 9/13, 1/12.
+- **The b = 0 casts produce no sweeps.** In every b = 0 run, cast:left and cast:right fire exactly the same number of spikes (13/13 … 503/503). With identical drive and no noise, the half-center fires both sides in lockstep instead of alternating, so its turns are not sweep acceptance.
+- **The bias b does not stabilize the run.** At g ≥ 3.6e-11 it gives perpetual casting: 400–1100 cast spikes per side, a 1 s path about 3× longer (2900–4200 µm), and no runs for the turn segmenter to split.
+- **(2.4e-11, 3e-11) is as good a candidate:** NI 0.20–0.30 in every gradient run and 7/7 turns improving. It missed T1 at 2.0 vs 2.4 turns per minute, from one 60 s run, which T1 cannot resolve.
+
+**Next:**
+1. Break the cast generator's left/right symmetry with independent background input to each cast neuron. Tonic background drive is allowed by spec §2. Only then can sweeps alternate when no bilateral input is present.
+2. Then a pre-registered replication (step 35c) on unseen seeds 2–3, 120 s:
+   - primary readout: fraction of turns improving bearing, with a fixed threshold and minimum turn count;
+   - no-odor turn rate from at least 3 runs;
+   - log the \|turn\| distribution, since turn size limits 180° starts.
