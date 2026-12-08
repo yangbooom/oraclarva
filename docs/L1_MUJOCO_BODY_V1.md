@@ -2283,3 +2283,25 @@ There is no stall. The 1-wave run in prep 2 was an artifact of the sweep overlap
 **Step 40 candidate (effector):** a graded cast effector. Head-swing size should scale with the cast bout's spike count, via motor-neuron recruitment that grows with relay activity (as the hold's recruitment fraction does), not one relay burst that recruits all 48 MNs.
 - Pass criteria to be set before building, in this assay: 1–2 spikes give a small bend (e.g. under 20°), a 1.65 s bout gives 52–57° (the calibrated sweep), and step-30b turn and crawl targets still hold.
 - A crawl and touch re-score follows any change.
+
+### Step 40 prep 4: exact dose-response from 1 cast spike (brain-free, no touch)
+
+**Method:** pulses of 2e-9 A into cast:left every 20 ms, from 0.5 s; one pulse gives exactly 1 cast spike. MN = steering motor-neuron spikes, A1–A3 left. Head = head vs body angle.
+
+| cast spikes | relay | premotor | MN spikes | head peak | head at 2, 4, 6, 8, 10, 12 s | time over 30° |
+|---|---|---|---|---|---|---|
+| 1 | 2 | 9 | 48 | 82.4° | 82, 30, 25, 21, 18, 15 | 3.05 s |
+| 3 | 7 | 30 | 192 | 82.6° | 82, 30, 26, 21, 18, 15 | 3.0 s |
+| 6 | 13 | 57 | 312 | 82.7° | 82, 30, 26, 22, 18, 16 | 3.05 s |
+| 16 | 33 | 147 | 624 | 83.2° | 82, 30, 26, 22, 19, 16 | 3.3 s |
+| 61 | 123 | 552 | 2040 | 85.1° | 82, 55, 28, 24, 20, 17 | 4.45 s |
+| 1, hold on | 2 | 9 | 4752 | 82.5° | 82, 74, 72, 70, 68, 67 | 11.3 s |
+| 61, hold on | 123 | 552 | 6900 | 85.1° | 82, 78, 74, 72, 70, 68 | 11.3 s |
+| hold register spike only (no effector) | 0 | 0 | 4704 | 58.9° | 47, 52, 55, 57, 58, 59 | 11.0 s |
+
+**Reading:**
+1. **One cast spike gives a full swing.** One spike in each of the 48 steering MNs saturates the bend (82°). Further spikes raise MN spikes 40-fold and the bend by 3°. The saturation is at the muscle or body. The only grading lever left is recruitment (how many MNs fire), which the hold already uses: step-30b fraction 0.25, 0.5 and 0.75 gave heads of 23–26°, 36° and 43°.
+2. **The hold is also all-or-none per spike.** One register spike holds 59° at rest (fraction 0.5; without waves the bend is never shifted out). With the effector it holds 67–74°. A graded effector alone would therefore not stop blips from causing large held bends.
+3. **The capacity reference** (53–57°, L2 first head sweeps, Lahiri 2011; used since step 11) is exceeded by a single spike. The L1 scorecard target for posture is bent ≥ 30° in 22.5–37.5% of frames (Almeida-Carvalho 2017). Step 39 gave 43–65%, gate-off 0%.
+
+**Step 40 direction (to pre-register before building):** grade both the cast effector and the hold by cast activity, through recruitment (size principle: steering premotor and hold neurons split into levels with staggered thresholds, each driving a share of the MNs). A blip then recruits a small share and a sustained bout recruits all. Pass criteria are curves in this assay with the hold on: head bend and turn against cast spike count, from 1 to about 60. Then a gate re-pilot on train seeds, since steering at g 0.9e-11 relied on blips setting full holds.
