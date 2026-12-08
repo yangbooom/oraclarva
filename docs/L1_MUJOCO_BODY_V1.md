@@ -1497,3 +1497,24 @@ Oracle K 300, slow ORN, LIF hold with one side held at a time; seeds 0–1 × 90
 - The backup itself runs largely through the nerve-cord route (anterior touch → MDN), which does not depend on the brain. Shuffles therefore keep partial backups.
 - What the intact brain adds: faster crawling (2.4× shuffle 1 and 1.6× shuffle 2), and no spontaneous reversals (0/10, against 1/10 and 4/10).
 - **None of the three shuffles meets all four touch_v5 criteria.** Shuffles 1 and 3 fail forward resumption (3/10, 2/10). Shuffle 2 fails the spontaneous false-positive bound (4/10). Only the intact connectome passes all four (step 32).
+
+### Step 34 diagnostics 2–3: the blocker is the ORN conflict, not the latch
+
+**Convex side under the fast ORN** (the same score on the step-33 episodes: 4 runs, 78 episodes):
+- The convex side matches up-gradient in **19/78 (24%)**: the head is bent *towards* up-gradient at cast end in 76%. Under the slow ORN it was the reverse (convex side 78%).
+- So the end-of-cast posture reflects which side the bilateral steering path picked. It is not an acceptance-timing signal of its own.
+- **The convex-side latch is shelved.** It was also chosen after seeing the data, as the fourth candidate.
+
+**Acceptance-only control** (slow ORN, oracle gate, steering current 0 and cast-steering input 0; seeds 0–1 × 90°/270°):
+- **No cast episode in any run.** NI is 0.0 in all four; that fits straight crawling at perpendicular bearings, though displacement was not logged.
+- The oracle gate alone never brings the cast neurons to threshold. Estimate: net gate trace about 3 × 1.2e-11 A ≈ 40 pA, against about 150 pA needed. This matches the earlier brain-gate record (L1_DERIVATIVE_ORN_CHEMOTAXIS section 8, diagnostic A).
+
+**Structural finding**
+- **In every chemo run so far, the steering-DN input started the casts; the gate only permitted them.** The bilateral path therefore owns both cast initiation and direction.
+- The ORN demands conflict:
+  - the gate (PDM-DN) needs the fast derivative ORN to detect a sweep;
+  - the steering path needs the slow level-like ORN, or it reports d(C_L − C_R)/dt and steers down-gradient.
+
+**Next (step 35):** resolve the conflict in a way consistent with L1, where acceptance chooses direction and bilateral input only refines it. Candidates:
+1. **Gate-driven cast initiation** (a pre-registered calibration of gate coupling / tonic fraction onto the cast neurons), so casts start on odor decrease without steering-DN input, then measure direction with steering-DN input as a weak bias.
+2. **Separate ORN channels:** fast for the PDM-DN path, slow for the steering path. Is there anatomical support (different ORN classes or projection neurons per pathway)? This needs a literature and connectome check first.
