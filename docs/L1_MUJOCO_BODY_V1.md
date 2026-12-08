@@ -1339,3 +1339,23 @@ The step-30b result therefore holds for a neuron-based implementation, and the r
 - **Side conventions check out.** The left odor sensor lies on the CCW side of the heading, and left fibers bend the head CCW (+37.7°). This is not a sign inversion.
 - **Working hypothesis (not yet tested):** casting stops on dC/dt > 0. That happens while the head is *moving* towards the up-gradient side but still *bent* towards the other side, so the end-of-cast posture is the wrong one to latch.
 - A larger diagnostic (2 seeds × 90°/270° × 120 s) is running.
+
+## Step 32 (pre-registered): touch confirmation with the step-30 flags (touch_v6)
+
+**Regression check touch_v5r** (exploratory; seeds 100–109; configuration as touch_v5 plus the step-30 flags, no turn hold):
+
+| | touch_v5 | touch_v5r |
+|---|---|---|
+| head-touch backups | 3/10 | 8/10 |
+| forward resumes | 3/10 | 6/10 |
+| spontaneous backups | 1/10 | 1/10 |
+| MDN-lesion backups | 1/10 | 1/10 |
+| median displacement 0–10 s after touch | +4 µm | −60 µm |
+| pre-touch forward speed | 29.6 µm / 5 s | 76.8 µm / 5 s |
+
+- This meets all four touch_v5 criteria. It was not pre-registered and the seeds have been seen, so it does not count as a pass.
+
+**touch_v6 confirmation** (pre-registered in the run script before any run):
+- **Configuration:** exactly the touch_v5r no-hold configuration, on fresh seeds 110–119.
+- **Criteria:** touch_v5's.
+- **Shuffle controls:** fits 1–3, run whatever the outcome.
