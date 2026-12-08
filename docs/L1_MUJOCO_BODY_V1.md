@@ -1729,3 +1729,22 @@ Same setup as the step-35c cell (g 3.6e-11, b 0, steering current 0, LIF hold, c
 - **Cast laterality is weak** (52/48) and has the opposite sign to the oracle (whose dominant side was the rejected one, about 60/40). Since the bout's last spike, not dominance, carries the decision, this neither confirms nor refutes transfer.
 - **NI 0.17 / 0.24 is not worse than the oracle cell** (0.06–0.12 on the same seed), with no lateral input anywhere. This needs replication before it means anything.
 - **Implication for step 36:** a tonic fraction tuned on the oracle baseline will not transfer as-is. The brain's PDM-DN has its own baseline (odor-presence dependent), so the subtraction must be set against the brain's rate. The tonic trace adapts to whatever the rate is (τ 2 s), so f 1.0 may transfer better than a fixed offset would.
+
+### Step 36 result: FAIL (no cell passes); f 1.0 at g 3.6e-11 misses only on NI
+
+| cell | no-odor bouts per minute (blips per run) | gradient bouts per minute | NI | late \|bearing\| (s4 90°, s4 270°, s5 90°, s5 270°) | beats control | persistence per run (°) | onsets after a decrease |
+|---|---|---|---|---|---|---|---|
+| control f 0.5, g 3.6e-11 | 5.45 (0.7) | 13.2 | 0.042 | 95, 94, 9, 22 | — | −2.7, −0.5, 7.3, 1.7 | 51/101 |
+| **f 1.0, g 3.6e-11** | **0.0 (11)** | **3.5** | **0.122** | 70, 21, 15, 11 | **3/4** | **1.4, 9.4, 9.2, 6.6** | 15/27 |
+| f 1.0, g 4.8e-11 | 1.1 (15) | 8.4 | 0.064 | 95, 96, 12, 11 | 2/4 | −2.2, −0.6, −0.8, 4.9 | 39/64 |
+| f 1.0, g 6.0e-11 | 3.3 (16) | 9.8 | 0.077 | 10, 97, 10, 38 | 1/4 | 4.2, −1.8, 2.5, 3.6 | 45/75 |
+
+**Reading** (seeds 4–6, unseen; not a pass):
+- **f 1.0, g 3.6e-11 fails only on N** (0.122 vs 0.15). It passes the other three criteria (beats control 3/4, B 0 ≤ 4.75, N > control 0.042).
+  - Its bouts become odor-dependent: 3.5 per minute in the gradient vs 0 without odor, in the L1 range for the gradient.
+  - Persistence is positive in all 4 runs (median 6.6–9.4° in three), against −2.7 to +7.3 in the control. So fewer bouts lets each decision stick.
+- **The same cell at higher g is worse:** bouts return to 8–10 per minute and persistence goes back to about 0. **Sparse bouts are the lever**, not the tonic fraction alone.
+- **Onsets are still not clearly odor-triggered:** 50–60% are preceded by dC/dt < 0 in every cell. The f 1.0 bouts may be started by noise plus a gate that falls less on rising odor, rather than by decrease events.
+- **With no odor at f 1.0 the larva hardly casts** (0 bouts and 9–13 blips per run, against about 3 turns per minute in L1 at rest). Each blip spike still sets the hold, since a single cast spike sets it.
+- **Seed matters a lot:** seed 4 at 90° stays at about 90° in 3 of 4 cells, and seed 5 aligns in every cell.
+- **The remaining gap is gain per decision.** About 7° per bout at about 3.5 bouts per minute, from a perpendicular start, gives only about 25° per minute of reorientation. L1 turns are 30–60°.
