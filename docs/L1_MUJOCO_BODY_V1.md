@@ -2520,3 +2520,23 @@ Both need care with spec §2 (neuron-driven).
 - In this assay the net is about 1185 µm per 20 waves without the hold (about 59 µm per wave) and about 30 µm per wave with it, i.e. about 0.4–0.8 segments per wave. The register moves the bend back 2.5–5× faster than the body crawls through it.
 - This fits shift 1 keeping twice the single-cast turn, and the shorter delay (larger stride) turning faster early at shift 2.
 - A node-position log (bend apex in world coordinates per wave) is next to confirm.
+
+**Node-position log: does the bend stay put in the world?** One cast at 5 s, 30 s run. Body length is 1290 µm along the nodes (108 µm per segment). Stride is head-node displacement per wave after the first.
+
+| hold | stride per wave (waves 3–5) | bend apex in world, 7 → 18 s | head direction at 11 / 17 / 24 s | rear at 24 s |
+|---|---|---|---|---|
+| 0.5, shift 2 | 0.45–0.70 segment | moves back about 300 µm (2.8 segments) | +22 / +19 / +17° | +15° |
+| 0.75, shift 2 | 0.47–0.86 | moves back about 280 µm | +20 / +22 / +19° | +16° |
+| 0.5, shift 1 | 0.68–0.71 | wanders ±100 µm, about fixed | +29 / +43 / +44° | +9° |
+| 0.75, shift 1 | 0.63–0.86 | wanders ±100 µm, about fixed | +28 / +53 / +53° | +2° |
+| none | 0.41–0.73 | released by 9 s | +13 / +7 / +6° | +6° |
+
+- **Shift 2 drags the bend backward through the ground.** The register moves it 2 segments per wave while the body advances 0.5–0.9 segment, so the apex travels about 2.8 segments back in the world and the head direction is lost (+55 → +20°).
+- **Shift 1 roughly matches the stride.** The apex stays near one world spot, and the head direction is kept and even recovered after each wave's dip (+53° at 24 s with fraction 0.75). The bend needs about 10 waves (50 s) to pass the body, though, and repeated casts every 2 waves overlap (the shift-1 ceiling with repeats was 65–114°).
+- **The model's stride is short.** It is 0.04–0.07 body lengths per wave against Lahiri's 0.13 (L2), so the larva's 2-segment hand-back per wave, finishing a turn in 3–6 waves, is not available here. The L1 stride per wave is the number to source (Heckscher 2012 or Gomez-Marin 2011; the user was asked for the text).
+
+**Reading:** retention works when the hand-back speed equals the stride. The two consistent fixes are:
+1. a hand-back matched to the model's own stride (shift 1, or a shift every 2 waves), which keeps the turn but completes it slowly;
+2. a stride raised to the L1 value with shift 2 kept. That is a crawl change, re-scored against crawl data.
+
+Which one depends on the sourced L1 stride.
