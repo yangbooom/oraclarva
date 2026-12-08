@@ -2073,3 +2073,34 @@ The step-36 follow-ups on the hold looked at whether blips reset it, not at how 
 **Separate problem:** no turnaround from 180°. At about 1 turn per minute and about 20° per turn, even a perfect fix of the hold cannot reach 135° in 120 s.
 
 **Seed hygiene:** seeds 120–123 are now seen. Tune any hold or cast change on train seeds (0–6), and pre-register the next test on fresh seeds. Any hold change must stay neuron-based and triggers the touch re-score.
+
+### Step 39 diagnostics: the hold amplifies single cast spikes into S-shaped bends
+
+**Hold-off run** (`chemo_v16_holdoff`, g 0.9e-11, turn-hold current 0; confirmed in the output parameters and the rows differ):
+
+| seed, bearing | hold off: NI / net µm / bent / late \|b\| / cast | hold on (step 39) |
+|---|---|---|---|
+| 120, 0° | 0.310 / 1409 / 0.24 / 20° / 94 | 0.128 / 744 / 0.51 / 24° / 123 |
+| 121, 0° | 0.457 / 1542 / 0.17 / 17° / 34 | 0.214 / 712 / 0.43 / 15° / 30 |
+| 120, 90° | −0.038 / 392 / 0.48 / 96° / 169 | 0.208 / 981 / 0.48 / 8° / 140 |
+| 121, 90° | 0.042 / 1321 / 0.35 / 80° / 44 | 0.164 / 525 / 0.64 / 14° / 35 |
+| 120, 180° | −0.077 / 418 / 0.52 / 172° / 193 | 0.001 / 446 / 0.65 / 131° / 165 |
+| 121, 180° | −0.126 / 800 / 0.41 / 132° / 64 | −0.035 / 388 / 0.63 / 128° / 76 |
+| 120, 270° | 0.243 / 1310 / 0.36 / 29° / 134 | 0.184 / 904 / 0.50 / 21° / 111 |
+| 121, 270° | −0.035 / 1185 / 0.36 / 93° / 45 | 0.236 / 723 / 0.46 / 13° / 24 |
+
+**Against the pre-written predictions:**
+- **At 0°, the hold-is-the-cost case holds for most of the cost:** bent fraction falls from 0.43–0.51 to 0.17–0.24, net displacement doubles to about 1400–1540 µm, and NI rises to 0.31–0.46.
+- **Not all of it:** gate-off reaches about 1950 µm and NI about 0.9. The casts and their own bends cost the rest.
+- **At 90° and 270°, steering collapses without the hold:** late |bearing| is 80–96° in 3 of 4 runs, against 8–21° with it. The hold is both the steering effector and the main cost.
+
+**Episode structure** (re-run of seed 121 at 0°, hold on, which reproduces the step-39 row exactly; logged every 50 ms):
+- **Short episodes:** 20 episodes over 30°; median 2.2 s, p90 5.8 s, longest 8.3 s.
+- **Sides alternate,** and the register often holds both sides at once in different segments (e.g. 1 left and 7 right segments held). The body is S-shaped, not held on one side for 25–30 s. The pre-run hypothesis was wrong in that detail.
+- **Cast activity is tiny:** 30 spikes in 120 s, arriving as isolated 1–2 spike events every few seconds. Each one sets the hold through the suprathreshold cast relay (`RELAY_A`), and the register carries it back for several waves.
+- **The bend reaches 50–75°** with 4–8 held segments.
+
+**Reading:**
+- **Signal or noise:** the hold turns every isolated cast spike (mostly background-noise blips at this gate setting) into a held bend lasting several waves. The resulting S-shapes are what the bent fraction counts.
+- **Steering still works through it:** blips are more frequent heading down, so the bends carry a net bias, and late |bearing| at 90°/270° is good with the hold on. The price is the 0° efficiency.
+- **Next, a candidate change (to pilot on train seeds):** the hold should be set by a cast bout, not by a single spike. In L1 the body follows an accepted head cast (Lahiri 2011), not every twitch. The neuron-based form is a cast→hold relay that is subthreshold per spike and fires only for a burst (several cast spikes within about 0.3 s).
