@@ -1863,7 +1863,7 @@ Brain-free crawl (30b control body, posterior touch, 20 s, hash seed 0):
 | | Greaney L1 calibration (12 animals; `l1_repeat_crawl_v0.json`) | model (0.5 mm body) | Heckscher 2012 L1 |
 |---|---|---|---|
 | cycle period | 3.75–6.12 s (median 5.04) | 5.07 s ✓ | 0.6–2.1 s ✗ |
-| stride | 140–179 µm (median 153), about 15% of a ~1 mm body | about 83 µm, about 17% of body length ✓ | not given |
+| stride | 140–179 µm (median 153), about 15% of a ~1 mm body | about 83 µm. The '17% of body length ✓' used a 0.5 mm body; the MuJoCo body is 1.29 mm (node length), so it is about 6.4% — **about half of Greaney ✗** (correction, step 40 prep 7) | not given |
 | A6–A1 wave speed | 1.47–2.12 segment intervals/s | 5 / 3.24 ≈ 1.54 ✓ | — |
 | speed | about 30 µm/s ≈ 0.03 BL/s | 16 µm/s ≈ 0.033 BL/s ✓ | 39.5–126.5 µm/s |
 
@@ -2513,7 +2513,7 @@ Both need care with spec §2 (neuron-driven).
 - **The loss is not T2/T3 straightening.** That happens at 7 s with the head barely moving (+58 → +55°).
 - **The loss is at the first hand-over.** The cast leaves a bend of about −62° over three joints; the register carries about −30° (two joints at −16°). The excess, about 30°, relaxes in place between 7.5 and 11 s, mostly by the head swinging back (+55 → +22°) while the rear stays near 0°.
 - **The held −30° is then carried back faithfully** through two more hand-overs, and on release the rear comes round (−4 → +14°) while the head stays (+19 → +20°). In this last step the body does follow the head.
-- **So the turn is capped by the bend the hold carries** (about 30°), not by the cast (62°). Release turns about half of the held bend into rotation.
+- **Correction (see the node-position log):** this is not a capacity cap. The same fraction 0.5 carries about 43° at shift 1. The first hand-over loss and the backward drag of the bend are one event: at shift 2 the bend is moved back faster than the body crawls through it.
 
 **Stride vs shift:**
 - Lahiri's 0.13 body lengths per wave is about 1.6 of 12 segments, which matches a shift of 2 segments per wave.
@@ -2527,12 +2527,14 @@ Both need care with spec §2 (neuron-driven).
 |---|---|---|---|---|
 | 0.5, shift 2 | 0.45–0.70 segment | moves back about 300 µm (2.8 segments) | +22 / +19 / +17° | +15° |
 | 0.75, shift 2 | 0.47–0.86 | moves back about 280 µm | +20 / +22 / +19° | +16° |
-| 0.5, shift 1 | 0.68–0.71 | wanders ±100 µm, about fixed | +29 / +43 / +44° | +9° |
-| 0.75, shift 1 | 0.63–0.86 | wanders ±100 µm, about fixed | +28 / +53 / +53° | +2° |
+| 0.5, shift 1 | 0.68–0.71 | about 0.9 segment back per wave (between-wave apex x 393 → 462 → 553 → 658 µm at 10/15/19/24 s) | +29 / +43 / +44° | +9° |
+| 0.75, shift 1 | 0.63–0.86 | similar | +28 / +53 / +53° | +2° |
 | none | 0.41–0.73 | released by 9 s | +13 / +7 / +6° | +6° |
 
 - **Shift 2 drags the bend backward through the ground.** The register moves it 2 segments per wave while the body advances 0.5–0.9 segment, so the apex travels about 2.8 segments back in the world and the head direction is lost (+55 → +20°).
-- **Shift 1 roughly matches the stride.** The apex stays near one world spot, and the head direction is kept and even recovered after each wave's dip (+53° at 24 s with fraction 0.75). The bend needs about 10 waves (50 s) to pass the body, though, and repeated casts every 2 waves overlap (the shift-1 ceiling with repeats was 65–114°).
+- **Shift 1 is closer to the stride but not matched:** about 0.9 segment back per wave, against about 1.4 at shift 2. The 'apex wandering' in an earlier draft was the argmax jumping to a transient three joints back during each wave.
+- **Head direction kept at 24 s only says the bend is still in the body** (apex at joint 7, rear +2 to +9°). The settled rear rotation after the bend exits is what counts; a 90 s run follows.
+- Stride per wave is measured here as head-node displacement, which includes head swing (wave 2 reads 3 segments). The centroid or tail at a fixed wave phase is better.
 - **The model's stride is short.** It is 0.04–0.07 body lengths per wave against Lahiri's 0.13 (L2), so the larva's 2-segment hand-back per wave, finishing a turn in 3–6 waves, is not available here. The L1 stride per wave is the number to source (Heckscher 2012 or Gomez-Marin 2011; the user was asked for the text).
 
 **Reading:** retention works when the hand-back speed equals the stride. The two consistent fixes are:
@@ -2540,3 +2542,12 @@ Both need care with spec §2 (neuron-driven).
 2. a stride raised to the L1 value with shift 2 kept. That is a crawl change, re-scored against crawl data.
 
 Which one depends on the sourced L1 stride.
+
+**Correction to scorecard v1 (stride and speed), found while measuring turning:**
+- The MuJoCo body is 1.29 mm along its nodes (line 5 of this doc: "the L1 used for behaviour (1.29 mm)"), not the 0.5 mm used in the scorecard normalization.
+- In the brain-free crawl the stride is about 83 µm per wave (6.4% of body length) and the speed is 16 µm/s (0.013 BL/s). Greaney L1 is 153 µm (about 15%) and about 0.03 BL/s.
+- **The model therefore under-crawls its calibration dataset by about 2×** in stride and speed. Only the period (5.07 s) matches.
+- The body-only test wave reaches about +151–157 µm per cycle (steps 17 and 25), so the shortfall is in the neural drive of the full crawl, not in the ground law.
+- The turn assay strides even less (about 59 µm per wave without hold, about 30 with it).
+
+This item changes S1/S2 from "matches Greaney" to "stride and speed about half of Greaney". It is also the most likely reason a turn cannot be completed. Turn retention needs the bend to be handed back at the stride, and Lahiri's 2 segments per wave assumes a larval stride of about 15% of body length.
