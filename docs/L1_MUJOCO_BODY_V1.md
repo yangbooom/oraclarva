@@ -2395,3 +2395,30 @@ The current LIF network has a single 5 ms excitatory synaptic τ. A slow integra
 - **The L1 bar stays as pre-registered** (step 39 remains FAIL). A sourced bar (L1 degrees per turn, turnaround time) would be written before any new run and reported alongside the old one.
 - **Step 30b needs reconciling.** Its 30.5° turn was a centroid direction at 15–25 s, with the bend still in the body, from a register spike alone. Here one cast settles at 16° on the rear axis. If 16° stands, step 30b's T3 (≥ 30°) pass needs re-marking.
 - **The gap is angle per turn, not turn rate:** the 10 s cadence is 6 decisions/min, above the L1 band of 2.4–4.75 turns/min.
+
+### Step 40 prep 6: turning-ceiling scan (brackets the maximum)
+
+Same assay as prep 5: rear-axis rotation at 100 s, one same-side event per period, 20 waves per 105 s.
+
+| setting | cast every wave (5.25 s) | cast every 10 s | cast every 21 s | hold-register spike only, every 10 s |
+|---|---|---|---|---|
+| fraction 0.125, shift 1 | 55° | 71° | 45° | 51° |
+| fraction 0.25, shift 1 | 62° | 114° | 93° | 121° |
+| fraction 0.5, shift 2 (current) | 37° | 85° | 86° | 85° |
+
+**Reading:**
+- **The maximum is bracketed.** Fraction 0.25 with shift 1 at one event per 2 waves gives 114–121° at 100 s. A smaller fraction (0.125) is worse, and so are faster (every wave) and slower (every 4 waves) cadences. No hold setting in reach clears 135° by 100 s with margin, and closed-loop decisions are same-side only 11–20 of about 27.
+- **Casting every wave is worse than every 2 waves** (37–62° against 85–114°): a cast during the next wave undoes part of the turn.
+- **Hold-register spikes alone turn as much as casts** (121° vs 114°, 85° vs 85°). The cast's own head swing adds nothing to the turn: the turn comes from the hold carried back by waves.
+- **Turning is about 1°/s.** Gomez-Marin, Stephens and Louis 2011 (Nat Commun 2:441) define a larval turn as reorientation faster than 12°/s, the crossover in the reorientation-speed distribution; the stage is still to check. The model's rear axis never reaches that rate. A larval turn is a fast reorientation by a head cast that the body follows. The model turns only by slow drift, wave by wave.
+
+**Conclusion (per the decision rule written before this scan):** no in-model hold setting clears the 120 s L1 bar. Passing needs either:
+- **(a)** a faster crawl rhythm (the Greaney vs Heckscher conflict), or
+- **(b)** turning without waves: a cast that reorients the body itself (head and anterior body sweep, then the body follows within a stride), as larval turns at > 12°/s require.
+
+That choice rests on a paper, not on more runs:
+- L1 free-crawl stride period on agar;
+- L1 turn angle and reorientation speed;
+- how the posterior body follows an accepted cast.
+
+Step 39 stays FAIL against the pre-registered bar.
