@@ -2448,3 +2448,27 @@ Quoted from the article text:
 - **No-cast net displacement triples** (3700 / 3300 µm, against about 1185 µm).
 - **The rotation ceiling is not raised:** 129° (0.3 s) and 101° (0.2 s) at 105 s with fraction 0.25, shift 1, cast every 10 s; 95° and 88° at 0.5 / shift 2.
 - So shortening the transit delay does not speed up turning. The wave rate would have to change through its own timing parameters. The bend-loss diagnostic is the next step.
+
+### Step 40 prep 7: where the bend is lost (one cast at 5 s, then crawling; logged every 0.25 s)
+
+| time (A1 waves) | head direction (world), hold on | rear direction, hold on | sum of joint angles | head direction, hold off |
+|---|---|---|---|---|
+| 6.5 s (cast peak) | +58° | −6° | −63° | +58° |
+| 10.3 s (wave 2) | +32° | −2° | −37° | +16° |
+| 15.3 s (wave 3) | +22° | +1° | −27° | +8° |
+| 20.3 s (wave 4) | +20° | +13° | −8° | +6° |
+| 25 s onwards | +16–17° | +16° | 0 | +6° |
+
+- **The hold hands the bend back as designed:** held segments T2–A2 → A1–A2 → A3–A4 → A5–A6 → none over four waves, about 2 segments per wave.
+- **But the head direction does not stay.** It returns from +58° to +16° while the rear rotates only from −6° to +16°. The bend straightens mostly by the head swinging back, not by the body coming around it.
+- **In the larva the accepted head direction is the pivot,** and "the entire larva has made its way around the bend" (Lahiri 2011). Without the hold the head returns to +6°.
+- **This repeats the step-26 trace** ("the head swings back … the body settles near the mean of its bent shape"). The hold has reduced the loss, not removed it.
+
+**Candidate cause, the body's ground interaction (not the circuit):**
+- drag is isotropic in this body (forward = backward = lateral = 1.0 N·s/m);
+- the two head nodes have no lateral friction (`free_lateral_head_nodes` 2);
+- the mouth-hook anchor is off.
+
+Following one's own track (a pivot) needs lateral resistance well above axial resistance, which is the role of the denticle belts. Step 26 found that more lateral friction shrank the cast itself, but that was before the hold existed.
+
+**Diagnostic running:** lateral drag ×1 / ×3 / ×10 × free head nodes 2 / 0, hold on, one cast. Readout: head-direction retention and final rotation.
