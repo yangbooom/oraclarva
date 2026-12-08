@@ -11,8 +11,10 @@ G = Path(__file__).resolve().parents[1] / "data/local/l1em_public_connectome/run
 
 
 def main() -> int:
-    intact = json.load(open(G / "intact.json"))["runs"]
-    off = {(r["seed"], r["start_bearing_deg"]): r for r in json.load(open(G / "gate_off.json"))["runs"]}
+    # usage: score_chemo_v15b.py [RUN_DIR] [INTACT_JSON]  (defaults: chemo_v15b, intact.json)
+    g = Path(sys.argv[1]) if len(sys.argv) > 1 else G
+    intact = json.load(open(g / (sys.argv[2] if len(sys.argv) > 2 else "intact.json")))["runs"]
+    off = {(r["seed"], r["start_bearing_deg"]): r for r in json.load(open(g / "gate_off.json"))["runs"]}
     print("seed bearing |  NI    late|b|  track  MDN/30s        cast        | gate-off NI  late|b|")
     for r in sorted(intact, key=lambda r: (r["start_bearing_deg"], r["seed"])):
         o = off.get((r["seed"], r["start_bearing_deg"]))
@@ -34,6 +36,10 @@ def main() -> int:
     print("P1 intact > gate-off in %d/%d non-0 pairs (need 5): %s" % (p1_n, len(pairs), "PASS" if p1 else "FAIL"))
     print("L1 late |bearing| < 45 in %d/%d non-0 runs (need 9): %s" % (l1_n, len(non0), "PASS" if l1 else "FAIL"))
     print("paired pass (P1 and L1): %s" % ("PASS" if p1 and l1 else "FAIL"))
+    print("all three (H1 and P1 and L1; step 39 rule): %s" % ("PASS" if h1 and p1 and l1 else "FAIL"))
+    up = [r["cast_spikes"]["left"] + r["cast_spikes"]["right"] for r in intact if r["start_bearing_deg"] == 0.0]
+    down = [r["cast_spikes"]["left"] + r["cast_spikes"]["right"] for r in intact if r["start_bearing_deg"] == 180.0]
+    print("cast spikes per run: 0 deg %s (mean %.0f), 180 deg %s (mean %.0f)" % (up, np.mean(up), down, np.mean(down)))
     return 0
 
 

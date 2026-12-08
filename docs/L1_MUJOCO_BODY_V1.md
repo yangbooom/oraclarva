@@ -1988,3 +1988,38 @@ The brain and ORN transducers are those of the chemo_v14 flags. Both sides get t
 - Caveat: the proxy ignores the cast neurons' background noise and adaptation. The closed-loop rate will differ, so a pilot is needed.
 
 **Next:** closed-loop pilot with f 0, g {0.9, 1.0, 1.1}e-11, brain gate, train seed 0, at 0°/90°/180°. Then a pre-registered four-bearing assay on fresh seeds: seeds 0–3 are spent for this line of work.
+
+### Step 38 pilot c (f 0, g 0.9–1.1e-11, train seed 0, 60 s): casting becomes discrete
+
+| g | cast spikes 0° / 90° / 180° | NI 0° / 90° / 180° | late \|bearing\| 0° / 90° / 180° |
+|---|---|---|---|
+| 0.9e-11 | 30 / 53 / 76 | 0.44 / 0.20 / 0.07 | 10° / 43° / 128° |
+| 1.0e-11 | 90 / 85 / 116 | 0.07 / 0.23 / −0.11 | 7° / 52° / 149° |
+| 1.1e-11 | 125 / 125 / 95 | 0.05 / 0.18 / −0.06 | 17° / 27° / 165° |
+
+- Casting falls from 800–7000 spikes to 30–125 spikes per 60 s.
+- At 0.9e-11 it is suppressed going up (30 vs 76 at 180°), and the 0° NI is the best yet (0.44).
+- One seed per cell; noisy.
+
+## Step 39 (pre-registered): brain-gate chemotaxis with the threshold in the flat-fluctuation tail
+
+Script: `chemo_v16/run.sh` (pre-registration in its header, committed before the run).
+
+**Setup.**
+- f 0, g ∈ {0.9e-11, 1.0e-11}, both pre-registered.
+- Otherwise as chemo_v15b; hash seed pinned.
+- **Fresh seeds 120–123:** 4 bearings × 120 s per g.
+- Gate-off pairs on seeds 120–121.
+
+**Criteria per g:**
+- H1: mean NI > 0.15;
+- P1: NI above the gate-off pair in at least 5 of 6 non-0° pairs;
+- L1: late |bearing| < 45° in at least 9 of 12 non-0° runs.
+- **PASS = H1 and P1 and L1.**
+- Two cells are tested. A pass in one cell goes to confirmation seeds first.
+
+**Also reported:** cast spikes at 0° vs 180°.
+
+**A pass licenses only** confirmation seeds, the shuffle control and the touch re-score.
+
+**Scoring:** `tools/score_chemo_v15b.py <dir> <intact json>`.
