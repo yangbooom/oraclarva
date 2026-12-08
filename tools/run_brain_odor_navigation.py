@@ -81,7 +81,7 @@ def make_larva(args, lesion_circuit_node_ids=()):
         if args.get("thoracic_forward_wave"):
             config["parameters"]["thoracic_forward_wave"] = True
         if args.get("turn_hold_current_a", 0.0) > 0.0:
-            config["parameters"]["turn_hold"] = {"hold_current_a": args["turn_hold_current_a"], "shift": args.get("turn_hold_shift", 2), "recruit_fraction": args.get("turn_hold_fraction", 1.0)}
+            config["parameters"]["turn_hold"] = {"hold_current_a": args["turn_hold_current_a"], "shift": args.get("turn_hold_shift", 2), "recruit_fraction": args.get("turn_hold_fraction", 1.0), "model": args.get("turn_hold_model", "register")}
         if args.get("mujoco_params"):
             config["parameters"].setdefault("mujoco_body_parameters", {}).update(args["mujoco_params"])
     currents = {"descending:MDN": args["mdn_current_a"], "premotor:A27h:A6": args["forward_current_a"]}
@@ -209,6 +209,7 @@ def add_body_args(parser):
     parser.add_argument("--thoracic-forward-wave", action="store_true", help="mujoco body + thoracic homolog: derived T3/T2 premotor chain joins the forward wave (step 30)")
     parser.add_argument("--turn-hold-current-a", type=float, default=0.0, help="turn hold (src/oraclarva/turn_hold.py): current per hold gate onto its hemisegment MNs; 0 = off")
     parser.add_argument("--turn-hold-fraction", type=float, default=1.0, help="turn hold: fraction of each hemisegment's MNs recruited by a gate")
+    parser.add_argument("--turn-hold-model", choices=("register", "lif"), default="register", help="turn hold: rule-like register (placeholder) or LIF circuit (step 31)")
     parser.add_argument("--turn-hold-shift", type=int, default=2, help="turn hold: segments handed back per wave (Lahiri 2011: ~2)")
     parser.add_argument("--thoracic-homolog", nargs="*", default=[], help="mujoco body: thoracic segments given A1-homolog muscles and motor neurons, e.g. T2 T3 (derived)")
     parser.add_argument("--cast-tonic-fraction", type=float, default=None, help="tonic-subtraction fraction onto the cast neurons (default: --pdm-tonic-fraction; 0 = SEZ-DN1 only)")
@@ -234,6 +235,7 @@ def body_params(args):
         "turn_hold_current_a": float(getattr(args, "turn_hold_current_a", 0.0)),
         "turn_hold_shift": int(getattr(args, "turn_hold_shift", 2)),
         "turn_hold_fraction": float(getattr(args, "turn_hold_fraction", 1.0)),
+        "turn_hold_model": str(getattr(args, "turn_hold_model", "register")),
         "axial_params": {k: float(v) for k, v in (x.split("=", 1) for x in getattr(args, "axial_param", None) or [])},
         "mujoco_params": {k: (int(v) if v.lstrip("-").isdigit() else float(v)) for k, v in (x.split("=", 1) for x in args.mujoco_param)},
         "pdm_tonic_fraction": args.pdm_tonic_fraction,

@@ -1300,3 +1300,35 @@ Mean NI (1 s path) is **−0.002** (pass > 0.15). chemo_v13 was −0.023.
 - **But direction is not selected:** at 90° and 270° the turns improve the bearing less often than chance.
 - **Next diagnostic:** the register latches the side of the *last* cast-neuron spike. Check, per turn, whether that is the side the head was bent towards when casting stopped (the accepted sweep). In the oracle loop, casting ends when the odor rises.
 - **For the LIF hold circuit (step 31):** the same question decides which input should set the hold. Candidates are the cast neuron that was last active, or the bend side at cast offset (a proprioceptive input).
+
+## Step 31: turn hold as a LIF circuit (`hold_circuit.py`, `--turn-hold-model lif`)
+
+It is the same computation as the register, built from LIF neurons and synapses only. No Python branch decides the hold. It is derived (MODEL_HYPOTHESIS): no measured substrate is known.
+
+**Neurons**
+- **Hold neuron** per hemisegment: persistent firing through delayed self-excitation, one spike per 10 ms (refractory 9 ms).
+- **Relays:** cast and forward-wave relays (cross-network synapses).
+- **Coincidence neuron** `and:s:side`: subthreshold input from `hold:(s−2):side` and from `in:wave:s`.
+
+**Wiring**
+- The wave relay inhibits `hold:s:*` (reset, 5e-9 A) and sets it again through the coincidence neuron 100 ms later.
+- The cast relay sets the window on its side and inhibits the window on the other side.
+- Hold spikes drive the stratified 50% MN fraction through a synaptic current trace, with mean current equal to `hold_current_a`.
+
+**Constants set by unit tests** (`tests/test_hold_circuit.py`; reset × set-delay sweep, first setting passing all five):
+1. Cast sets its side and clears the other.
+2. The hold persists for 5 s without input.
+3. One wave moves T2–A2 to A1–A4.
+4. A premotor burst within the wave changes nothing.
+5. Waves without a cast leave the circuit silent.
+
+**Equivalence with the register** (step 30b setup and pick, brain-free; a replication, not a new selection):
+
+| | LIF circuit | register |
+|---|---|---|
+| left cast: run heading | 30.6° | 30.5° |
+| left cast: head angle at 15 s | 35.7° | 35.7° |
+| left cast: net displacement | 292 µm | 292 µm |
+| right cast: run heading | −35.1° | −35.0° |
+
+The step-30b result therefore holds for a neuron-based implementation, and the register is retired to a reference. The chemotaxis direction-selection problem (step 30c) is unchanged: it concerns which side the cast circuit leaves active, not how the hold works.

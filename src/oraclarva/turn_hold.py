@@ -109,6 +109,9 @@ class TurnHoldRegister:
                 }
         self.shift_events += 1
 
+    def advance(self, time_s: float, dt_s: float = 1e-3) -> None:
+        """No dynamics: the register changes only on input spikes."""
+
     def motor_origins(self) -> dict[str, dict]:
         out: dict[str, dict] = {}
         for key, g in self.gate.items():

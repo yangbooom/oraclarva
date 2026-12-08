@@ -860,9 +860,15 @@ class AxialSteeringLarva:
             # MNs ordered by muscle group, then id (for proportional recruitment)
             ordered = {k: [x for x, _ in sorted(v.items(), key=lambda kv: (kv[1], kv[0]))] for k, v in sources.items()}
             window = tuple(hold.get("cast_window") or (order[:4] if thor else order[:3]))
-            self.turn_hold = TurnHoldRegister(order, window, ordered,
-                                              float(hold["hold_current_a"]), int(hold.get("shift", 2)),
-                                              recruit_fraction=float(hold.get("recruit_fraction", 1.0)))
+            # model "register": rule-like placeholder (fails spec section 2;
+            # docs/L1_MUJOCO_BODY_V1.md step 30 audit); "lif": the same
+            # computation as a LIF circuit (hold_circuit.py, step 31)
+            kind = TurnHoldRegister
+            if str(hold.get("model", "register")) == "lif":
+                from .hold_circuit import TurnHoldCircuit as kind  # noqa: PLC0415
+            self.turn_hold = kind(order, window, ordered,
+                                  float(hold["hold_current_a"]), int(hold.get("shift", 2)),
+                                  recruit_fraction=float(hold.get("recruit_fraction", 1.0)))
         group_by_fiber = {
             item.fiber_id: item.spatial_group for item in self.coupling.geometries
         }
@@ -1386,6 +1392,7 @@ class AxialSteeringLarva:
                         waves += list(self.thoracic.last_premotor_segments)
                     for segment in waves:
                         self.turn_hold.wave_spike(segment, time_s, dt)
+                    self.turn_hold.advance(time_s, dt)
                     self._hold_currents = self.turn_hold.motor_currents()
                     self._hold_origins = {k: v for k, v in self.turn_hold.motor_origins().items() if not k.startswith("derived_thoracic")}
                 self.body.set_fiber_activations(fiber_activations)
