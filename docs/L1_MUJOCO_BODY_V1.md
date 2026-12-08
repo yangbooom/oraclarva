@@ -1429,7 +1429,17 @@ chemo_v14 with the slow ORN (6000 Hz, τ 2 s), LIF hold, train seeds 0–1, 4 be
 | mean | **0.109** (chemo_v14: −0.002) | | | |
 
 **Reading:**
-- **Swapping only the ORN transducer moves the perpendicular bearings from chance or worse to clearly up-gradient.** At 90° and 270°, NI goes from −0.07/0.00 to 0.17/0.25, and the improving fraction from 0.33/0.38 to 0.67/0.64. So the body and the LIF turn can carry direction. The fast-ORN steering path is what removed it in chemo_v13/v14.
-- **Not yet chemotaxis by the pass rule.** The mean is below 0.15, on 2 seeds. At 180° the larva does not turn around: its turns are about 12°, where a 180° start needs several large turns or one large one. The L1 target is 79% of turns toward the gradient (Almeida-Carvalho 2017); this run gives 50–67% at the informative bearings.
+- **What changed the result.** The oracle replaces the gate, so swapping the ORN changes only the left/right steering-DN input onto the same-side cast neurons. The direction gain at 90° and 270° therefore comes from the slow-ORN bilateral signal: NI goes from −0.07/0.00 to 0.17/0.25, and the fraction of turns improving bearing from 0.33/0.38 to 0.67/0.64. Under the fast ORN that signal reports d(C_L − C_R)/dt and removes direction.
+- **What it shows about the body.** The body and the LIF turn can carry a direction once something chooses it. They do not choose it themselves: acceptance alone has not been shown to select direction.
+- **Based on 2 seeds.** The mean 0.109 is not an estimate of the 4-seed pass statistic.
+- **180° gets no turnaround:** turns are about 12°, against 30.5° in calibration. The L1 target is 79% of turns toward the gradient (Almeida-Carvalho 2017).
 
-**Next (step 34):** redesign how turn direction is chosen, following the L1 literature. Larvae choose the direction from the head sweep they accept (temporal sampling); bilateral comparison improves accuracy but is not required (Louis et al. 2008; Gomez-Marin & Louis 2014). Design in progress.
+**Next (step 34), diagnostics before any design:**
+1. **Score latch signals per episode**, against the up-gradient side, under the slow ORN:
+   - (a) the side of the last cast spike;
+   - (b) the side the head is moving towards when the gate drops;
+   - (c) the side the head is bent towards when the gate drops.
+2. **Acceptance-only control:** steering-DN input off. Does casting start at all, and is direction selected?
+3. **Both hold windows on at episode end:** how often, and are those turns smaller?
+
+Literature constraint for any redesign: L1 larvae choose the turn from head-sweep acceptance (temporal sampling); bilateral input improves accuracy but is not required (Louis et al. 2008; Gomez-Marin & Louis 2014).
