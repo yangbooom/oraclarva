@@ -1466,3 +1466,33 @@ Literature constraint for any redesign: L1 larvae choose the turn from head-swee
 | right cast: run heading | −31.1° | −35.1° |
 
 The step 30b criteria still hold.
+
+### Step 34 diagnostic 1: which signal at cast end points up-gradient (slow ORN)
+
+Oracle K 300, slow ORN, LIF hold with one side held at a time; seeds 0–1 × 90°/270° × 120 s; 58 cast episodes. Run NI: 0.27, 0.38, 0.13, 0.23.
+
+| signal at the end of casting | matches the up-gradient side |
+|---|---|
+| (a) side of the last cast spike | 37/58 (64%) |
+| (b) side the head is moving towards | 37/58 (64%) |
+| (c) side the head is bent towards | 13/58 (22%) |
+| side **opposite** the bend (convex, stretched side) | **45/58 (78%)**; per run 7/11, 6/8, 19/22, 13/17 |
+
+**Reading**
+- **Where the head is when casting stops.** It is usually bent towards the down-gradient side and swinging back. Odor starts rising on the return sweep, and that is what ends the cast.
+- **What the current hold latches.** It is set by cast spikes (64%), and the head then relaxes from the down-side bend. The run heading therefore takes up only part of the chosen direction.
+- **The best signal is the convex side of the bend at cast end** (78%). This is close to the L1 target of 79% of turns towards the odor (Almeida-Carvalho 2017).
+- **A possible neural basis:** side-resolved stretch receptors (dbd) of the anterior segments, read when the gate drops. This is to be checked against the literature before any design.
+- **On the "both sides" counts** (29/58): they count *different* segments. A new cast window on one side coexists with an older hold that is still being handed back on the other side. This is not the same-segment both-on bug.
+
+### Step 32 shuffle controls (touch_v6, fresh seeds 110–119)
+
+| connectome | head-touch backups | forward resumes | spontaneous backups | pre-touch forward (µm / 5 s) |
+|---|---|---|---|---|
+| intact | 9/10 | 7/10 | **0/10** | 71.5 |
+| shuffle 1 | 5/10 | 3/10 | 1/10 | 29.4 |
+| shuffle 2 | 8/10 | 7/10 | **4/10** | 44.3 |
+
+- The backup itself runs largely through the nerve-cord route (anterior touch → MDN), which does not depend on the brain. Shuffles therefore keep partial backups.
+- What the intact brain adds: faster crawling (2.4× shuffle 1 and 1.6× shuffle 2), and no spontaneous reversals (0/10, against 1/10 and 4/10).
+- Shuffle 3 is pending.
