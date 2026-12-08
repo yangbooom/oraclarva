@@ -1634,16 +1634,29 @@ Logged every 10 ms: gate and tonic traces, cast spikes, hold, and body nodes. Ru
 - With the segmenter's 2 s gap, neighbouring bouts merge into one long "turn".
 - So the step 35c turn counts and sweeps per turn do not measure bouts.
 
-**2. Each bout turns the body towards up-gradient** — 20 of 24 bouts at 90°, 24 of 27 at 270° (counting bouts with |Δ| > 5°). It does not set a persistent heading:
+**2. Sign corrected (my first version had it backwards).** Bouts turn the body **away** from up-gradient, and the gaps between bouts bring it back plus about 1.5°. At 90°, negative heading change is towards the gradient: the net is −42° and the bearing goes 90° → 48°.
 
 | run | bouts | heading change within bouts | between bouts | net |
 |---|---|---|---|---|
-| 90° | 28 | **+324°** | −366° | −42° |
-| 270° | 33 | **−394°** | +415° | +21° |
+| 90° | 28 | +324° (away) | −366° (back) | −42° (towards) |
+| 270° | 33 | −394° (away) | +415° (back) | +21° (towards) |
 | 90°, no hold | 26 | +238° | −305° | −67° |
 | no odor | 8 | −54° | +1° | −54° |
 
-The body straightens back to the old heading after each bout. Effective reorientation is about 1.5° per bout, so the bearing drifts from 90° to about 20–50° over 120 s (up-gradient displacement 900–1100 µm).
+Per bout, scored against the up-gradient side (bouts with unequal spike counts):
+
+| signal | 90° | 270° | 90°, no hold |
+|---|---|---|---|
+| dominant cast side | 9/27 | 12/32 | 8/25 |
+| side of the last cast spike | **19/27** | **25/32** | **19/25** |
+| held side 0.75 s after the bout | 20/27 | 22/32 | — |
+| head (nodes 0→4) turn during the bout | 7/27 | 5/32 | 6/25 |
+
+So:
+- casting goes mostly to the **rejected, down-gradient** side: the gate stays up while the head sweeps down-gradient;
+- the last spike, the accepting sweep, is on the up side 75% of the time;
+- at bout end the head is still turned down-gradient (as in step 34's convex-side finding).
+- **A latch on bout dominance would steer down-gradient.** The last spike side or the post-bout hold already carries the outcome at about 70–75%.
 
 **3. The LIF hold does not latch a side.**
 - Both sides are held 73% of the time (different segments).
@@ -1651,13 +1664,16 @@ The body straightens back to the old heading after each bout. Effective reorient
 - Without the hold the result is about the same (net −67° vs −42°).
 - In step 30b, a single cast spike gave a 30° run heading. In chemotaxis, the many spikes per bout on both sides cancel.
 
-**4. The gate stays above threshold.**
-- Net gate drive: median 2.7, p90 about 10, against a threshold of about 4.2 (units of the gate trace).
-- Bouts recur even near bearing 0, which fits loop gain: the sweeps' own dC/dt re-excites the gate.
-- With no odor, the gate sits near threshold (net about 3.3), and noise gives slow, long bouts.
+**4. Bout onset is clock-like, not odor-triggered.**
+- Inter-onset intervals: median 4.2 s at 90° (IQR 3.9–4.8) and 3.8 s at 270°, even at bearing 10–20°.
+- dC/dt < 0 in the 0.5 s before onset: 15/28 and 17/33, about chance.
+- Net gate: about 1.4 before onset (odor rising during the run), about 3.4 at onset. That is roughly the baseline net (oracle baseline about 12.7 Hz → gate about 6.35 − 0.5 × 6.35 ≈ 3.2), against a threshold of about 4.2.
+- With tonic fraction 0.5, the resting net drive sits just below threshold. Background noise then fires a bout whenever odor stops rising, and adaptation (τ 1 s) paces the bouts at about 4 s: about 14–16 bouts per minute, 3–6× the L1 band.
+- With no odor, bouts are sporadic (8 in 60 s, onsets 0/8 preceded by a decrease).
+- The no-odor "turn rates" of steps 35 and 35c came from the segmenter that merges bouts. They are **invalid as bout rates**.
 
-**Reading:** the direction signal exists (acceptance-like lateralized bouts), but it is thrown away twice:
-- the hold integrates both sides instead of the bout's outcome;
-- the body relaxes back.
+Scope: all of this is one seed and one cell (g 3.6e-11, b 0).
 
-The next design question is what sets the hold once per bout, from that bout's outcome.
+**Reading:** casting is paced by a near-threshold oscillator, not triggered by odor decrease. The accepting sweep comes last, but the next bout arrives about 2 s later and overwrites it.
+
+The upstream lever is the resting net drive. A tonic fraction near 1 cancels the steady gate, so only an odor decrease can reach threshold. With fewer bouts, the existing hold, which already holds the up side about 70% of the time after a bout, has time to act. Test before any latch redesign.
