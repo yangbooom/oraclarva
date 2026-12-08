@@ -1331,4 +1331,11 @@ It is the same computation as the register, built from LIF neurons and synapses 
 | left cast: net displacement | 292 µm | 292 µm |
 | right cast: run heading | −35.1° | −35.0° |
 
-The step-30b result therefore holds for a neuron-based implementation, and the register is retired to a reference. The chemotaxis direction-selection problem (step 30c) is unchanged: it concerns which side the cast circuit leaves active, not how the hold works.
+The step-30b result therefore holds for a neuron-based implementation, and the register is retired to a reference. The chemotaxis direction-selection problem (step 30c) is unchanged: the hold mechanism does not select direction.
+
+**Direction diagnostic, first pass** (seed 0, bearing 90°, 60 s, LIF hold; 4 cast episodes):
+- **Cast neurons fire on both sides about equally** within an episode (L6/R5, L4/R3, L5/R5, L4/R2).
+- **At cast end the head was bent towards the down-gradient side in 4 of 4 episodes.** The last cast spike matched the up-gradient side in 2 of 4.
+- **Side conventions check out.** The left odor sensor lies on the CCW side of the heading, and left fibers bend the head CCW (+37.7°). This is not a sign inversion.
+- **Working hypothesis (not yet tested):** casting stops on dC/dt > 0. That happens while the head is *moving* towards the up-gradient side but still *bent* towards the other side, so the end-of-cast posture is the wrong one to latch.
+- A larger diagnostic (2 seeds × 90°/270° × 120 s) is running.
