@@ -1492,7 +1492,8 @@ Oracle K 300, slow ORN, LIF hold with one side held at a time; seeds 0–1 × 90
 | intact | 9/10 | 7/10 | **0/10** | 71.5 |
 | shuffle 1 | 5/10 | 3/10 | 1/10 | 29.4 |
 | shuffle 2 | 8/10 | 7/10 | **4/10** | 44.3 |
+| shuffle 3 | 5/10 | 2/10 | 1/10 | 30.0 |
 
 - The backup itself runs largely through the nerve-cord route (anterior touch → MDN), which does not depend on the brain. Shuffles therefore keep partial backups.
 - What the intact brain adds: faster crawling (2.4× shuffle 1 and 1.6× shuffle 2), and no spontaneous reversals (0/10, against 1/10 and 4/10).
-- Shuffle 3 is pending.
+- **None of the three shuffles meets all four touch_v5 criteria.** Shuffles 1 and 3 fail forward resumption (3/10, 2/10). Shuffle 2 fails the spontaneous false-positive bound (4/10). Only the intact connectome passes all four (step 32).
