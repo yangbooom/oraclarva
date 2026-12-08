@@ -2447,7 +2447,9 @@ Quoted from the article text:
 - **The wave count is unchanged** (21 per 105 s). The interval between waves is set elsewhere (recovery and pair-1 gate), not by the transit delay.
 - **No-cast net displacement triples** (3700 / 3300 µm, against about 1185 µm).
 - **The rotation ceiling is not raised:** 129° (0.3 s) and 101° (0.2 s) at 105 s with fraction 0.25, shift 1, cast every 10 s; 95° and 88° at 0.5 / shift 2.
-- So shortening the transit delay does not speed up turning. The wave rate would have to change through its own timing parameters. The bend-loss diagnostic is the next step.
+- **Correction:** turning is faster early but not at the end. At fraction 0.5 / shift 2, delay 0.3 s gives 39° at 30 s against 16°, but the total plateaus near 95°. Shift 1 barely changes.
+  - The larger stride (net ×3) is the likely reason; see the stride-vs-shift check.
+  - The plateau is unexplained.
 
 ### Step 40 prep 7: where the bend is lost (one cast at 5 s, then crawling; logged every 0.25 s)
 
@@ -2459,7 +2461,7 @@ Quoted from the article text:
 | 20.3 s (wave 4) | +20° | +13° | −8° | +6° |
 | 25 s onwards | +16–17° | +16° | 0 | +6° |
 
-- **The hold hands the bend back as designed:** held segments T2–A2 → A1–A2 → A3–A4 → A5–A6 → none over four waves, about 2 segments per wave.
+- **The register hands back about 2 segments per wave:** T2–A2 → A1–A2 → A3–A4 → A5–A6 → none. The joints follow it (full trace below), but the bend shrinks at the first hand-over.
 - **But the head direction does not stay.** It returns from +58° to +16° while the rear rotates only from −6° to +16°. The bend straightens mostly by the head swinging back, not by the body coming around it.
 - **In the larva the accepted head direction is the pivot,** and "the entire larva has made its way around the bend" (Lahiri 2011). Without the hold the head returns to +6°.
 - **This repeats the step-26 trace** ("the head swings back … the body settles near the mean of its bent shape"). The hold has reduced the loss, not removed it.
@@ -2496,3 +2498,25 @@ Untested candidates:
 2. the anchor (mouth-hook lateral scale, step 26) is coupled to the post-cast resumption of the wave, so the anterior's straightening happens against a pinned head.
 
 Both need care with spec §2 (neuron-driven).
+
+**Full joint trace, hold on.** Joints are numbered 1–11 from the head; the bend is negative:
+
+| time | wave | head / rear direction | bend location (joints) | joint sum |
+|---|---|---|---|---|
+| 7.0 s | 1 | +55 / −6° | 5–7 at −21° each | −62° |
+| 9.5 s | 1 | +40 / −7° | 5–6 at −19° | −43° |
+| 11.0 s | 2, hand-over | +22 / 0° | 8 at −11° | −13° |
+| 12.0–13.0 s | 2 | +25 / −4° | 7–8 at −16° | −30° |
+| 15.5–17.0 s | 3 | +19 / −4° | 9–10 at −16° | −30° |
+| 18–20 s | 3, released | +21 / +13° | none | −8° → 0 |
+
+- **The loss is not T2/T3 straightening.** That happens at 7 s with the head barely moving (+58 → +55°).
+- **The loss is at the first hand-over.** The cast leaves a bend of about −62° over three joints; the register carries about −30° (two joints at −16°). The excess, about 30°, relaxes in place between 7.5 and 11 s, mostly by the head swinging back (+55 → +22°) while the rear stays near 0°.
+- **The held −30° is then carried back faithfully** through two more hand-overs, and on release the rear comes round (−4 → +14°) while the head stays (+19 → +20°). In this last step the body does follow the head.
+- **So the turn is capped by the bend the hold carries** (about 30°), not by the cast (62°). Release turns about half of the held bend into rotation.
+
+**Stride vs shift:**
+- Lahiri's 0.13 body lengths per wave is about 1.6 of 12 segments, which matches a shift of 2 segments per wave.
+- In this assay the net is about 1185 µm per 20 waves without the hold (about 59 µm per wave) and about 30 µm per wave with it, i.e. about 0.4–0.8 segments per wave. The register moves the bend back 2.5–5× faster than the body crawls through it.
+- This fits shift 1 keeping twice the single-cast turn, and the shorter delay (larger stride) turning faster early at shift 2.
+- A node-position log (bend apex in world coordinates per wave) is next to confirm.
