@@ -2374,14 +2374,24 @@ The current LIF network has a single 5 ms excitatory synaptic τ. A slow integra
 - seed 4 at 90°: 20/25, mostly right, yet the net rotation was 0°.
 
 **Reading:**
-- **The binding limit is the body.** With a perfect same-side decision every 2 waves, the best setting turns 114° in 100 s and the current one 85°. L1 from 180° needs about 135° by about 100 s (late |bearing| is the median over the last 30 s). No gate, threshold or effector change can make L1 pass on this body.
+- **At this one cadence, the body turns too slowly for L1.** With a perfect same-side decision every 2 waves, the best tested setting turns 114° in 100 s and the current one 85°. L1 from 180° needs about 135° by about 100 s (late |bearing| is the median over the last 30 s).
+- **This is not yet a ceiling:**
+  - the best cell is at the corner of the grid (lowest fraction, lowest shift);
+  - repeats are sub-additive (one cast settles at 16°, ten give 85–95°);
+  - each cast first swings the rear 2–6° the wrong way;
+  - oracle seed 5 turned 91° in 120 s with only 11/27 same-side decisions, so this assay does not capture all of the closed-loop turning.
+
+  A scan of cadence (every wave, 2, 4 waves), fraction 0.125, and register-only vs cast spike follows.
 - **Rotation comes only through crawling:** about 5° per wave at the current setting, 6° at best. The rate is set by degrees per wave × waves per second.
 - **Smaller held bends turn more** (fraction 0.25 > 0.5 > 0.75 when repeated): a strongly bent body converts waves into rotation poorly. Shift 1, where the bend stays anterior longer, turns more than shift 2.
 - **The single-cast turn at the current setting is 16°,** not the 30° of step 30b. That was the centroid run heading over 15–25 s; here it is the rear axis at 45 s.
 
 **Levers, all affecting other scorecard items:**
-1. **Wave rate.** The model's 5.25 s wave period matches the Greaney calibration, but Heckscher 2012 L1 has a 0.6–2.1 s period. At Heckscher's rate the same mechanics would rotate 2.5–9× faster. This is the open dataset conflict (scorecard S1/S2), and now it decides chemotaxis.
+1. **Wave rate.** The model's 5.25 s wave period matches the Greaney calibration, but Heckscher 2012 L1 has a 0.6–2.1 s period. If rotation per wave were unchanged, Heckscher's rate would rotate 2.5–9× faster. That is untested: muscle rise τ is 0.6 s, so faster waves may not give the same rotation per wave.
 2. **Degrees per wave:** hold fraction and shift (the step-30b grid). Shift 1 conflicts with Lahiri's 2 segments per wave.
 3. **Turning without waves.** In L1, a large head cast reorients the anterior body while peristalsis pauses, and the body follows on the next waves (Lahiri 2011). Here a cast does not rotate the rear: rear-axis change after one cast is about 0° without crawling (dose runs).
 
-The criterion should also be checked: how fast do real L1 larvae turn around from 180° in a 100/m-type gradient? Without that number, L1 (≥ 9/12 within 45° by the last 30 s of 120 s) is our own bar.
+**Criterion and calibration:**
+- **The L1 bar stays as pre-registered** (step 39 remains FAIL). A sourced bar (L1 degrees per turn, turnaround time) would be written before any new run and reported alongside the old one.
+- **Step 30b needs reconciling.** Its 30.5° turn was a centroid direction at 15–25 s, with the bend still in the body, from a register spike alone. Here one cast settles at 16° on the rear axis. If 16° stands, step 30b's T3 (≥ 30°) pass needs re-marking.
+- **The gap is angle per turn, not turn rate:** the 10 s cadence is 6 decisions/min, above the L1 band of 2.4–4.75 turns/min.
