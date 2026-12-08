@@ -2328,3 +2328,26 @@ There is no stall. The 1-wave run in prep 2 was an artifact of the sweep overlap
 **Pick:** the largest r that meets E1–E4 (the smallest change from now). None eligible → negative; report which target fails.
 
 **Not adopted on its own:** the hold stays all-or-none per spike (one register spike holds 59°). Step 40b grades the hold the same way, with its own pre-registration. Then a gate re-pilot on train seeds (0–6), then a pre-registered chemotaxis assay on fresh seeds, then crawl and touch re-scores.
+
+### Step 40a result: negative (E1 fails in every cell)
+
+| cell | head peak at 1 / 3 / 6 / 16 / 61 cast spikes | crawl waves / net µm | E1 | E2 | E3 | E4 |
+|---|---|---|---|---|---|---|
+| K 1 (current) | 82.4 / 82.6 / 82.7 / 83.3 / 85.1 | 9 / 582 | ✗ | ✓ | ✓ | ✓ |
+| K 4, r 0.10 | 37.8 / 38.0 / 38.1 / 38.7 / 41.2 | 9 / 582 | ✗ | ✗ | ✓ | ✓ |
+| K 4, r 0.15 | 37.8 / 59.3 / 59.3 / 59.3 / 59.3 | 9 / 582 | ✗ | ✓ | ✓ | ✓ |
+| K 4, r 0.20 | 37.8 / 64.4 / 64.6 / 65.3 / 67.3 | 9 / 582 | ✗ | ✓ | ✓ | ✓ |
+| K 4, r 0.30 | 37.8 / 64.5 / 64.6 / 65.3 / 67.6 | 9 / 582 | ✗ | ✓ | ✓ | ✓ |
+
+No pick.
+
+**Reading:**
+1. **Bend vs recruitment is steeply nonlinear:** a quarter of the steering MNs (level 0 alone) bends the head 38°, and all of them bend it 82°. With K 4, a single spike still swings the head 38°.
+2. **The grading follows firing rate, not bout length.** Higher levels need relay spikes within about τ_m (20 ms) of each other. At r ≥ 0.15, 3 cast spikes 20 ms apart already recruit nearly all levels; at r 0.10 no dose recruits beyond level 0. So the effector reads the instantaneous cast rate (the relay bursts about 2 spikes per cast spike), not how many spikes the bout has.
+3. **The crawl is unchanged (E4)** in every cell, as expected.
+
+**What a graded effector would need (not tested):**
+- finer shares (K 8 or more) for E1;
+- an integrator with a slow time constant (about the 1–1.5 s bout) between the relay and the levels, so that recruitment grows with bout length.
+
+The current LIF network has a single 5 ms excitatory synaptic τ. A slow integrator would be a new neuron type (e.g. a self-exciting accumulator with leak), which is a larger hypothesis. Both go to a new pre-registration if pursued.
