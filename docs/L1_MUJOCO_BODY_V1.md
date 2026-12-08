@@ -1792,3 +1792,32 @@ My hypothesis that blips reset the hold was **wrong**.
 - With no odor, casting no longer exceeds the gradient runs (145 spikes, against 119–201).
 - Forward waves under the brain gate: 24 per 120 s at f 0.5 (`brain_gate_v1`) and **7–15 per 120 s in the gradient at f 1.0**. About 0.06–0.2 Hz, well below L1 peristalsis. MDN fired 10–15 times in each gradient run at f 1.0, against 0 at f 0.5.
 - An oracle wave count and a same-seed reproducibility check are running.
+
+### Step 36 follow-ups 2: reproducibility, the oracle's stop relay, and crawl rate
+
+**Same seed, different runs, because of Python's hash seed.**
+- The same oracle job (f 1.0, seed 4, 90°, 60 s) in two fresh processes gave 3 vs 2 waves and net 49 vs 75 µm.
+- With PYTHONHASHSEED fixed, two 8 s runs were bit-identical; a different hash seed gave a different run.
+- Iteration order over a set of strings reaches the dynamics somewhere; the site is not yet found.
+- **Fix:** `src/oraclarva/determinism.py` `pin_hash_seed()` re-execs simulation tools with PYTHONHASHSEED=0. Worker processes inherit it.
+- **Consequence:** all earlier runs carried an uncontrolled random factor on top of the seed. The paired control in step 36 was therefore paired by seed only, not by realization.
+
+**The oracle over-drives the stop relay.**
+- The oracle loop sends its gate spikes to SEZ-DN1 too (`diagnose_oracle_gate.py`), at a 12.7 Hz baseline. The brain's PDM-DN runs at 3–9 Hz.
+- f 1.0, seed 4, 90°, 30 s, hash seed 0: SEZ-DN1 on gives **1 wave** (net 101 µm, NI 0.03); SEZ-DN1 off gives **6 waves** (net 239 µm, NI 0.24).
+- Oracle runs: 2–3 forward waves per 60 s. The oracle-gate steps 35–36 therefore tested a larva that barely crawls and moves mostly by casting. That fits the small persistence and the large swings during bouts.
+- Under the brain gate: 24 waves per 120 s at f 0.5, and 7–15 per 120 s at f 1.0 in the gradient.
+
+**Crawling itself is several times too slow.**
+
+| measure | L1 literature | model |
+|---|---|---|
+| crawl speed | about 45–120 µm/s (cited in arXiv 2003.12845) | touch_v6 pre-touch: about 13 µm/s (65 µm per 5 s) |
+| wave rate | 0.5–1.5 waves/s (modeling assumption, same source) | at most about 0.2 per s |
+
+The model crawls 3–9× slower than L1 larvae. Primary source to check: Heckscher et al. 2012 (J Neurosci; PMC3711835), the first-instar stride metrics. Real larvae also run between turns. Here, at under 0.2 waves/s, a 2 s cast bout is about as long as several strides, so casting dominates movement. This sits upstream of the chemotaxis gain problem and is a scorecard item in its own right.
+
+**Plan revision:**
+1. Pin the crawl rate against L1 (stride frequency, speed) as a pre-registered crawling-naturalness target. Diagnose why waves are rare: A27h:A6 fires 89–213 times per 60 s, but few waves propagate.
+2. Make the oracle diagnostic leave SEZ-DN1 to the brain's PDM-DN, or match the brain's rate.
+3. Then return to chemotaxis gain.
