@@ -1801,6 +1801,11 @@ My hypothesis that blips reset the hold was **wrong**.
 - Iteration order over a set of strings reaches the dynamics somewhere; the site is not yet found.
 - **Fix:** `src/oraclarva/determinism.py` `pin_hash_seed()` re-execs simulation tools with PYTHONHASHSEED=0. Worker processes inherit it.
 - **Consequence:** all earlier runs carried an uncontrolled random factor on top of the seed. The paired control in step 36 was therefore paired by seed only, not by realization.
+- **Structural check (oracle, f 1.0, seed 4, 90°; hash seeds 0 vs 1; logged every 1 ms):**
+  - neuron label order is identical;
+  - all spike counts and body node positions are identical up to t = 2.594 s;
+  - the first difference is one spike in `field_sensory:right`; body positions then differ by about 3e-11 m, growing to about 1e-7 m within 0.5 s.
+  - So it is **summation-order noise**: a floating-point difference that tips one spike across threshold. The wiring and recruitment order are not hash-dependent. Pinning the hash seed is sufficient, and the hash seed acts as one more noise realization.
 
 **The stop relay matters, but the oracle is not the cause.** (Corrected: my first version blamed the oracle's 12.7 Hz rate for over-driving SEZ-DN1.)
 - f 1.0, seed 4, 90°, 30 s, hash seed 0: SEZ-DN1 on gives **1 wave** (net 101 µm); SEZ-DN1 off gives **6 waves** (net 239 µm).
@@ -1826,7 +1831,7 @@ My hypothesis that blips reset the hold was **wrong**.
 The model crawls 3–9× slower than L1 larvae. Primary source to check: Heckscher et al. 2012 (J Neurosci; PMC3711835), the first-instar stride metrics. Real larvae also run between turns. Here, at under 0.2 waves/s, a 2 s cast bout is about as long as several strides, so casting dominates movement. This sits upstream of the chemotaxis gain problem and is a scorecard item in its own right.
 
 **Plan revision:**
-1. Check whether the hash-seed dependence is structural (wiring or recruitment order) or only summation-order noise.
+1. ~~Hash-seed check~~: done, summation-order noise only (see above).
 2. Build the fixed scorecard (stride period, speed in body lengths per second, touch_v6, 30b turn) and re-baseline it with the pinned seed.
 3. Take the crawl target from primary sources (Heckscher 2012), normalized by body length: the 45–120 µm/s figure assumes a 1 mm larva, and the model is 0.5 mm.
 4. Diagnose the wave-cycle ceiling (A6→A1 transit, inter-wave gap) in a brain-free run.
