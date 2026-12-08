@@ -2305,3 +2305,26 @@ There is no stall. The 1-wave run in prep 2 was an artifact of the sweep overlap
 3. **The capacity reference** (53–57°, L2 first head sweeps, Lahiri 2011; used since step 11) is exceeded by a single spike. The L1 scorecard target for posture is bent ≥ 30° in 22.5–37.5% of frames (Almeida-Carvalho 2017). Step 39 gave 43–65%, gate-off 0%.
 
 **Step 40 direction (to pre-register before building):** grade both the cast effector and the hold by cast activity, through recruitment (size principle: steering premotor and hold neurons split into levels with staggered thresholds, each driving a share of the MNs). A blip then recruits a small share and a sustained bout recruits all. Pass criteria are curves in this assay with the hold on: head bend and turn against cast spike count, from 1 to about 60. Then a gate re-pilot on train seeds, since steering at g 0.9e-11 relied on blips setting full holds.
+
+## Step 40a (pre-registered 2026-12-09, before building): graded cast effector by recruitment
+
+**Change (neuron-based, spec §2):**
+- Each steering premotor (A1–A3, per side) is split into K = 4 levels: `premotor:steering:<seg>:<side>` is level 0, and `…:L1` to `…:L3` are levels 1–3.
+- Each level drives a disjoint quarter of that hemisegment's steering MNs (sorted order), with the same motor current as now.
+- The relay (`field_sensory:<side>`) excites level k with weight w0 · r^k, where w0 = `premotor_current_a` = 2.4e-9 A (unchanged).
+- Level 0 fires on one relay spike. Higher levels need relay spikes close together (temporal summation within τ_m 20 ms), so they fire only in sustained bouts (a size-principle recruitment).
+- K = 1 is the current model, and stays the default.
+
+**Calibration (isolated assay, brain-free, hold OFF, no touch; `dose3`-style pulses):**
+- Grid: r ∈ {0.10, 0.15, 0.20, 0.30}.
+- Doses: 1, 3, 6, 16 and 61 cast spikes (20 ms apart, as prep 4).
+
+**Targets:**
+- E1: 1 cast spike gives a head peak ≤ 30°.
+- E2: 61 spikes (a 1.2 s bout) give a head peak ≥ 53° (L2 first head sweep, Lahiri 2011).
+- E3: head peak does not decrease with dose.
+- E4: the posterior-touch crawl control (no casts, 50 s) keeps its wave count (9) and net displacement within 5%. Trivial, since the change is silent without cast activity, but checked.
+
+**Pick:** the largest r that meets E1–E4 (the smallest change from now). None eligible → negative; report which target fails.
+
+**Not adopted on its own:** the hold stays all-or-none per spike (one register spike holds 59°). Step 40b grades the hold the same way, with its own pre-registration. Then a gate re-pilot on train seeds (0–6), then a pre-registered chemotaxis assay on fresh seeds, then crawl and touch re-scores.
