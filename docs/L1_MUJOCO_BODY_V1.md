@@ -1677,3 +1677,36 @@ Scope: all of this is one seed and one cell (g 3.6e-11, b 0).
 **Reading:** casting is paced by a near-threshold oscillator, not triggered by odor decrease. The accepting sweep comes last, but the next bout arrives about 2 s later and overwrites it.
 
 The upstream lever is the resting net drive. A tonic fraction near 1 cancels the steady gate, so only an odor decrease can reach threshold. With fewer bouts, the existing hold, which already holds the up side about 70% of the time after a bout, has time to act. Test before any latch redesign.
+
+## Step 36 (pre-registered): cancel the resting gate drive (tonic fraction 1.0)
+
+Pre-registered in `tools/calibrate_cast_tonic_v23.py` (docstring) before any test run.
+
+**Bracketing pilot** (no odor, seed 2, not a test seed; 60 s each):
+
+| f | g | "bouts" per minute | median bout duration | cast spikes (L/R) |
+|---|---|---|---|---|
+| 0.75 | 3.6e-11 | 19.6 | 0.61 s | 97/94 |
+| 0.75 | 4.8e-11 | 16.4 | 1.93 s | 171/182 |
+| 0.75 | 6.0e-11 | 13.1 | 2.92 s | 270/253 |
+| 1.0 | 3.6e-11 | 8.7 | 0.07 s | 15/19 |
+| 1.0 | 4.8e-11 | 15.3 | 0.19 s | 40/37 |
+| 1.0 | 6.0e-11 | 16.4 | 0.41 s | 62/69 |
+
+At f 0.5 (step 36 trace) there were 518 spikes per 60 s.
+- f 0.75 still casts at rest.
+- At f 1.0 the "bouts" are mostly 1–3 spike noise blips, so a bout now needs at least 10 spikes.
+- An open-loop crossing predictor from the no-odor trace failed: it gave 17.5 bouts per minute at f 0.5 against the observed 7.6. It was not used.
+
+**Test.**
+- Cells: control (f 0.5, g 3.6e-11) and f 1.0 × g {3.6, 4.8, 6.0}e-11.
+- Unseen seeds: gradient runs on seeds 4–5 × 90°/270° × 120 s; no-odor runs on seeds 4–6 × 60 s.
+- Pass requires all of:
+  - NI > 0.15, and above the control's NI;
+  - late |bearing| (median over the last 30 s) below the control's in at least 3 of 4 paired runs;
+  - no-odor bout rate at most 4.75 per minute.
+- Mechanism readouts (reported):
+  - fraction of onsets preceded by an odor decrease;
+  - persistence (heading change from one onset to the next);
+  - last-spike side;
+  - blips.
