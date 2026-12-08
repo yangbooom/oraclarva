@@ -1914,3 +1914,25 @@ Script: `chemo_v15b/run.sh` (pre-registration in its header, committed before th
 **A pass licenses only the next checks:** fresh held-out seeds, the shuffle control, and touch_v6 re-scored with these cast settings.
 
 New row fields in `run_brain_chemotaxis.py`: `bearing_every_5s_deg`, `late_abs_bearing_deg`, `late_track_bearing_deg`, `net_heading_change_deg`, `brain_mdn_per_30s`.
+
+### Step 37 result: FAIL (H1 0.074, P1 PASS 5/6, L1 FAIL 3/12)
+
+Brain-gate model, f 1.0, g 3.6e-11; scored by `tools/score_chemo_v15b.py`.
+
+- **Mean NI by bearing:** 0°: 0.133, 90°: 0.089, 180°: 0.026, 270°: 0.048.
+- **Gate-off pairs crawl straight:** NI 0.83 / 0.79 at 0°, −0.87 at 180°, 0 at 90°/270°.
+- From 180°, 1 of 4 intact runs turned around (seed 0: late |bearing| 27°); seed 2 reached 98°, and seeds 1 and 3 stayed near 165°.
+
+**Reading:**
+1. **NI ceiling corrected:** a straight crawler scores about 0.8 at 0°, not about 0.26. The earlier "ceiling" was casting.
+2. **Casting scrambles the path:**
+   - gate-off: net about 1800–2140 µm per 120 s, with a 1 s path of about 2100–2500 µm;
+   - intact: net 217–936 µm, with a 1 s path of 3300–5000 µm;
+   - this holds at 0° too: aligned runs (late |bearing| 7–37°) score only NI 0.10–0.18.
+3. **Casting is not modulated by heading direction:** cast spikes are 132–271 per run at 0° and 184–267 at 180°. L1 larvae suppress turning when heading up-gradient. At f 1.0 a steady up run and a steady down run both cancel, as the advisor predicted. The brain's PDM-DN does carry the difference (about 1.8–2.5 Hz rising vs about 4.2 Hz falling, brain_gate_v2), but the tonic subtraction removes it.
+4. **MDN is not involved:** axial MDN 0 in every run; brain MDN 600–1000 spikes per run stay below the relay's threshold.
+5. Forward waves are 20–24 per 120 s in every run, intact and gate-off: the ceiling of about 0.2 Hz.
+
+**Next (step 38):** no tonic subtraction (f 0). Place the cast threshold between the brain's up-run and down-run PDM-DN rates via the gate current, so that turning is suppressed going up and raised going down. First a pilot on train seed 0 at 0° vs 180°, readout cast spikes up vs down; then pre-register the four-bearing assay.
+
+Open problem: each cast bout throws the body around. Even at 0°, net displacement falls to about 1/3 of gate-off.
