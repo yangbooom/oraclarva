@@ -2163,3 +2163,35 @@ Two more logged re-runs (hold on, g 0.9e-11, logged every 50 ms):
 - **The spread between individuals is not removed:** about 4–16 crossings per minute at flat (seed 1 high, seeds 0 and 2 low). Mean subtraction cancels the baseline, not the size of the fluctuations; p99 excess is 4.7–8.2 gate units.
 - **Start transient:** τ 10 s converges within the pre-roll. At τ 60 s seed 1 still carries +0.86 units of mis-initialization after 100 s.
 - Candidate for the brain-gate assay once turn mechanics work: τ 10–30 s, g about 2.5e-11, adapted start. Not yet tested in closed loop, where body sway pulls the PDM-DN mean down.
+
+## Step 40 prep: turn mechanics under the oracle gate (train seeds, diagnostic)
+
+**Setup:**
+- Oracle gate K 300, f 1.0, g 3.6e-11, cast background, LIF hold (the step-36 cell).
+- Seeds 4 and 5 from 180°, and seed 4 from 90°; 120 s each.
+- Logged every 50 ms: cast spikes, A27h spikes per segment, held segments, all 13 body nodes.
+- Bouts = cast events at least 10 spikes long, with gaps of 1 s or less.
+
+| run | NI | net µm | late \|b\| | bouts | time in bouts | wave arrivals at A1 per min, in bouts vs outside | net heading change |
+|---|---|---|---|---|---|---|---|
+| seed 4, 180° | 0.002 | 278 | 149° | 15 | 19% | 10.8 vs 4.9 | −32° |
+| seed 5, 180° | 0.027 | 803 | 100° | 14 | 17% | 23.4 vs 9.6 | −90° |
+| seed 4, 90° | −0.030 | 158 | 91° | 14 | 20% | 0 vs 3.8 (6 waves in 120 s) | 0° |
+
+**Mean |joint angle| head→tail** (seed 4, 180°):
+- in bouts: 0.1, 0.1, 6.6, 6.7, 5.6, 5.8, 5.9, 11.2, 4.7, 3.9, 0.9;
+- outside bouts: 0.1, 0.1, 11.5, 11.8, 11.9, 11.3, 9.7, 9.1, 5.9, 4.0, 0.9.
+
+The other runs look the same.
+
+**Findings:**
+1. **Crawling does not pause during casts.** In 2 of 3 runs waves reach A1 about twice as often during bouts as outside them. In L1, peristalsis stops while the head sweeps (Lahiri 2011) and resumes in the accepted direction. Here the body crawls through the cast.
+2. **The head never bends.** The first two joints stay at 0.1°. The cast bend (and the held bend) sits in the middle of the body: joints 3–8, the segments the cast window and the contralateral relaxation (A1–A3) act on. L1 casts are anterior bends of the head and thorax over a nearly stationary body.
+3. **Heading change per bout is small:** −22° to +13°, and the following gap adds ±30°. The head-versus-body angle at bout end varies between −43° and +101°, but the body does not follow it.
+4. **The body is more bent between bouts than during them** (the hold's S-shapes; during a bout the contralateral relaxation partly releases it).
+
+**Reading:** the model's cast is a mid-body bend made while crawling continues. It is not an anterior head sweep made while crawling pauses. That fits step 36 ("casts swing the whole body"), the small turns, and the lack of turnaround even with an ideal gate. Two neuron-based changes follow from the L1 description and stay within spec §2:
+- **(a) Pause during casts:** cast neurons inhibit forward-wave initiation (an inhibitory premotor onto the wave-origin A27h or its drive). Turning and crawling would then alternate, as in run–cast–run.
+- **(b) Anterior cast bend:** cast output to the anterior hemisegments (the head/T1 joints that never bend now, plus T2–A1), not A1–A3. The accepted head angle then sets the new heading as crawling resumes, and the hold hands that bend back.
+
+Next: confirm that the first two joints can bend at all (actuators and drive), then pilot (a) and (b) on train seeds with the oracle gate. Readouts: turnaround from 180°, heading change per bout, bent fraction, and NI at 0°.
