@@ -1415,3 +1415,21 @@ Fresh seeds 110–119 (new connectome sign realizations), body v1.3 with the ste
 - **All four criteria are met.** Axial MDN fires 2 spikes per touch and none without touch. There are no slides.
 - **This is the first pre-registered pass of the L1 touch response on the MuJoCo body.** The larva backs up, then resumes forward crawling, and the response depends on MDN (Carreira-Rosario 2018).
 - The shuffle controls (fits 1–3) are running.
+
+### Step 33 diagnostic result: slow ORN (chemo_v14d)
+
+chemo_v14 with the slow ORN (6000 Hz, τ 2 s), LIF hold, train seeds 0–1, 4 bearings.
+
+| bearing | NI (1 s path) | turns improving bearing | \|turn\| median | turns per minute |
+|---|---|---|---|---|
+| 0° | 0.26 | 0.38 | 3.2° | 2.00 |
+| 90° | **0.17** | **0.67** | 11.8° | 2.25 |
+| 180° | −0.24 | 0.50 | 11.5° | 1.50 |
+| 270° | **0.25** | **0.64** | 6.9° | 2.75 |
+| mean | **0.109** (chemo_v14: −0.002) | | | |
+
+**Reading:**
+- **Swapping only the ORN transducer moves the perpendicular bearings from chance or worse to clearly up-gradient.** At 90° and 270°, NI goes from −0.07/0.00 to 0.17/0.25, and the improving fraction from 0.33/0.38 to 0.67/0.64. So the body and the LIF turn can carry direction. The fast-ORN steering path is what removed it in chemo_v13/v14.
+- **Not yet chemotaxis by the pass rule.** The mean is below 0.15, on 2 seeds. At 180° the larva does not turn around: its turns are about 12°, where a 180° start needs several large turns or one large one. The L1 target is 79% of turns toward the gradient (Almeida-Carvalho 2017); this run gives 50–67% at the informative bearings.
+
+**Next (step 34):** redesign how turn direction is chosen, following the L1 literature. Larvae choose the direction from the head sweep they accept (temporal sampling); bilateral comparison improves accuracy but is not required (Louis et al. 2008; Gomez-Marin & Louis 2014). Design in progress.
