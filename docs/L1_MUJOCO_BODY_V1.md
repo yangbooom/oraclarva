@@ -2208,3 +2208,37 @@ The other runs look the same.
 - **(b)** an anterior cast bend, which would need T1 and thoracic steering drive, a body/neural change that triggers re-scoring of crawl and touch.
 
 Neither is chosen yet. Next: the isolated cast-then-crawl assay (step 26 / 30b tools). Script one calibrated 1.65 s sweep with the hold on and off, and read where the bend forms, its peak angle, and the heading after each following wave, against the 30° calibration. Change one thing at a time.
+
+### Step 40 prep 2: isolated sweep assay (brain-free; diagnostic)
+
+**Setup:**
+- Harness and body as `calibrate_neural_turn_v19.py`, with the LIF hold at the step-30b pick (2e-10 A, fraction 0.5, shift 2).
+- Posterior touch at 2 s starts forward waves; 30 s runs.
+- The cast neuron is driven by 3e-10 A for the given time (231 spikes in 1.65 s).
+- Heading is the rear axis at the end, which the hold does not bend; run heading is the centroid direction over 20–30 s.
+
+| run | cast spikes L/R | head peak vs body | head at sweep end | rear axis at end | run heading 20–30 s | net µm | A27h:A1 |
+|---|---|---|---|---|---|---|---|
+| control | 0/0 | 0° | – | 0° | 0° | 403 | 5 |
+| left 1.65 s at 0.5 s, hold | 231/0 | 85° | 82° | 28° | 29° | 310 | 5 |
+| same, no hold | 231/0 | 85° | 82° | 7° | 8° | 313 | 5 |
+| left 0.3 s, hold | 57/0 | 84° | 30° | 34° | 34° | 338 | 5 |
+| left 1.65 s then right 1.65 s, hold | 231/229 | 82° | −76° | 30° | 14° | 48 | 1 |
+| left 1.65 s at 10 s (while crawling), hold | 231/0 | 86° | 81° | 20° | 53° | 324 | 5 |
+| same, no hold | 231/0 | 86° | 81° | 3° | 3° | 373 | 5 |
+
+Joint angles at the sweep peak: 0, 0.1, −22.7, −22.1, −21.9, −21.6, −21.2, 2.4, … The bend is spread evenly over joints 3–7, and the two front joints stay straight.
+
+**Findings:**
+1. **The body does not follow the head.** A full sweep reaches 85°, about the size of an L1 head swing (well over 45°; Luo 2010), but the body turns only 20–34° with the hold and 3–8° without it.
+   - The turn is the same after a 0.3 s sweep (head 30° at its end) as after a 1.65 s sweep (head 82°). It is set by the hold's fixed recruitment, not by where the head was at acceptance.
+   - In L1 the run direction follows the head angle at acceptance (Luo 2010; Lahiri 2011).
+2. **The step-30b calibration missed this.** It used a single register spike with no real sweep, and its T5 compared the run with the head angle at 15 s, which is itself the held bend. Its 30° target was met by the hold alone.
+3. **Two opposite sweeps stall crawling.** After a left sweep then a right sweep, only 1 wave reached A1 in 30 s (control 5) and net displacement was 48 µm. Rear axis +30°: the earlier (left) side was kept, not the last-accepted right side.
+   - The step-39 brain-gate casts alternate sides, so this stall may be part of the low wave counts (6–12 per 120 s) in the oracle runs.
+4. **The cast bend is a C-bend of joints 3–7 (T2 to about A3), with a straight head.** It is not an anterior head sweep.
+
+**Reading:** the turn per decision is capped at about 30° by the hold's binary recruitment, whatever the sweep, and two-sided sweeps can stall crawling. Both bound the 180° turnaround more tightly than gate placement does. Candidates for step 40, one at a time, scored first in this isolated assay:
+- **(i)** make the hold graded by sweep amplitude, i.e. hold recruitment set by the cast neuron's activity in the last bout, so the body follows the accepted head angle;
+- **(ii)** find and fix the stall after opposite sweeps;
+- **(iii)** pause waves during casts, deferred until (i) and (ii) are settled.
