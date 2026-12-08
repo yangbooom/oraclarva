@@ -1599,13 +1599,12 @@ A single pass is weak (four cells, binomial p ≈ 0.06 each) and goes to confirm
 No cell reaches 20 gradient turns, so none passes; step 35d (confirmation) does not run.
 
 **Reading** (checked against the per-run rows):
-- **Direction is chosen by acceptance alone.** With b = 0, oracle gate, and steering current 0 (no lateral information anywhere), turns go towards the gradient side:
-  - from 90° every turn but one is negative; from 270° every turn is positive;
-  - 15/16 turns turn towards up-gradient;
-  - the dominant cast side flips with bearing in all 6 b = 0 gradient runs: left-dominant at 90°, right-dominant at 270° (e.g. 1378/863 vs 666/947).
-  - In no-odor runs the turn sign is mixed.
-  - This is the L1 mechanism (Gomez-Marin & Louis 2014), shown here with the ideal oracle signal only.
-- **Turns are now L1-sized** (median 23–34°, against about 10° under the old steering-DN casts).
+- **A purely temporal signal lateralizes casting** (oracle only). With b = 0, steering current 0, and no lateral input anywhere, the dominant cast side flips with bearing in every gradient run:
+  - 12/12 at b = 0 and 4/4 at b = 3e-11: left-dominant at 90°, right-dominant at 270° (e.g. 1378/863 vs 666/947);
+  - the same noise seed gives opposite dominance at the two bearings, and step 35 without noise had exactly left = right, so nothing lateral leaks in;
+  - the turn signs follow (15/16 towards up-gradient, pooled after a failed test, so supporting only).
+  - Whether this is accept/reject of single sweeps or a continuously biased oscillator is **not yet known**. A bout has 15–50 sweeps, and some runs cast for most of the 120 s.
+- **Turn size is not comparable.** The 23–34° median is net heading change over a 15–50-sweep bout, not one L1 turn. No-odor events are mostly under 15°, and many are about 0°. So the no-odor "turn rate" also counts near-null events.
 - **The failure is cast termination.** In gradient runs the larva casts for very long:
   - 15–50 head sweeps per turn, against 1–3 in L1;
   - 700–3000 cast spikes per side, against 100–470 without odor.
@@ -1613,9 +1612,14 @@ No cell reaches 20 gradient turns, so none passes; step 35d (confirmation) does 
   - Odor rising on an up-gradient sweep does not end the cast quickly enough.
 - **Metric artifact.** In no-odor runs the "turns improving" count is meaningless. The reference direction is 0° and the larva starts at 180°, so every turn "improves". It was never used as a criterion. In gradient runs the start is at ±90°, which is symmetric, and the turn signs confirm the reading.
 
-**Next (step 36):** why the cast does not end on acceptance. Candidates:
+**Next (step 36):** why the cast does not end. Candidates:
 - the gate trace τ (0.5 s) holds the gate up across the accepting sweep;
+- loop gain: the sweeps' own dC/dt keeps re-exciting the gate;
 - cast adaptation is too slow;
 - the hold set by each cast keeps re-bending.
 
-Diagnose first, then pre-register.
+Diagnose with one traced run of (3.6e-11, 0), seed 2, at 90°, 270° and no odor: gate, tonic and cast traces over time, plus a run with no hold. Then pre-register, with:
+- the run as the unit (laterality, sign of net heading change);
+- a termination readout (sweeps per bout, fraction of time casting);
+- a minimum heading change for an event to count as a turn;
+- direction judged together with termination, since timing changes could flip the side, as happened with the convex side.
