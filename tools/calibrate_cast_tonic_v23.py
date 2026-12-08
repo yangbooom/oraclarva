@@ -117,7 +117,7 @@ def run(job):
     nodes = [np.asarray(s["nodes_um"])[:, :2] for s in S]
     body = np.degrees(np.unwrap([np.arctan2(*(n[4] - n[8])[::-1]) for n in nodes]))
     out = {"f": f, "g": g, "seed": seed, "bearing": bearing, "duration_s": duration,
-           "bouts": len(bouts), "blips": blips,
+           "bouts": len(bouts), "blips": blips, "bout_onsets_s": [round(float(t[a]), 2) for a, _ in bouts],
            # bout rate excludes the first 5 s: the tonic trace starts at 0, so
            # every run casts at the start regardless of odor
            "bouts_per_min": sum(1 for a, _ in bouts if t[a] >= 5.0) / ((duration - 5.0) / 60.0),

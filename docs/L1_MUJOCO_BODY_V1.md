@@ -1743,8 +1743,9 @@ Same setup as the step-35c cell (g 3.6e-11, b 0, steering current 0, LIF hold, c
 - **f 1.0, g 3.6e-11 fails only on N** (0.122 vs 0.15). It passes the other three criteria (beats control 3/4, B 0 ≤ 4.75, N > control 0.042).
   - Its bouts become odor-dependent: 3.5 per minute in the gradient vs 0 without odor, in the L1 range for the gradient.
   - Persistence is positive in all 4 runs (median 6.6–9.4° in three), against −2.7 to +7.3 in the control. So fewer bouts lets each decision stick.
-- **The same cell at higher g is worse:** bouts return to 8–10 per minute and persistence goes back to about 0. **Sparse bouts are the lever**, not the tonic fraction alone.
-- **Onsets are still not clearly odor-triggered:** 50–60% are preceded by dC/dt < 0 in every cell. The f 1.0 bouts may be started by noise plus a gate that falls less on rising odor, rather than by decrease events.
+- **The same cell at higher g is worse:** bouts return to 8–10 per minute. Persistence is about 0 at g 4.8e-11 and small but positive at 6.0e-11 (4.2, −1.8, 2.5, 3.6). That sparse bouts are the lever is a **hypothesis**, from four runs per cell. Outcomes are bimodal by seed, so per-run results matter more than means.
+- **Onsets are still not clearly odor-triggered:** 50–60% are preceded by dC/dt < 0 in every cell.
+- **What f 1.0 actually does** (drive = g × (gate − f × tonic × τ_gate/τ_tonic)): at f = 1 the mean drive is zero for **any** constant gate rate, not only the resting one. A steady down-gradient run is also cancelled within about 2 s. So f 1.0 makes the gate a detector of **changes in dC/dt on a ~2 s scale**, not of odor decrease. At 90°/270°, lateral head wobble along the gradient may supply those changes; at 180° it would not. Untested: no 180° run yet.
 - **With no odor at f 1.0 the larva hardly casts** (0 bouts and 9–13 blips per run, against about 3 turns per minute in L1 at rest). Each blip spike still sets the hold, since a single cast spike sets it.
 - **Seed matters a lot:** seed 4 at 90° stays at about 90° in 3 of 4 cells, and seed 5 aligns in every cell.
 - **The remaining gap is gain per decision.** About 7° per bout at about 3.5 bouts per minute, from a perpendicular start, gives only about 25° per minute of reorientation. L1 turns are 30–60°.
