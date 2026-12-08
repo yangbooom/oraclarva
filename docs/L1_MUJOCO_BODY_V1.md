@@ -1282,3 +1282,21 @@ Each new step-30 component, checked against the forbidden list:
 2. **Connectome search** for a measured substrate: asymmetric intersegmental premotor connections (ipsilateral, anterior → posterior, between neighbouring segments' lateral premotor classes) that could carry a lateral bias along with the wave. Berni 2015's "descending pathway" is unidentified. A measured candidate would replace the derived circuit.
 
 **Chemo_v14 stays a diagnostic.** It tests the oracle gate together with the placeholder turn.
+
+## Step 30c result (chemo_v14): FAIL, diagnostic
+
+Oracle gate, body v1.3 plus the placeholder neural turn (step 30b pick).
+Mean NI (1 s path) is **−0.002** (pass > 0.15). chemo_v13 was −0.023.
+
+| | chemo_v13 | chemo_v14 |
+|---|---|---|
+| \|turn\| median / p90 | 2.5° / 6.6° | **10.2° / 31.7°** |
+| turns per minute | 1.6–2.6 | 0.75–1.5 |
+| speed (1 s path) | 17–18 µm/s | 23–28 µm/s |
+| NI at bearing 0° / 180° | 0.55 / −0.61 | 0.26 / −0.20 |
+| fraction of turns improving bearing, at 90° / 270° | 0.39 / 0.46 | **0.33 / 0.38** |
+
+- **The turns now change heading.** The larva no longer just keeps its start bearing.
+- **But direction is not selected:** at 90° and 270° the turns improve the bearing less often than chance.
+- **Next diagnostic:** the register latches the side of the *last* cast-neuron spike. Check, per turn, whether that is the side the head was bent towards when casting stopped (the accepted sweep). In the oracle loop, casting ends when the odor rises.
+- **For the LIF hold circuit (step 31):** the same question decides which input should set the hold. Candidates are the cast neuron that was last active, or the bend side at cast offset (a proprioceptive input).
