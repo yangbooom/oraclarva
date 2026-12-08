@@ -1359,3 +1359,31 @@ The step-30b result therefore holds for a neuron-based implementation, and the r
 - **Configuration:** exactly the touch_v5r no-hold configuration, on fresh seeds 110–119.
 - **Criteria:** touch_v5's.
 - **Shuffle controls:** fits 1–3, run whatever the outcome.
+
+## Step 33: why chemo_v13/v14 fail — the steering path, not the body (diagnostic)
+
+**Episode diagnostic** (LIF hold; oracle K 300; seed 0, bearings 90° and 270°, 120 s; 33 cast episodes):
+- **Early casts go to the down-gradient side.** At 90° they are left-dominated (up-gradient on the right); at 270° right-dominated (up-gradient on the left). The side flips with the bearing, so this is systematic.
+- **The hold therefore latches the down-gradient side.** The last cast spike matched the up-gradient side in 17 of 33 episodes.
+- **Both hold windows were sometimes on at once** (L4/R4). That is secondary: it waits until direction is solved.
+
+**Sign checks**
+- **Body:** the left odor sensor is on the CCW side, and left fibers bend the head CCW. Correct.
+- **Brain** (static odor, step +0.05 on one side after 1 s; seeds 0–1; steering-DN spikes over 2 s):
+
+| odor raised on | seed 0 | seed 1 |
+|---|---|---|
+| left | L 470 / R 175 | L 257 / R 229 |
+| right | L 83 / R 173 | L 137 / R 512 |
+| neither | L 97 / R 68 | L 95 / R 117 |
+
+- Ipsilateral steering DNs rise, as expected. No sign inversion.
+
+**Explanation already in the record** (`docs/L1_DERIVATIVE_ORN_CHEMOTAXIS_V0.md`, section 8):
+- The oracle gate navigated (NI +0.24) only with the slow ORN (6000 Hz, τ 2 s).
+- With the fast derivative ORN (48000 Hz, τ 1 s), oracle + brain steering gave NI −0.17. The left/right path then reports d(C_L − C_R)/dt, which flips sign with each sweep direction and drives turns down-gradient.
+- chemo_v13 and v14 used the fast ORN. **Their failure is this known steering-path problem. It does not test body v1.3 or the turn.**
+- It also fits the episodes: casting is triggered by odor falling, so cast spikes fall in the down-gradient sweep, and the derivative steering input pushes that same side.
+
+**Diagnostic chemo_v14d:** chemo_v14 with the slow ORN, LIF hold, train seeds 0–1, 4 bearings.
+- If it navigates, the body and the neural turn are adequate, and the open problem is the brain's left/right steering signal under derivative ORNs.
