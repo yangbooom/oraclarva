@@ -1710,3 +1710,22 @@ At f 0.5 (step 36 trace) there were 518 spikes per 60 s.
   - persistence (heading change from one onset to the next);
   - last-spike side;
   - blips.
+
+### Step 36 side check: the brain's own PDM-DN gate (`brain_gate_v1`, exploratory)
+
+Same setup as the step-35c cell (g 3.6e-11, b 0, steering current 0, LIF hold, cast background), but the brain's PDM-DN drives the gate instead of the oracle. Seed 2, 120 s per run.
+
+| start | cast spikes L/R | NI (1 s path) | PDM-DN Hz: mean / odor falling / odor rising |
+|---|---|---|---|
+| 90° | 447 / 477 | 0.173 | 4.53 / 5.38 / 3.51 |
+| 270° | 410 / 381 | 0.239 | 4.17 / 4.89 / 3.29 |
+| no odor | 909 / 869 | — | 8.67 / — / — |
+
+**Reading** (one seed per bearing; NI from single runs is noisy: the oracle runs ranged 0.03–0.17):
+- **The brain gate carries a derivative signal:** PDM-DN fires 1.5× faster on odor falling than rising.
+- **It is not calibrated like the oracle.**
+  - Its absolute rate drops with odor presence (8.7 Hz without odor, about 4.3 Hz in the gradient), so the larva casts **more** with no odor (1778 spikes, against about 800 in the gradient).
+  - Its rate is a third of the oracle's 12.7 Hz baseline, so g = 3.6e-11 is not the oracle-equivalent drive.
+- **Cast laterality is weak** (52/48) and has the opposite sign to the oracle (whose dominant side was the rejected one, about 60/40). Since the bout's last spike, not dominance, carries the decision, this neither confirms nor refutes transfer.
+- **NI 0.17 / 0.24 is not worse than the oracle cell** (0.06–0.12 on the same seed), with no lateral input anywhere. This needs replication before it means anything.
+- **Implication for step 36:** a tonic fraction tuned on the oracle baseline will not transfer as-is. The brain's PDM-DN has its own baseline (odor-presence dependent), so the subtraction must be set against the brain's rate. The tonic trace adapts to whatever the rate is (τ 2 s), so f 1.0 may transfer better than a fixed offset would.
