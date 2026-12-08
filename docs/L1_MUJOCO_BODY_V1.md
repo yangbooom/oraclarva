@@ -1531,3 +1531,8 @@ Pre-registered in `tools/calibrate_cast_gate_v20.py` (docstring) before any run.
   - T3: at least 60% of turns improve bearing.
 - **Pick:** smallest bias (acceptance alone first), then smallest gate. The pick then goes to the full oracle assay.
 - **Smoke test** (4 s, not a result): at 3.6e-11 A the gate alone fires the cast neurons (16 left / 16 right). At 1.2e-11 A it did not.
+
+**Literature check for candidate 2 (separate fast and slow ORN channels): not supported so far.**
+- Schulze et al. 2015 (eLife): larval OSN activity mostly represents the rate of change of odor concentration, and larvae turn less when their OSNs are highly active. This is one OSN type with derivative-like dynamics; no slow channel for steering is described.
+- Differences in adaptation between receptor types are reported in adults (IR OSNs barely adapt) but not for the larval Or repertoire.
+- So the larval bilateral comparison also runs on a derivative-like signal, and direction must come mostly from sweep acceptance. That is candidate 1, now running. Candidate 2 stays shelved.
