@@ -220,6 +220,7 @@ def add_body_args(parser):
     parser.add_argument("--cast-background-hz", type=float, default=0.0, help="cast body: independent Poisson background events per cast neuron (Hz; 0 = off; step 35)")
     parser.add_argument("--cast-background-current-a", type=float, default=2e-11, help="cast body: current per background event")
     parser.add_argument("--cast-tonic-fraction", type=float, default=None, help="tonic-subtraction fraction onto the cast neurons (default: --pdm-tonic-fraction; 0 = SEZ-DN1 only)")
+    parser.add_argument("--cast-tonic-tau-s", type=float, default=None, help="integration time of the cast neurons' tonic-subtraction interneuron (default: --pdm-tonic-tau-s)")
     parser.add_argument("--transducer-hz", type=float, default=None, help="ORN input through OrnTransducer with this gain (default: rate = orn-max-hz x intensity)")
     parser.add_argument("--transducer-beta", type=float, default=None, help="OrnTransducer adaptation depth (default 0.7)")
     parser.add_argument("--transducer-tau-s", type=float, default=None, help="OrnTransducer adaptation time constant (default 1 s)")
@@ -260,8 +261,9 @@ def body_params(args):
     if args.cast_steering_input_a is not None:
         cast["steering_input_current_a"] = args.cast_steering_input_a
     cast_fraction = args.pdm_tonic_fraction if args.cast_tonic_fraction is None else args.cast_tonic_fraction
-    if args.pdm_tonic_tau_s > 0.0 and cast_fraction > 0.0:
-        cast["tonic_tau_s"] = args.pdm_tonic_tau_s
+    cast_tau = args.pdm_tonic_tau_s if getattr(args, "cast_tonic_tau_s", None) is None else args.cast_tonic_tau_s
+    if cast_tau > 0.0 and cast_fraction > 0.0:
+        cast["tonic_tau_s"] = cast_tau
         cast["tonic_fraction"] = cast_fraction
     if getattr(args, "cast_background_hz", 0.0) > 0.0:
         cast["background_hz"] = args.cast_background_hz
