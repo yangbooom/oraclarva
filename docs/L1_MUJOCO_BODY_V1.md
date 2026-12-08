@@ -1390,3 +1390,14 @@ The step-30b result therefore holds for a neuron-based implementation, and the r
 
 **Diagnostic chemo_v14d:** chemo_v14 with the slow ORN, LIF hold, train seeds 0–1, 4 bearings.
 - If it navigates, the body and the neural turn are adequate, and the open problem is the brain's left/right steering signal under derivative ORNs.
+
+**touch_v5r with the turn hold on** (exploratory; register model, 2e-10 A, fraction 0.5, shift 2; seeds 100–109):
+
+| condition | backups | forward resumes |
+|---|---|---|
+| head touch | 9/10 | 5/10 |
+| spontaneous | 1/10 | — |
+| MDN lesion | 2/10 | — |
+
+- The touch response survives the hold: every touch_v5 criterion is still met.
+- Spontaneous displacement over 0–10 s is lower (median 32 vs 95 µm), because the hold slows straight crawling when a cast sets it.
