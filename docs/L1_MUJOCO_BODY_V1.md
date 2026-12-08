@@ -2142,3 +2142,24 @@ Two more logged re-runs (hold on, g 0.9e-11, logged every 50 ms):
    - First a measurement with the oracle gate on train seeds: is crawling stopped during casts, where does the cast bend sit along the body, and how much heading change per accepted cast?
    - Then a pre-registered body change, scored first on the oracle (turnaround from 180°), then on the brain gate.
 2. **Adaptive threshold:** the offline probe (tonic-subtracted crossings per seed: flat, sustained up-run after 2–3 τ, start transient) before any body run.
+
+### Adaptive-threshold offline probe (`probe_pdm_transfer.py --tonic-taus`, train seeds 0–3, brain only)
+
+**Protocol:**
+- f 1. The tonic trace starts at 8.4 gate units (the train-seed flat mean) and integrates through the 10 s pre-roll at c0.
+- 90 s at constant dC/dt.
+- Readout: upward crossings of 150 pA by g·(gate − tonic), per minute, over the last 30 s (first 10 s in brackets where it matters).
+
+| τ, g | flat (seeds 0/1/2/3) | down-run −1.6e-3 /s | up-run +1.6e-3 /s |
+|---|---|---|---|
+| 10 s, 2.5e-11 | 6 / 12 / 6 / 12 | 10 / 6 / 6 / 4 | 0 / 0 / 0 / 0 |
+| 30 s, 2.5e-11 | 6 / 16 / 4 / 12 | 10 / 6 / 8 / 4 | 0 / 0 / 0 / 0 |
+| 30 s, 3.0e-11 | 10 / 26 / 10 / 14 | 16 / 12 / 16 / 6 | 2 / 2 / 2 / 0 |
+| 60 s, 2.5e-11 | 6 / 20 / 4 / 12 | 10 / 12 / 8 / 4 | 0 / 0 / 0 / 0 |
+
+**Reading:**
+- **Going up stays suppressed after 2–3 τ:** at g ≤ 2.5e-11 there are 0 crossings in every seed at τ 10–60 s. The up-run is still well below the adapted mean (excess −0.35 to −2.6 gate units).
+- **Flat and down-run look alike:** PDM-DN is a one-sided rising detector (flat ≈ falling), so adapting to the flat level also adapts to a down-run. Casting is then set by "not improving", which is the L1 rule (turn rate is raised unless odor rises).
+- **The spread between individuals is not removed:** about 4–16 crossings per minute at flat (seed 1 high, seeds 0 and 2 low). Mean subtraction cancels the baseline, not the size of the fluctuations; p99 excess is 4.7–8.2 gate units.
+- **Start transient:** τ 10 s converges within the pre-roll. At τ 60 s seed 1 still carries +0.86 units of mis-initialization after 100 s.
+- Candidate for the brain-gate assay once turn mechanics work: τ 10–30 s, g about 2.5e-11, adapted start. Not yet tested in closed loop, where body sway pulls the PDM-DN mean down.
