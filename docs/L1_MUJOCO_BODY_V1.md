@@ -2124,3 +2124,21 @@ Open loop, train seeds 0–3: flat 7.0–9.5 Hz.
 - Seeds 120–122 at g 0.9e-11 pass L1 in all 6 runs at 90° and 270°. The step-39 failures come from 180° (no turnaround) and from seed 123.
 
 **Candidate lever:** an adaptive threshold. A slow tonic subtraction (f about 1, τ tens of seconds: the existing interneuron with a longer time constant, `--cast-tonic-tau-s`) cancels each individual's baseline while keeping changes within a run on the scale of seconds. Step 37 failed with f 1 because τ was 2 s, which also cancels the direction signal of sustained runs. Open questions: the start transient (the trace starts at 0), and how much a sustained up-run is adapted away.
+
+### Step 39 diagnostics 2: how steering works, and the bound on L1
+
+Two more logged re-runs (hold on, g 0.9e-11, logged every 50 ms):
+- **Seed 121, 90°:** NI 0.164, bent 0.64. 18 cast bouts of 1–5 spikes. The hold is right-dominant 66% of the time and left-dominant 26%. That persistent bias carries the heading from 90° to 10–20°: steering is a held bias, not discrete turns.
+- **Seed 123, 0°:** NI 0.095. 43 bouts of up to 27 spikes. The hold is balanced (42% / 47%), bend episodes are short (median 0.75 s), and heading stays within ±23° while the body thrashes.
+- In both runs some segment is held 99% of the time.
+
+**Bound on the step-39 criteria (from the rows):**
+- Even if seed 123 behaved like seeds 120–122, mean NI would be about 0.15 and L1 at most 8/12, because every 180° run fails.
+- A pass needs 180° turnarounds, and the oracle gate did not produce one either (step-36 follow-up, seed 4: late |bearing| 166°, with casts swinging the body towards the rejected side).
+- So L1 is bounded by the body's turning mechanics, not by the gate. A per-individual adaptive threshold (slow tonic subtraction with an adapted start, `--cast-tonic-tau-s` and `--cast-tonic-init-gate`, both added) may still reduce seed-123-type thrashing. It goes to an offline brain-only probe first, not to body runs.
+
+**Re-ordered plan:**
+1. **Turn mechanics (blocks L1):** back to the step-36 open item. In L1 the head sweeps over a nearly stationary body, peristalsis pauses during a cast (Lahiri 2011), and the body then follows the accepted head direction. Here the casts move the whole body, and the hold keeps it S-shaped.
+   - First a measurement with the oracle gate on train seeds: is crawling stopped during casts, where does the cast bend sit along the body, and how much heading change per accepted cast?
+   - Then a pre-registered body change, scored first on the oracle (turnaround from 180°), then on the brain gate.
+2. **Adaptive threshold:** the offline probe (tonic-subtracted crossings per seed: flat, sustained up-run after 2–3 τ, start transient) before any body run.
