@@ -2422,3 +2422,23 @@ That choice rests on a paper, not on more runs:
 - how the posterior body follows an accepted cast.
 
 Step 39 stays FAIL against the pre-registered bar.
+
+### Literature: how the body follows a head sweep (Lahiri et al. 2011, PLoS ONE 6:e23180; second instar, agar)
+
+Quoted from the article text:
+- **Head sweeps:** a sweep is flagged when the body bend exceeds 40°. Sweeps are split into small (< 90°) and large (> 90°). A sweep's onset "occurs after the end of the previous peristalsis cycle".
+- **Small sweeps:** the region of asymmetric contraction moves posteriorly about 2 segments per wave, and "after 3–4 peristalsis wave[s], the entire larva has made its way around the bend".
+- **Large sweeps:** "after 4–6 peristalsis cycles, the entire larva makes its way around the original pivot point".
+- **Per wave:** each wave gives about 0.13 body lengths of forward displacement.
+- **Not reported in the text:** run speed, stride period, turn angle statistics, and reorientation speed.
+
+**Against the model:**
+- **The mechanism is the same:** the bend is handed back about 2 segments per wave, as in the hold with shift 2.
+- **The outcome is not.** In the larva the whole body comes around the bend, so the heading change is about the accepted head angle (≥ 40°, often > 90°), completed within 3–6 waves.
+- **In the model,** an 82° head swing leaves 13–18° of rear-axis rotation (prep 5, single cast), nearly independent of hold fraction (0.25 / 0.5 / 0.75 → 13 / 16 / 18°). The bend is lost while it is handed back.
+- **Arithmetic:** if each accepted sweep turned the body by its head angle, two decisions of about 80° would turn a larva around from 180° in about 40 s at the model's current wave rate. The wave rate is not the binding limit; the loss of the bend is.
+
+**Next diagnostic:** after one cast with the hold on, log the joint angles at every wave, to see where the bend is lost. Candidates:
+- the head straightens when the cast effector releases (about 3 s), while the hold covers only T2–A2;
+- unilateral hold contraction is overridden by the bilateral wave contraction;
+- the held bend is too small to begin with (fraction 0.5 holds 59° at rest).
