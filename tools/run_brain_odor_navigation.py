@@ -145,6 +145,7 @@ class BrainLoop:
         self.transducers = None
         # Per-ms PDM-DN spike counts (for run/turn analysis).
         self.pdm_per_ms: list[int] = []
+        self.mdn_per_ms: list[int] = []
 
     def descending(self, time_s, dt_s, field_sample):
         rates = {}
@@ -182,6 +183,7 @@ class BrainLoop:
         mdn = int(counts[g["MDN"]].sum())
         fwd = int(counts[g["dVNC_to_A8_A9"]].sum())
         self.totals["MDN"] += mdn
+        self.mdn_per_ms.append(mdn)
         self.totals["forward"] += fwd
         relays = {"descending:MDN": mdn, "premotor:A27h:A6": fwd, "descending:SEZ-DN1": self.pending_side["gate"]}
         self.pending = {k: v for k, v in relays.items() if k in self.bridges}

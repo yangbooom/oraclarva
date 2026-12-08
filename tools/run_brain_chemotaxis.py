@@ -173,6 +173,14 @@ def run_one(job):
         "navigation_index": round(up_disp / path, 3) if bearing0 is not None and path > 0 else None,
         "path_1s_um": round(path_1s, 1),
         "navigation_index_1s": round(up_disp / path_1s, 3) if bearing0 is not None and path_1s > 0 else None,
+        # step 37 diagnostics: bearing series (mid->tail axis vs gradient),
+        # late |bearing| (median, last 30 s), centroid track bearing over the
+        # last 30 s, net unwrapped heading change, brain MDN spikes per 30 s.
+        "bearing_every_5s_deg": [round(float(wrap_deg(heading[i] - gradient_deg)), 1) for i in range(0, len(times), max(1, round(5.0 / SAMPLE_S)))] if bearing0 is not None else None,
+        "late_abs_bearing_deg": round(float(np.median(np.abs(wrap_deg(heading[times >= times[-1] - 30.0] - gradient_deg)))), 1) if bearing0 is not None else None,
+        "late_track_bearing_deg": (lambda d: round(float(wrap_deg(degrees(atan2(d[1], d[0])) - gradient_deg)), 1))(centers[-1] - centers[int(np.searchsorted(times, times[-1] - 30.0))]) if bearing0 is not None else None,
+        "net_heading_change_deg": round(float(np.degrees(np.unwrap(np.radians(heading)))[-1] - np.degrees(np.unwrap(np.radians(heading)))[0]), 1),
+        "brain_mdn_per_30s": [int(sum(loop.mdn_per_ms[i:i + 30000])) for i in range(0, len(loop.mdn_per_ms), 30000)],
         "pdm_hz_mean": round(float(pdm_hz.mean()), 2),
         "bent_over_30deg_frac": round(float(np.mean(np.abs(bend) > 30.0)), 3),
         "pdm_hz_odor_falling": round(float(pdm_hz[falling].mean()), 2) if falling.any() else None,

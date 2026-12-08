@@ -1879,3 +1879,38 @@ Neither is free-surface crawling as in chemotaxis assays.
 - SEZ-DN1 stopping waves at 0.9–1.6 Hz outside bouts;
 - MDN firing in the seed-4 gradient runs.
 Both cut the number of strides, and are on the list to check.
+
+### Step 36 follow-up 3: brain gate, stop relay and MDN (seed 4, 90°, 60 s, hash seed pinned; diagnostic)
+
+| setting | forward waves | brain MDN | NI | net / up-gradient displacement |
+|---|---|---|---|---|
+| default (f 1.0, g 3.6e-11) | 12 | 0 | 0.25 | 364 / 362 µm |
+| SEZ-DN1 off | 4 | 7 | 0.075 | 123 / 122 µm |
+| MDN drive off | identical to default (MDN never fired) | 0 | 0.25 | 364 / 362 µm |
+
+- The default and MDN-off rows are identical through the pool, which confirms determinism.
+- Caveats (one run each):
+  - net ≈ up-gradient displacement from a 90° start could be an arc through up-gradient, not alignment;
+  - 12 waves × about 83 µm should cover about 1000 µm, not 364 µm;
+  - the earlier unpinned 120 s run of the same seed scored 0.026, with 14 MDN spikes;
+  - under the oracle, switching SEZ-DN1 off went the other way (6 vs 1 waves).
+- **Not evidence that the brain-gate model navigates.** That is step 37.
+
+## Step 37 (pre-registered): brain-gate chemotaxis assay of the step-36 cell
+
+Script: `chemo_v15b/run.sh` (pre-registration in its header, committed before the run).
+
+**Setup.**
+- Brain PDM-DN gate (no oracle); chemo_v14 body with the LIF hold; steering current 0, b 0, g 3.6e-11, f 1.0, cast background 200 Hz × 5e-11 A; hash seed pinned.
+- Intact: 4 bearings × seeds 0–3 × 120 s.
+- Gate-off control (gate current 0): 4 bearings × seeds 0–1.
+
+**Criteria.**
+- **H1 (legacy):** mean NI over the 16 intact runs > 0.15.
+- **P1:** intact NI > gate-off NI in at least 5 of the 6 non-0° pairs.
+- **L1:** late |bearing| < 45° in at least 9 of the 12 non-0° intact runs.
+- **Paired pass** = P1 and L1. Both H1 and the paired result are reported.
+
+**A pass licenses only the next checks:** fresh held-out seeds, the shuffle control, and touch_v6 re-scored with these cast settings.
+
+New row fields in `run_brain_chemotaxis.py`: `bearing_every_5s_deg`, `late_abs_bearing_deg`, `late_track_bearing_deg`, `net_heading_change_deg`, `brain_mdn_per_30s`.
