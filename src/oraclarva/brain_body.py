@@ -94,6 +94,9 @@ class BrainContext:
         )
 
     def network(self, seed: int):
+        if seed not in self.state["signs"]:
+            # a fresh sign realization, drawn exactly as the fit's seeds
+            self.state["signs"][seed] = self.state["sample_signs"](seed)
         signs = self.state["signs"][seed].copy()
         signs[self.state["free_idx"]] = self.free_signs
         net = self.state["base"].reweighted(signs=signs, row_scale=self.scale, w_syn_mv=self.fit.W_BASE)
