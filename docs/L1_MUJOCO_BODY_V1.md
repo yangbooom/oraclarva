@@ -1563,3 +1563,26 @@ Pre-registered in `tools/calibrate_cast_gate_v20.py` (docstring) before any run.
    - primary readout: fraction of turns improving bearing, with a fixed threshold and minimum turn count;
    - no-odor turn rate from at least 3 runs;
    - log the \|turn\| distribution, since turn size limits 180° starts.
+
+## Step 35c (pre-registered): acceptance with alternating cast neurons
+
+Pre-registered in `tools/calibrate_cast_gate_v21.py` (docstring) before any run.
+
+**New mechanism.** Independent Poisson background input to each cast neuron: option `cast_generator.background_hz` / `background_current_a`, seeded per run, off by default. This is tonic background drive, which spec §2 allows. The level, 200 Hz × 5e-11 A, was fixed from a 20 s smoke test on seed 0:
+- without gate: no casts;
+- with gate 3.6e-11: unequal left/right spikes (102/111);
+- 500 Hz cast with no gate at all, so it was rejected.
+
+**Cells** (g, b): (2.4e-11, 0), (3.6e-11, 0), (4.8e-11, 0), (2.4e-11, 3e-11).
+
+**Runs.** Unseen seeds: gradient runs on seeds 2–3 × 90°/270° × 120 s; no-odor runs on seeds 2, 3, 4 × 60 s.
+
+**Primary readout:** fraction of turns improving bearing, pooled over the 4 gradient runs. A cell passes if:
+- at least 0.70 of turns improve bearing, over at least 20 turns; and
+- the mean no-odor turn rate is between 2.4 and 4.75 per minute.
+
+A single pass is weak (four cells, binomial p ≈ 0.06 each) and goes to confirmation on further unseen seeds before any adoption.
+
+**Secondary (reported, not judged):** NI, |turn| median and p90, sweeps per turn, cast spikes per side.
+
+**Plumbing:** the navigation and touch tools now pass the run seed into `make_larva`, which seeds the background.

@@ -424,6 +424,16 @@ class BilateralSteeringCircuit:
         # (cast_generator "tonic_tau_s"/"tonic_fraction"; see step()).
         self.cast_tonic = 0.0
         self.cast_adaptation = dict.fromkeys(SIDES, 0.0)
+        # Optional independent background input to each cast neuron (step 35;
+        # off unless cast_generator "background_hz" > 0): Poisson excitatory
+        # events, a tonic background drive (spec section 2 allowed). Without
+        # it the two cast neurons get identical drive and fire in lockstep
+        # when no bilateral input breaks the symmetry.
+        self._cast_rng = None
+        if self.cast is not None and float(self.cast.get("background_hz", 0.0)) > 0.0:
+            import numpy as _np  # noqa: PLC0415
+
+            self._cast_rng = _np.random.default_rng(int(self.cast.get("background_seed", 0)))
         self.network = SparseLIFNetwork(len(labels), synapses)
         lesions = tuple(lesion_node_ids)
         if len(lesions) != len(set(lesions)):
@@ -536,6 +546,12 @@ class BilateralSteeringCircuit:
                         self.network.excitatory_current_a[
                             self.index_by_id[f"cast:{side}"]
                         ] += count * float(c.get("steering_input_current_a", 0.0))
+            if self._cast_rng is not None:
+                rate_dt = float(c["background_hz"]) * dt
+                for side in SIDES:
+                    n = int(self._cast_rng.poisson(rate_dt))
+                    if n:
+                        self.network.excitatory_current_a[self.index_by_id[f"cast:{side}"]] += n * float(c["background_current_a"])
             for side in SIDES:
                 self.cast_adaptation[side] *= exp(
                     -dt / float(c["adaptation_tau_s"])

@@ -57,7 +57,7 @@ def run_one(job):
     ctx = _C["ctx"]
     touch = condition != "spontaneous"
     lesion = condition == "head_touch_mdn_lesion"
-    args = dict(a, touch_onset_s=a["touch_at"], lesion_axial=("descending:MDN",) if lesion else ())
+    args = dict(a, touch_onset_s=a["touch_at"], lesion_axial=("descending:MDN",) if lesion else (), seed=seed)
     larva, bridges = nav.make_larva(args)
     if lesion:
         bridges = tuple(b for b in bridges if b != "descending:MDN")
