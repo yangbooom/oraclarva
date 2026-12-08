@@ -2231,14 +2231,16 @@ Joint angles at the sweep peak: 0, 0.1, −22.7, −22.1, −21.9, −21.6, −2
 
 **Findings:**
 1. **The body does not follow the head.** A full sweep reaches 85°, about the size of an L1 head swing (well over 45°; Luo 2010), but the body turns only 20–34° with the hold and 3–8° without it.
-   - The turn is the same after a 0.3 s sweep (head 30° at its end) as after a 1.65 s sweep (head 82°). It is set by the hold's fixed recruitment, not by where the head was at acceptance.
+   - The turn is the same after a 0.3 s sweep as after a 1.65 s sweep, but both sweeps peak at about 85°. 57 spikes already produce the full bend (the cast body's muscle state latches), and the "head 30°" at the end of the short drive was a bend still growing. So this does not yet show that the turn ignores sweep size: a dose-response is running.
    - In L1 the run direction follows the head angle at acceptance (Luo 2010; Lahiri 2011).
 2. **The step-30b calibration missed this.** It used a single register spike with no real sweep, and its T5 compared the run with the head angle at 15 s, which is itself the held bend. Its 30° target was met by the hold alone.
-3. **Two opposite sweeps stall crawling.** After a left sweep then a right sweep, only 1 wave reached A1 in 30 s (control 5) and net displacement was 48 µm. Rear axis +30°: the earlier (left) side was kept, not the last-accepted right side.
-   - The step-39 brain-gate casts alternate sides, so this stall may be part of the low wave counts (6–12 per 120 s) in the oracle runs.
+3. **One run with opposite sweeps had only 1 wave in 30 s** (control 5), with net displacement 48 µm. This is confounded: the right sweep (2.15–3.8 s) overlapped the touch at 2.0 s that starts the waves. Hold state was not logged, so "the left side was kept" is not shown. Step-39 runs with alternating casts made 19–24 waves, so a general stall is unlikely. Controls are running.
 4. **The cast bend is a C-bend of joints 3–7 (T2 to about A3), with a straight head.** It is not an anterior head sweep.
 
-**Reading:** the turn per decision is capped at about 30° by the hold's binary recruitment, whatever the sweep, and two-sided sweeps can stall crawling. Both bound the 180° turnaround more tightly than gate placement does. Candidates for step 40, one at a time, scored first in this isolated assay:
+**Reading (provisional):**
+- A full sweep turns the body by only 20–34°.
+- Turn size is already a hold parameter: the step-30b grid reached 37° at fraction 0.75 and 78–128° at shift 1. Those settings were rejected by a T5 that compared the run with the held bend; they should be re-scored with a real sweep before any new circuit.
+- Candidates for step 40, one at a time, scored first in this isolated assay:
 - **(i)** make the hold graded by sweep amplitude, i.e. hold recruitment set by the cast neuron's activity in the last bout, so the body follows the accepted head angle;
 - **(ii)** find and fix the stall after opposite sweeps;
 - **(iii)** pause waves during casts, deferred until (i) and (ii) are settled.
