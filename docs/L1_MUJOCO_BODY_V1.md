@@ -1623,3 +1623,41 @@ Diagnose with one traced run of (3.6e-11, 0), seed 2, at 90°, 270° and no odor
 - a termination readout (sweeps per bout, fraction of time casting);
 - a minimum heading change for an event to count as a turn;
 - direction judged together with termination, since timing changes could flip the side, as happened with the convex side.
+
+### Step 36 diagnostic: traced runs of the step-35c cell (g 3.6e-11, b 0, seed 2)
+
+Logged every 10 ms: gate and tonic traces, cast spikes, hold, and body nodes. Runs at 90°, 270°, no odor, and 90° with no hold.
+
+**1. The "15–50 sweeps per turn" was an artifact of the turn segmenter.**
+- Real cast bouts (cast spikes with gaps under 1 s) last about 2 s with 0–3 sweeps, which is L1-like.
+- They come about every 4 s: 28–33 bouts in 120 s.
+- With the segmenter's 2 s gap, neighbouring bouts merge into one long "turn".
+- So the step 35c turn counts and sweeps per turn do not measure bouts.
+
+**2. Each bout turns the body towards up-gradient** — 20 of 24 bouts at 90°, 24 of 27 at 270° (counting bouts with |Δ| > 5°). It does not set a persistent heading:
+
+| run | bouts | heading change within bouts | between bouts | net |
+|---|---|---|---|---|
+| 90° | 28 | **+324°** | −366° | −42° |
+| 270° | 33 | **−394°** | +415° | +21° |
+| 90°, no hold | 26 | +238° | −305° | −67° |
+| no odor | 8 | −54° | +1° | −54° |
+
+The body straightens back to the old heading after each bout. Effective reorientation is about 1.5° per bout, so the bearing drifts from 90° to about 20–50° over 120 s (up-gradient displacement 900–1100 µm).
+
+**3. The LIF hold does not latch a side.**
+- Both sides are held 73% of the time (different segments).
+- The dominant held side switches 114–128 times in 120 s, about once per second: every alternating cast spike re-sets the hold.
+- Without the hold the result is about the same (net −67° vs −42°).
+- In step 30b, a single cast spike gave a 30° run heading. In chemotaxis, the many spikes per bout on both sides cancel.
+
+**4. The gate stays above threshold.**
+- Net gate drive: median 2.7, p90 about 10, against a threshold of about 4.2 (units of the gate trace).
+- Bouts recur even near bearing 0, which fits loop gain: the sweeps' own dC/dt re-excites the gate.
+- With no odor, the gate sits near threshold (net about 3.3), and noise gives slow, long bouts.
+
+**Reading:** the direction signal exists (acceptance-like lateralized bouts), but it is thrown away twice:
+- the hold integrates both sides instead of the bout's outcome;
+- the body relaxes back.
+
+The next design question is what sets the hold once per bout, from that bout's outcome.
