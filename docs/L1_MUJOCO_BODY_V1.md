@@ -1536,3 +1536,22 @@ Pre-registered in `tools/calibrate_cast_gate_v20.py` (docstring) before any run.
 - Schulze et al. 2015 (eLife): larval OSN activity mostly represents the rate of change of odor concentration, and larvae turn less when their OSNs are highly active. This is one OSN type with derivative-like dynamics; no slow channel for steering is described.
 - Differences in adaptation between receptor types are reported in adults (IR OSNs barely adapt) but not for the larval Or repertoire.
 - So the larval bilateral comparison also runs on a derivative-like signal, and direction must come mostly from sweep acceptance. That is candidate 1, now running. Candidate 2 stays shelved.
+
+### Step 35 result: negative (no setting eligible)
+
+| gate g | bias b | no-odor turns per minute (T1: 2.4–4.75) | NI (T2 > 0.15) | turns improving bearing (T3 ≥ 0.6) |
+|---|---|---|---|---|
+| 2.4e-11 | 0 | 3.0 | 0.003 | 0.33 (3 turns) |
+| 2.4e-11 | 3e-11 | 2.0 | 0.235 | 1.00 (7) |
+| **3.6e-11** | **0** | **4.0** | 0.091 | **0.90 (10)** |
+| 3.6e-11 | 3e-11 | 0.0 | 0.072 | 1.00 (1) |
+| 4.8e-11 | 0 | 6.0 | 0.074 | 0.69 (13) |
+| 4.8e-11 | 3e-11 | 2.0 | 0.085 | — (0) |
+| 6.0e-11 | 0 | 4.0 | 0.004 | 0.08 (12) |
+| 6.0e-11 | 3e-11 | 0.0 | 0.106 | — (0) |
+
+**Reading** (exploratory: the counts are small, and each no-odor rate comes from one 60 s run):
+- **Acceptance alone can choose direction.** At g 3.6e-11, b 0 — no bilateral input at all — 9 of 10 turns improve bearing, and the no-odor turn rate is in band. Under the old drive, steering-DN-initiated casts improved bearing at chance or worse.
+- **NI stays low**, because a 60 s run from a perpendicular start leaves little time to climb after reorienting.
+- **The bias b suppresses turns**: 0–1 per run at g ≥ 3.6e-11. The bilateral input onto the cast neurons seems to stabilize the run rather than steer it.
+- **Too much gate (6.0e-11) loses direction** (0.08 improving): casts no longer depend on the sweep outcome.
