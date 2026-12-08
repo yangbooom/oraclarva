@@ -69,3 +69,25 @@ def test_without_a_cast_waves_leave_the_circuit_silent():
     run(c, 0.0, 3.0, wave)
     assert active(c) == [] and active(c, "right") == []
     assert c.motor_currents() == {}
+
+
+def test_alternating_cast_spikes_never_hold_both_sides():
+    # brain-driven casts fire both cast neurons within milliseconds; a hold on
+    # both sides cancels the bend. Random alternating sequences: never both
+    # sides, nearly always exactly one.
+    import random
+
+    rng = random.Random(0)
+    exactly_one = 0
+    for _ in range(40):
+        t, events, side = 0, {}, rng.choice(["left", "right"])
+        for _ in range(rng.randint(2, 6)):
+            t += rng.choice([1, 2, 3, 5, 8, 13, 20, 40, 80, 150, 300])
+            side = "left" if side == "right" else "right"
+            events.setdefault(t, []).append(("cast", side))
+        c = make()
+        run(c, run(c, 0.0, 0.8, events), 0.5)
+        held_left, held_right = active(c, "left") != [], active(c, "right") != []
+        assert not (held_left and held_right)
+        exactly_one += held_left != held_right
+    assert exactly_one >= 36

@@ -1443,3 +1443,26 @@ chemo_v14 with the slow ORN (6000 Hz, τ 2 s), LIF hold, train seeds 0–1, 4 be
 3. **Both hold windows on at episode end:** how often, and are those turns smaller?
 
 Literature constraint for any redesign: L1 larvae choose the turn from head-sweep acceptance (temporal sampling); bilateral input improves accuracy but is not required (Louis et al. 2008; Gomez-Marin & Louis 2014).
+
+### Step 34a: one side held at a time (LIF hold fix)
+
+**The problem.** In the 4 brain-driven diagnostic runs, both sides' hold windows were on at **37 of 78** episode ends. A hold on both sides cancels the bend. The cause: brain-driven casts fire both cast neurons within milliseconds. A set and a reset arriving close together left both chains alive, or neither.
+
+**The fix** (all LIF):
+- Mutual inhibition between `hold:s:left` and `hold:s:right` (3e-9 A).
+- External sets (cast relay, coincidence neuron) at 2e-8 A, so a set overrides a recent reset's hyperpolarization.
+
+**Choice.** Grid over reset × set × mutual inhibition on 80 random alternating cast sequences, gaps 1–300 ms. The chosen point gives both sides held in **0/80**, exactly one side in 76/80, the last side held in 68/80, and passes the other unit tests.
+
+**Tests.** The new property test passes: never both sides; exactly one in ≥ 36 of 40.
+
+**Step 30b readouts again (brain-free):**
+
+| | after the fix | before |
+|---|---|---|
+| left cast: run heading | 33.8° | 30.6° |
+| left cast: head angle at 15 s | 38.9° | — |
+| left cast: net displacement | 309 µm | — |
+| right cast: run heading | −31.1° | −35.1° |
+
+The step 30b criteria still hold.
