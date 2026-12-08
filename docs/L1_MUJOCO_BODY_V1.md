@@ -2244,3 +2244,42 @@ Joint angles at the sweep peak: 0, 0.1, −22.7, −22.1, −21.9, −21.6, −2
 - **(i)** make the hold graded by sweep amplitude, i.e. hold recruitment set by the cast neuron's activity in the last bout, so the body follows the accepted head angle;
 - **(ii)** find and fix the stall after opposite sweeps;
 - **(iii)** pause waves during casts, deferred until (i) and (ii) are settled.
+
+### Step 40 prep 3: the cast effector is all-or-none; no crawl stall
+
+**Dose-response** (brain-free, no posterior touch, hold off; brief suprathreshold pulses into cast:left at 0.5 s):
+
+| pulses (cast spikes) | head peak (time) | head angle at 1, 2, 3, 4, 8, 12 s | time over 30° |
+|---|---|---|---|
+| 1 (4) | 82.5° (2.3 s) | 62, 82, 42, 30, 21, 15 | 3.1 s |
+| 2 (6) | 82.5° | 62, 82, 43, 30, 22, 15 | 3.1 s |
+| 5 (13) | 82.6° | 62, 82, 44, 30, 21, 15 | 3.05 s |
+| 15 (36) | 82.8° | 62, 82, 49, 30, 22, 16 | 3.2 s |
+| 57 (120) | 83.5° | 62, 82, 72, 30, 22, 16 | 3.45 s |
+| 2 (6), hold on | 82.6° | 62, 82, 76, 74, 69, 67 | 11.3 s |
+
+**Where it saturates** (trace of the 1-pulse run):
+- 4 cast spikes → 7 relay (`field_sensory:left`) spikes → 8 spikes in each steering premotor (A1–A3) → 4 spikes in each of 48 motor neurons. All of this happens by 0.7 s, and no neuron fires after that.
+- The bend keeps growing to 82° at 2.3 s (muscle activation rise τ about 0.6 s), then relaxes over about 10 s.
+- The joint bending damping τ is 0.2 s, so the slow tail is most likely lateral ground drag: a bent body that is not propelled cannot straighten without sliding sideways.
+- So the brain-gate blips of 1–5 spikes in step 39 each produced a full 82° head swing. That is the source of the bent fraction even with the hold off (0.17–0.24). With the hold on, the bend is kept at about 70° (S-shapes).
+
+**Stall controls** (50 s, hold on, posterior touch at 2 s; control 9 waves, net 582 µm):
+
+| run | waves (A27h:A1) | net µm | rear axis at end |
+|---|---|---|---|
+| left then right, both before the touch | 10 | 396 | −14° |
+| left then left, before the touch | 9 | 484 | +33° |
+| left at 10 s | 9 | 524 | +12° |
+| left then right at 10 s | 9 | 519 | −25° |
+
+There is no stall. The 1-wave run in prep 2 was an artifact of the sweep overlapping the touch onset. The last side wins (left then right turns right).
+
+**Reading:**
+- The decision is graded by the PDM-DN gate (how many cast spikes), but the effector throws that away: any cast event gives the same full head swing, held for seconds.
+- In L1, head sweeps differ in size and accepted sweeps are often small (Lahiri 2011: sweep sizes vary; Luo 2010).
+- Turn size per decision (12–33° here, from the hold) is not the main limit by itself. The main limit is that every blip, correct or not, costs a full swing.
+
+**Step 40 candidate (effector):** a graded cast effector. Head-swing size should scale with the cast bout's spike count, via motor-neuron recruitment that grows with relay activity (as the hold's recruitment fraction does), not one relay burst that recruits all 48 MNs.
+- Pass criteria to be set before building, in this assay: 1–2 spikes give a small bend (e.g. under 20°), a 1.65 s bout gives 52–57° (the calibrated sweep), and step-30b turn and crawl targets still hold.
+- A crawl and touch re-score follows any change.
