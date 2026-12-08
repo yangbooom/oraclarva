@@ -1802,11 +1802,19 @@ My hypothesis that blips reset the hold was **wrong**.
 - **Fix:** `src/oraclarva/determinism.py` `pin_hash_seed()` re-execs simulation tools with PYTHONHASHSEED=0. Worker processes inherit it.
 - **Consequence:** all earlier runs carried an uncontrolled random factor on top of the seed. The paired control in step 36 was therefore paired by seed only, not by realization.
 
-**The oracle over-drives the stop relay.**
-- The oracle loop sends its gate spikes to SEZ-DN1 too (`diagnose_oracle_gate.py`), at a 12.7 Hz baseline. The brain's PDM-DN runs at 3–9 Hz.
-- f 1.0, seed 4, 90°, 30 s, hash seed 0: SEZ-DN1 on gives **1 wave** (net 101 µm, NI 0.03); SEZ-DN1 off gives **6 waves** (net 239 µm, NI 0.24).
-- Oracle runs: 2–3 forward waves per 60 s. The oracle-gate steps 35–36 therefore tested a larva that barely crawls and moves mostly by casting. That fits the small persistence and the large swings during bouts.
-- Under the brain gate: 24 waves per 120 s at f 0.5, and 7–15 per 120 s at f 1.0 in the gradient.
+**The stop relay matters, but the oracle is not the cause.** (Corrected: my first version blamed the oracle's 12.7 Hz rate for over-driving SEZ-DN1.)
+- f 1.0, seed 4, 90°, 30 s, hash seed 0: SEZ-DN1 on gives **1 wave** (net 101 µm); SEZ-DN1 off gives **6 waves** (net 239 µm).
+- SEZ-DN1 fires at about the same rate under both gates. Waves per 60 s:
+
+| run | waves per 60 s | SEZ-DN1 rate |
+|---|---|---|
+| oracle, f 1.0, seed 4, 90° | 2–3 | 1.5–1.6 Hz |
+| brain gate, f 1.0, seed 4, 90° | 3.5 | 1.1 Hz |
+| brain gate, seed 2 (all), or seed 4 no odor | 11.5–12 | 1.6–1.8 Hz |
+
+- Two separate problems:
+  1. **A ceiling of about one wave per 5 s** even in the best runs (23–24 waves per 120 s, with A6 spikes 90–475). This looks limited by the wave cycle, not by initiation.
+  2. **Gradient runs on seed 4 fall below that ceiling.** Candidates: MDN (10–15 spikes in the seed-4 gradient runs, 0 elsewhere), SEZ-DN1 firing outside bouts, and the always-on hold.
 
 **Crawling itself is several times too slow.**
 
@@ -1818,6 +1826,8 @@ My hypothesis that blips reset the hold was **wrong**.
 The model crawls 3–9× slower than L1 larvae. Primary source to check: Heckscher et al. 2012 (J Neurosci; PMC3711835), the first-instar stride metrics. Real larvae also run between turns. Here, at under 0.2 waves/s, a 2 s cast bout is about as long as several strides, so casting dominates movement. This sits upstream of the chemotaxis gain problem and is a scorecard item in its own right.
 
 **Plan revision:**
-1. Pin the crawl rate against L1 (stride frequency, speed) as a pre-registered crawling-naturalness target. Diagnose why waves are rare: A27h:A6 fires 89–213 times per 60 s, but few waves propagate.
-2. Make the oracle diagnostic leave SEZ-DN1 to the brain's PDM-DN, or match the brain's rate.
-3. Then return to chemotaxis gain.
+1. Check whether the hash-seed dependence is structural (wiring or recruitment order) or only summation-order noise.
+2. Build the fixed scorecard (stride period, speed in body lengths per second, touch_v6, 30b turn) and re-baseline it with the pinned seed.
+3. Take the crawl target from primary sources (Heckscher 2012), normalized by body length: the 45–120 µm/s figure assumes a 1 mm larva, and the model is 0.5 mm.
+4. Diagnose the wave-cycle ceiling (A6→A1 transit, inter-wave gap) in a brain-free run.
+5. Then return to chemotaxis gain.
