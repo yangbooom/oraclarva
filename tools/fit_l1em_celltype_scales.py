@@ -114,16 +114,19 @@ def setup(free_sign_skids: tuple[str, ...] = (), shuffle: dict | None = None, fi
     kc = _members(raw, "mw KC")
     names = {n["skid"]: n["name"] for n in neurons}
     ppam = [s for s in winding if names[s].split(" ")[0] in PPAM_NAMES]
-    signs = {
-        seed: resolve_signs(neurons, SignPolicy(mode="sample", p_excitatory=P_EXC, seed=seed))
-        for seed in TRAIN_SEEDS + TEST_SEEDS
-    }
     by_name = {names[s]: base.index[s] for s in winding if s in base.index}
-    for name, sign in (fixed_signs or {}).items():
+    for name in (fixed_signs or {}):
         if name not in by_name:
             raise SystemExit(f"fixed sign: unknown neuron {name!r}")
-        for v in signs.values():
+
+    def sample_signs(seed: int):
+        """Sign realization of ``seed`` (also for seeds outside the fit sets)."""
+        v = resolve_signs(neurons, SignPolicy(mode="sample", p_excitatory=P_EXC, seed=seed))
+        for name, sign in (fixed_signs or {}).items():
             v[by_name[name]] = int(sign)
+        return v
+
+    signs = {seed: sample_signs(seed) for seed in TRAIN_SEEDS + TEST_SEEDS}
     return {
         "base": base,
         "cls": cls,
@@ -142,6 +145,7 @@ def setup(free_sign_skids: tuple[str, ...] = (), shuffle: dict | None = None, fi
         "free_skids": [s for s in free_sign_skids if s in base.index],
         "groups": _motor_sets(raw, base, names),
         "fixed_signs": dict(fixed_signs or {}),
+        "sample_signs": sample_signs,
     }
 
 

@@ -42,7 +42,7 @@ def main():
     params = dict(duration_s=a.duration_s, gradient=a.gradient, baseline=0.5, turn_gap_s=2.0, orn_max_hz=150.0, steering_current_a=b.steering_current_a, forward_current_a=b.forward_current_a, mdn_current_a=b.mdn_current_a)
     params.update(nav.body_params(b)); params['cast_body'] = True
     jobs = [(s, float(x), params) for x in a.bearings for s in a.seeds]
-    with ProcessPoolExecutor(4, initializer=init, initargs=(a.fit, 100.0, 6.0, b.pdm_input_gain)) as pool:
+    with ProcessPoolExecutor(int(os.environ.get('ORACLE_WORKERS', '4')), initializer=init, initargs=(a.fit, 100.0, 6.0, b.pdm_input_gain)) as pool:
         rows = list(pool.map(rc.run_one, jobs))
     summ = rc.summarize(rows)
     json.dump({'K': K, 'summary': summ, 'runs': rows}, open(a.out, 'w'))

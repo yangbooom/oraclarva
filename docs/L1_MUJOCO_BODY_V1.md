@@ -1339,3 +1339,182 @@ The step-30b result therefore holds for a neuron-based implementation, and the r
 - **Side conventions check out.** The left odor sensor lies on the CCW side of the heading, and left fibers bend the head CCW (+37.7°). This is not a sign inversion.
 - **Working hypothesis (not yet tested):** casting stops on dC/dt > 0. That happens while the head is *moving* towards the up-gradient side but still *bent* towards the other side, so the end-of-cast posture is the wrong one to latch.
 - A larger diagnostic (2 seeds × 90°/270° × 120 s) is running.
+
+## Step 32 (pre-registered): touch confirmation with the step-30 flags (touch_v6)
+
+**Regression check touch_v5r** (exploratory; seeds 100–109; configuration as touch_v5 plus the step-30 flags, no turn hold):
+
+| | touch_v5 | touch_v5r |
+|---|---|---|
+| head-touch backups | 3/10 | 8/10 |
+| forward resumes | 3/10 | 6/10 |
+| spontaneous backups | 1/10 | 1/10 |
+| MDN-lesion backups | 1/10 | 1/10 |
+| median displacement 0–10 s after touch | +4 µm | −60 µm |
+| pre-touch forward speed | 29.6 µm / 5 s | 76.8 µm / 5 s |
+
+- This meets all four touch_v5 criteria. It was not pre-registered and the seeds have been seen, so it does not count as a pass.
+
+**touch_v6 confirmation** (pre-registered in the run script before any run):
+- **Configuration:** exactly the touch_v5r no-hold configuration, on fresh seeds 110–119.
+- **Criteria:** touch_v5's.
+- **Shuffle controls:** fits 1–3, run whatever the outcome.
+
+## Step 33: why chemo_v13/v14 fail — the steering path, not the body (diagnostic)
+
+**Episode diagnostic** (LIF hold; oracle K 300; seed 0, bearings 90° and 270°, 120 s; 33 cast episodes):
+- **Early casts go to the down-gradient side.** At 90° they are left-dominated (up-gradient on the right); at 270° right-dominated (up-gradient on the left). The side flips with the bearing, so this is systematic.
+- **The hold therefore latches the down-gradient side.** The last cast spike matched the up-gradient side in 17 of 33 episodes.
+- **Both hold windows were sometimes on at once** (L4/R4). That is secondary: it waits until direction is solved.
+- **Seed 1 (90°: 22 episodes; 270°: 23) does not mirror.** Casts are right-dominated at both bearings: the last cast side matched up-gradient in 16/22 at 90° (up-gradient on the right) but only 10/23 at 270°. That is a seed-specific side bias.
+- **Over 4 runs** the last cast side matched the up-gradient side in 43 of 78 episodes (55%), close to chance.
+- So the casting side follows a bias in the brain's left/right steering drive (seed 0's flips with the bearing; seed 1's does not), not the gradient.
+
+**Sign checks**
+- **Body:** the left odor sensor is on the CCW side, and left fibers bend the head CCW. Correct.
+- **Brain** (static odor, step +0.05 on one side after 1 s; seeds 0–1; steering-DN spikes over 2 s):
+
+| odor raised on | seed 0 | seed 1 |
+|---|---|---|
+| left | L 470 / R 175 | L 257 / R 229 |
+| right | L 83 / R 173 | L 137 / R 512 |
+| neither | L 97 / R 68 | L 95 / R 117 |
+
+- Ipsilateral steering DNs rise, as expected. No sign inversion.
+
+**Explanation already in the record** (`docs/L1_DERIVATIVE_ORN_CHEMOTAXIS_V0.md`, section 8):
+- The oracle gate navigated (NI +0.24) only with the slow ORN (6000 Hz, τ 2 s).
+- With the fast derivative ORN (48000 Hz, τ 1 s), oracle + brain steering gave NI −0.17. The left/right path then reports d(C_L − C_R)/dt, which flips sign with each sweep direction and drives turns down-gradient.
+- chemo_v13 and v14 used the fast ORN. **Their failure is this known steering-path problem. It does not test body v1.3 or the turn.**
+- It also fits the episodes: casting is triggered by odor falling, so cast spikes fall in the down-gradient sweep, and the derivative steering input pushes that same side.
+
+**Diagnostic chemo_v14d:** chemo_v14 with the slow ORN, LIF hold, train seeds 0–1, 4 bearings.
+- If it navigates, the body and the neural turn are adequate, and the open problem is the brain's left/right steering signal under derivative ORNs.
+
+**touch_v5r with the turn hold on** (exploratory; register model, 2e-10 A, fraction 0.5, shift 2; seeds 100–109):
+
+| condition | backups | forward resumes |
+|---|---|---|
+| head touch | 9/10 | 5/10 |
+| spontaneous | 1/10 | — |
+| MDN lesion | 2/10 | — |
+
+- The touch response survives the hold: every touch_v5 criterion is still met.
+- Spontaneous displacement over 0–10 s is lower (median 32 vs 95 µm), because the hold slows straight crawling when a cast sets it.
+
+### Step 32 result: touch_v6 intact PASS
+
+Fresh seeds 110–119 (new connectome sign realizations), body v1.3 with the step-30 flags, no turn hold.
+
+| condition | backups | forward resumes | median displacement 0–10 s | then 10–25 s |
+|---|---|---|---|---|
+| head touch | **9/10** (≥ 5) | **7/10** (≥ 5) | −81.5 µm | +130.2 µm |
+| spontaneous | **0/10** (≤ 2) | — | +86.1 µm | +110.7 µm |
+| MDN lesion | **1/10** (≤ 2) | — | +73.5 µm | +121.6 µm |
+
+- **All four criteria are met.** Axial MDN fires 2 spikes per touch and none without touch. There are no slides.
+- **This is the first pre-registered pass of the L1 touch response on the MuJoCo body.** The larva backs up, then resumes forward crawling, and the response depends on MDN (Carreira-Rosario 2018).
+- The shuffle controls (fits 1–3) are running.
+
+### Step 33 diagnostic result: slow ORN (chemo_v14d)
+
+chemo_v14 with the slow ORN (6000 Hz, τ 2 s), LIF hold, train seeds 0–1, 4 bearings.
+
+| bearing | NI (1 s path) | turns improving bearing | \|turn\| median | turns per minute |
+|---|---|---|---|---|
+| 0° | 0.26 | 0.38 | 3.2° | 2.00 |
+| 90° | **0.17** | **0.67** | 11.8° | 2.25 |
+| 180° | −0.24 | 0.50 | 11.5° | 1.50 |
+| 270° | **0.25** | **0.64** | 6.9° | 2.75 |
+| mean | **0.109** (chemo_v14: −0.002) | | | |
+
+**Reading:**
+- **What changed the result.** The oracle replaces the gate, so swapping the ORN changes only the left/right steering-DN input onto the same-side cast neurons. The direction gain at 90° and 270° therefore comes from the slow-ORN bilateral signal: NI goes from −0.07/0.00 to 0.17/0.25, and the fraction of turns improving bearing from 0.33/0.38 to 0.67/0.64. Under the fast ORN that signal reports d(C_L − C_R)/dt and removes direction.
+- **What it shows about the body.** The body and the LIF turn can carry a direction once something chooses it. They do not choose it themselves: acceptance alone has not been shown to select direction.
+- **Based on 2 seeds.** The mean 0.109 is not an estimate of the 4-seed pass statistic.
+- **180° gets no turnaround:** turns are about 12°, against 30.5° in calibration. The L1 target is 79% of turns toward the gradient (Almeida-Carvalho 2017).
+
+**Next (step 34), diagnostics before any design:**
+1. **Score latch signals per episode**, against the up-gradient side, under the slow ORN:
+   - (a) the side of the last cast spike;
+   - (b) the side the head is moving towards when the gate drops;
+   - (c) the side the head is bent towards when the gate drops.
+2. **Acceptance-only control:** steering-DN input off. Does casting start at all, and is direction selected?
+3. **Both hold windows on at episode end:** how often, and are those turns smaller?
+
+Literature constraint for any redesign: L1 larvae choose the turn from head-sweep acceptance (temporal sampling); bilateral input improves accuracy but is not required (Louis et al. 2008; Gomez-Marin & Louis 2014).
+
+### Step 34a: one side held at a time (LIF hold fix)
+
+**The problem.** In the 4 brain-driven diagnostic runs, both sides' hold windows were on at **37 of 78** episode ends. A hold on both sides cancels the bend. The cause: brain-driven casts fire both cast neurons within milliseconds. A set and a reset arriving close together left both chains alive, or neither.
+
+**The fix** (all LIF):
+- Mutual inhibition between `hold:s:left` and `hold:s:right` (3e-9 A).
+- External sets (cast relay, coincidence neuron) at 2e-8 A, so a set overrides a recent reset's hyperpolarization.
+
+**Choice.** Grid over reset × set × mutual inhibition on 80 random alternating cast sequences, gaps 1–300 ms. The chosen point gives both sides held in **0/80**, exactly one side in 76/80, the last side held in 68/80, and passes the other unit tests.
+
+**Tests.** The new property test passes: never both sides; exactly one in ≥ 36 of 40.
+
+**Step 30b readouts again (brain-free):**
+
+| | after the fix | before |
+|---|---|---|
+| left cast: run heading | 33.8° | 30.6° |
+| left cast: head angle at 15 s | 38.9° | — |
+| left cast: net displacement | 309 µm | — |
+| right cast: run heading | −31.1° | −35.1° |
+
+The step 30b criteria still hold.
+
+### Step 34 diagnostic 1: which signal at cast end points up-gradient (slow ORN)
+
+Oracle K 300, slow ORN, LIF hold with one side held at a time; seeds 0–1 × 90°/270° × 120 s; 58 cast episodes. Run NI: 0.27, 0.38, 0.13, 0.23.
+
+| signal at the end of casting | matches the up-gradient side |
+|---|---|
+| (a) side of the last cast spike | 37/58 (64%) |
+| (b) side the head is moving towards | 37/58 (64%) |
+| (c) side the head is bent towards | 13/58 (22%) |
+| side **opposite** the bend (convex, stretched side) | **45/58 (78%)**; per run 7/11, 6/8, 19/22, 13/17 |
+
+**Reading**
+- **Where the head is when casting stops.** It is usually bent towards the down-gradient side and swinging back. Odor starts rising on the return sweep, and that is what ends the cast.
+- **What the current hold latches.** It is set by cast spikes (64%), and the head then relaxes from the down-side bend. The run heading therefore takes up only part of the chosen direction.
+- **The best signal is the convex side of the bend at cast end** (78%). This is close to the L1 target of 79% of turns towards the odor (Almeida-Carvalho 2017).
+- **A possible neural basis:** side-resolved stretch receptors (dbd) of the anterior segments, read when the gate drops. This is to be checked against the literature before any design.
+- **On the "both sides" counts** (29/58): they count *different* segments. A new cast window on one side coexists with an older hold that is still being handed back on the other side. This is not the same-segment both-on bug.
+
+### Step 32 shuffle controls (touch_v6, fresh seeds 110–119)
+
+| connectome | head-touch backups | forward resumes | spontaneous backups | pre-touch forward (µm / 5 s) |
+|---|---|---|---|---|
+| intact | 9/10 | 7/10 | **0/10** | 71.5 |
+| shuffle 1 | 5/10 | 3/10 | 1/10 | 29.4 |
+| shuffle 2 | 8/10 | 7/10 | **4/10** | 44.3 |
+| shuffle 3 | 5/10 | 2/10 | 1/10 | 30.0 |
+
+- The backup itself runs largely through the nerve-cord route (anterior touch → MDN), which does not depend on the brain. Shuffles therefore keep partial backups.
+- What the intact brain adds: faster crawling (2.4× shuffle 1 and 1.6× shuffle 2), and no spontaneous reversals (0/10, against 1/10 and 4/10).
+- **None of the three shuffles meets all four touch_v5 criteria.** Shuffles 1 and 3 fail forward resumption (3/10, 2/10). Shuffle 2 fails the spontaneous false-positive bound (4/10). Only the intact connectome passes all four (step 32).
+
+### Step 34 diagnostics 2–3: the blocker is the ORN conflict, not the latch
+
+**Convex side under the fast ORN** (the same score on the step-33 episodes: 4 runs, 78 episodes):
+- The convex side matches up-gradient in **19/78 (24%)**: the head is bent *towards* up-gradient at cast end in 76%. Under the slow ORN it was the reverse (convex side 78%).
+- So the end-of-cast posture reflects which side the bilateral steering path picked. It is not an acceptance-timing signal of its own.
+- **The convex-side latch is shelved.** It was also chosen after seeing the data, as the fourth candidate.
+
+**Acceptance-only control** (slow ORN, oracle gate, steering current 0 and cast-steering input 0; seeds 0–1 × 90°/270°):
+- **No cast episode in any run.** NI is 0.0 in all four; that fits straight crawling at perpendicular bearings, though displacement was not logged.
+- The oracle gate alone never brings the cast neurons to threshold. Estimate: net gate trace about 3 × 1.2e-11 A ≈ 40 pA, against about 150 pA needed. This matches the earlier brain-gate record (L1_DERIVATIVE_ORN_CHEMOTAXIS section 8, diagnostic A).
+
+**Structural finding**
+- **In every chemo run so far, the steering-DN input started the casts; the gate only permitted them.** The bilateral path therefore owns both cast initiation and direction.
+- The ORN demands conflict:
+  - the gate (PDM-DN) needs the fast derivative ORN to detect a sweep;
+  - the steering path needs the slow level-like ORN, or it reports d(C_L − C_R)/dt and steers down-gradient.
+
+**Next (step 35):** resolve the conflict in a way consistent with L1, where acceptance chooses direction and bilateral input only refines it. Candidates:
+1. **Gate-driven cast initiation** (a pre-registered calibration of gate coupling / tonic fraction onto the cast neurons), so casts start on odor decrease without steering-DN input, then measure direction with steering-DN input as a weak bias.
+2. **Separate ORN channels:** fast for the PDM-DN path, slow for the steering path. Is there anatomical support (different ORN classes or projection neurons per pathway)? This needs a literature and connectome check first.

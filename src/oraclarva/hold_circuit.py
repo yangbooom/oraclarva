@@ -16,7 +16,10 @@ LIF neurons and synapses (derived, MODEL_HYPOTHESIS; no measured substrate):
   subthreshold input to ``and:s:side``;
 - ``and:s:side`` (coincidence): subthreshold input from ``hold:(s-shift):side``
   and from ``in:wave:s``; fires only when both arrive together; excites
-  ``hold:s:side`` after the reset inhibition has decayed (set).
+  ``hold:s:side`` after the reset inhibition has decayed (set);
+- the two hold neurons of a segment inhibit each other, so at most one side
+  is held (brain-driven casts fire both cast neurons within milliseconds; a
+  hold on both sides cancels the bend: 37/78 episode ends before this).
 
 The wave runs posterior -> anterior, so segment s copies the state of s-shift
 before s-shift itself is overwritten: one wave moves the pattern ``shift``
@@ -36,6 +39,9 @@ RELAY_A = 1e-8          # suprathreshold relay drive
 SET_A = 3e-9            # one-step spike (set / self-sustain)
 RESET_A = 5e-9          # reset inhibition (decays with tau_inh 10 ms; quenches the chain)
 SELF_DELAY_S = 0.010    # persistent chain period
+SET_EXT_A = 2e-8        # external set (cast relay, coincidence neuron): overrides
+                        # a recent reset's hyperpolarization
+MUTUAL_A = 3e-9         # hold:s:left <-> hold:s:right inhibition (one side held)
 SET_DELAY_S = 0.100     # set after the reset inhibition and its hyperpolarization have decayed
 
 
@@ -81,10 +87,12 @@ class TurnHoldCircuit:
                 h = I[f"hold:{s}:{x}"]
                 syn.append(Synapse(h, h, SET_A, delay_steps=steps(SELF_DELAY_S)))
                 syn.append(Synapse(I[f"in:wave:{s}"], h, RESET_A, kind="inhibitory"))
+                other = "right" if x == "left" else "left"
+                syn.append(Synapse(h, I[f"hold:{s}:{other}"], MUTUAL_A, kind="inhibitory"))
         for s in self.cast_window:
             for x in SIDES:
                 other = "right" if x == "left" else "left"
-                syn.append(Synapse(I[f"in:cast:{x}"], I[f"hold:{s}:{x}"], SET_A))
+                syn.append(Synapse(I[f"in:cast:{x}"], I[f"hold:{s}:{x}"], SET_EXT_A))
                 syn.append(Synapse(I[f"in:cast:{x}"], I[f"hold:{s}:{other}"], RESET_A, kind="inhibitory"))
         for i, s in enumerate(self.segments):
             if i < self.shift:
@@ -93,7 +101,7 @@ class TurnHoldCircuit:
                 a = I[f"and:{s}:{x}"]
                 syn.append(Synapse(I[f"hold:{self.segments[i - self.shift]}:{x}"], a, float(and_hold_a)))
                 syn.append(Synapse(I[f"in:wave:{s}"], a, float(and_wave_a)))
-                syn.append(Synapse(a, I[f"hold:{s}:{x}"], SET_A, delay_steps=steps(SET_DELAY_S)))
+                syn.append(Synapse(a, I[f"hold:{s}:{x}"], SET_EXT_A, delay_steps=steps(SET_DELAY_S)))
         # refractory just under the chain period: one spike per self-synapse
         # arrival (100 Hz), so the hold neuron's rate is set by the chain
         self.config = LIFConfig(dt_s=self.dt_s, refractory_s=SELF_DELAY_S - self.dt_s)
