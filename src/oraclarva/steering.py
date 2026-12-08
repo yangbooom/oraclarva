@@ -362,6 +362,30 @@ class BilateralSteeringCircuit:
             for segment in self.segments
             for side in SIDES
         )
+        # Optional graded recruitment (step 40a; docs/L1_MUJOCO_BODY_V1.md):
+        # each steering premotor is split into ``premotor_levels`` neurons.
+        # Level k (label suffix ":L<k>", level 0 keeps the plain label) gets
+        # the relay synapse scaled by premotor_level_weight_ratio**k and drives
+        # a disjoint share of the hemisegment's steering MNs, so brief relay
+        # activity recruits only level 0 and sustained activity (temporal
+        # summation) recruits all levels: size-principle recruitment. 1 = off.
+        self.premotor_levels = int(self.parameters.get("premotor_levels", 1))
+        if self.premotor_levels < 1:
+            raise ValueError("premotor_levels must be >= 1")
+        self.premotor_level_ratio = float(self.parameters.get("premotor_level_weight_ratio", 1.0))
+        labels.extend(
+            f"premotor:steering:{segment}:{side}:L{k}"
+            for segment in self.segments
+            for side in SIDES
+            for k in range(1, self.premotor_levels)
+        )
+        self.level_sources_by_channel = {}
+        for channel, sources in self.motor_sources_by_channel.items():
+            n_levels = self.premotor_levels
+            bounds = [round(i * len(sources) / n_levels) for i in range(n_levels + 1)]
+            self.level_sources_by_channel[channel] = tuple(
+                sources[bounds[k]:bounds[k + 1]] if n_levels > 1 else sources for k in range(n_levels)
+            )
         # Optional nerve-cord cast generator (Berni 2012/2015: turning is
         # generated in the thoracic/anterior nerve cord). Two LIF interneurons
         # with mutual inhibition and spike-frequency adaptation, excited
@@ -383,15 +407,16 @@ class BilateralSteeringCircuit:
             )
             for side in SIDES:
                 sensory = f"field_sensory:{side}"
-                premotor = f"premotor:steering:{segment}:{side}"
-                synapses.append(
-                    Synapse(
-                        self.index_by_id[sensory],
-                        self.index_by_id[premotor],
-                        float(self.parameters["premotor_current_a"]),
-                        delay_steps=premotor_delay,
+                for k in range(self.premotor_levels):
+                    premotor = f"premotor:steering:{segment}:{side}" + (f":L{k}" if k else "")
+                    synapses.append(
+                        Synapse(
+                            self.index_by_id[sensory],
+                            self.index_by_id[premotor],
+                            float(self.parameters["premotor_current_a"]) * self.premotor_level_ratio ** k,
+                            delay_steps=premotor_delay,
+                        )
                     )
-                )
         if self.cast is not None:
             for side, other in (("left", "right"), ("right", "left")):
                 synapses.append(
@@ -605,8 +630,8 @@ class BilateralSteeringCircuit:
                 }
         motor_delay = float(p["motor_delay_s"])
         for segment in self.segments:
-            for side in SIDES:
-                premotor = f"premotor:steering:{segment}:{side}"
+            for side, k in ((s, k) for s in SIDES for k in range(self.premotor_levels)):
+                premotor = f"premotor:steering:{segment}:{side}" + (f":L{k}" if k else "")
                 origin = self.last_sensor_origin.get(side)
                 if premotor in spiked and origin is not None:
                     if float(origin["sensor_spike_time_s"]) >= time_s:
@@ -621,7 +646,7 @@ class BilateralSteeringCircuit:
                         "path_provenance": "ANATOMY_DERIVED",
                     }
                     self.last_premotor_origin[(segment, side)] = premotor_origin
-                    for source in self.motor_sources_by_channel[(segment, side)]:
+                    for source in self.level_sources_by_channel[(segment, side)][k]:
                         self.pending_motor_drive.append(
                             (
                                 time_s + motor_delay,

@@ -220,6 +220,8 @@ def add_body_args(parser):
     parser.add_argument("--cast-background-hz", type=float, default=0.0, help="cast body: independent Poisson background events per cast neuron (Hz; 0 = off; step 35)")
     parser.add_argument("--cast-background-current-a", type=float, default=2e-11, help="cast body: current per background event")
     parser.add_argument("--cast-tonic-fraction", type=float, default=None, help="tonic-subtraction fraction onto the cast neurons (default: --pdm-tonic-fraction; 0 = SEZ-DN1 only)")
+    parser.add_argument("--premotor-levels", type=int, default=1, help="cast body: steering premotor recruitment levels (step 40a; 1 = off)")
+    parser.add_argument("--premotor-level-weight-ratio", type=float, default=1.0, help="relay -> premotor level k weight = premotor_current_a * ratio**k")
     parser.add_argument("--cast-tonic-init-gate", type=float, default=0.0, help="initial state of the cast tonic-subtraction interneuron in gate-trace units (0 = start unadapted)")
     parser.add_argument("--cast-tonic-tau-s", type=float, default=None, help="integration time of the cast neurons' tonic-subtraction interneuron (default: --pdm-tonic-tau-s)")
     parser.add_argument("--transducer-hz", type=float, default=None, help="ORN input through OrnTransducer with this gain (default: rate = orn-max-hz x intensity)")
@@ -273,6 +275,9 @@ def body_params(args):
         cast["background_current_a"] = args.cast_background_current_a
     if cast:
         out["cast_overrides"] = {"cast_generator": cast}
+    if getattr(args, "premotor_levels", 1) > 1:
+        out.setdefault("cast_overrides", {}).update(
+            premotor_levels=args.premotor_levels, premotor_level_weight_ratio=args.premotor_level_weight_ratio)
     if args.lateral_slip_tau_s is not None:
         out.setdefault("cast_overrides", {}).update(
             lateral_slip_tau_s=args.lateral_slip_tau_s,
