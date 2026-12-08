@@ -2442,3 +2442,9 @@ Quoted from the article text:
 - the head straightens when the cast effector releases (about 3 s), while the hold covers only T2–A2;
 - unilateral hold contraction is overridden by the bilateral wave contraction;
 - the held bend is too small to begin with (fraction 0.5 holds 59° at rest).
+
+**Diagnostic: shorter intersegmental delay** (`--axial-param intersegmental_delay_s` 0.3 or 0.2, against 0.59; isolated assay; not a model change, crawl and touch not re-scored):
+- **The wave count is unchanged** (21 per 105 s). The interval between waves is set elsewhere (recovery and pair-1 gate), not by the transit delay.
+- **No-cast net displacement triples** (3700 / 3300 µm, against about 1185 µm).
+- **The rotation ceiling is not raised:** 129° (0.3 s) and 101° (0.2 s) at 105 s with fraction 0.25, shift 1, cast every 10 s; 95° and 88° at 0.5 / shift 2.
+- So shortening the transit delay does not speed up turning. The wave rate would have to change through its own timing parameters. The bend-loss diagnostic is the next step.
