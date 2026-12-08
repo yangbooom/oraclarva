@@ -2472,3 +2472,27 @@ Quoted from the article text:
 Following one's own track (a pivot) needs lateral resistance well above axial resistance, which is the role of the denticle belts. Step 26 found that more lateral friction shrank the cast itself, but that was before the hold existed.
 
 **Diagnostic running:** lateral drag ×1 / ×3 / ×10 × free head nodes 2 / 0, hold on, one cast. Readout: head-direction retention and final rotation.
+
+**Diagnostic result: ground friction does not keep the head direction, with the hold on either.** One cast with hold 0.5 / shift 2. Values are head / rear world direction:
+
+| lateral drag | free head nodes | 6.5 s | 20 s | 60 s |
+|---|---|---|---|---|
+| 1 | 2 | +58 / −6° | +20 / +13° | +17 / +17° |
+| 3 | 2 | +58 / −4° | +20 / +12° | +17 / +17° |
+| 10 | 2 | +58 / −4° | +20 / +12° | +17 / +17° |
+| 1 | 0 | +27 / −10° | +15 / +4° | +10 / +10° |
+| 10 | 0 | +26 / −10° | +20 / +2° | +18 / +12° |
+
+- **Raising the drag coefficient changes nothing.** BODY caps all ground force at the stick force (`ground_stick_force_n` 7 µN, lateral scale 1), so above the cap the coefficient is irrelevant. Step 25 already scanned that cap ×1–32: the turn stayed flat.
+- **Pinning the head laterally** halves the cast (+27° against +58°) and ends at 10–18°: no better.
+- **This repeats steps 13, 25 and 26 with the hold in place:** a chain on a uniform substrate changes heading only if the friction differs between bending and unbending (step 25). Here every node is in stance while the anterior straightens: T2/T3 straighten from −20° to 0° within about 2 s of the cast, before the next wave, because the hold covers A1–A2 at that point. The body therefore relaxes about its middle.
+
+**What is left: the timing of unbending, not friction magnitude.** In the larva, the anterior is anchored (mouth hooks, Heckscher 2012) while the posterior moves, so straightening carries the rear round to the head. In the model:
+- straightening happens mostly between waves, with no anchor;
+- the mouth-hook channel is driven only during the wave's head phase.
+
+Untested candidates:
+1. the hold covers T2–T3 until the next wave, so the anterior does not straighten before an anchor exists;
+2. the anchor (mouth-hook lateral scale, step 26) is coupled to the post-cast resumption of the wave, so the anterior's straightening happens against a pinned head.
+
+Both need care with spec §2 (neuron-driven).
