@@ -1766,14 +1766,29 @@ Same setup as the step-35c cell (g 3.6e-11, b 0, steering current 0, LIF hold, c
 
 My hypothesis that blips reset the hold was **wrong**.
 
-**Between bouts the hold turns the body; bouts undo it.**
+**Between bouts the body turns towards the held side; bouts undo it.** Not yet credited to the hold: at f 0.5 the no-hold run showed the same return between bouts. A no-hold run at f 1.0 is pending.
 - In the 90° run the held side after every bout is right (up-gradient), and in all 11 gaps the body turns right: −5° to −72°, sum −229°.
-- The bend at bout end is towards the rejected side, by +23° to +48° in 8 of 11 bouts. The casts swing the body back, and the run ends at a late bearing of about 70°.
+- The bend at bout end is towards the rejected side, by +23° to +48° in 8 of 11 bouts. The casts swing the body back. A late bearing of about 70° was seen in the step-36 run of the same seed; the traced run differs, see the reproducibility check.
 - At 180° the held side alternates (no up side to pick), and the gap turns follow the held side in 9/13.
 
 **Casting moves the whole body.**
 - Tail speed in 0.1 s windows: 51–52 µm/s during bouts, against 27–38 µm/s outside (f 1.0).
-- In L1, peristalsis pauses during a cast and the head sweeps over a nearly stationary body. Here a cast to the rejected side reorients the body, and that cancels the turn the hold made.
+- Caveat: speed over 0.1 s mixes stride pulses with lateral swing. The same measure at f 0.5 showed no difference (44.9 vs 45.6 µm/s). The along/across split of bout displacement is still to do.
+- Heading is taken from nodes 4→8, which may sit in segments the hold bends. Track direction per gap would be cleaner.
+- In L1, peristalsis pauses during a cast and the head sweeps over a nearly stationary body. Here casts may reorient the body towards the rejected side; this is a hypothesis.
 - The SEZ-DN1 stop path receives the gate spikes (3.0 Hz in bouts vs 0.9 Hz outside, 60 s trace). Whether it stops waves is not measured: the A27h:A1 counter recorded 1 spike in 60 s and is not a wave counter here.
 
 **Reading:** the decision chain now works (gate → lateralized bouts → hold on the up side → turning in the gaps). The bottleneck is mechanical: casts rotate the whole body towards the rejected side. Next: does crawling stop during casts in the model? Measure wave initiation (A27h at the wave origin) in bouts vs gaps. Then ask whether the cast bend should be confined to the head and thorax, as in L1 head casts.
+
+**Brain-gate check at f 1.0** (`brain_gate_v2`, seed 4, exploratory):
+
+| start | NI | cast spikes (L/R) | forward waves in 120 s |
+|---|---|---|---|
+| 90° | 0.026 | 51/68 | 7 |
+| 180° | 0.091 | 98/103 | 7 |
+| 270° | 0.181 | 76/69 | 15 |
+| no odor | — | 74/71 | 23 |
+
+- With no odor, casting no longer exceeds the gradient runs (145 spikes, against 119–201).
+- Forward waves under the brain gate: 24 per 120 s at f 0.5 (`brain_gate_v1`) and **7–15 per 120 s in the gradient at f 1.0**. About 0.06–0.2 Hz, well below L1 peristalsis. MDN fired 10–15 times in each gradient run at f 1.0, against 0 at f 0.5.
+- An oracle wave count and a same-seed reproducibility check are running.
