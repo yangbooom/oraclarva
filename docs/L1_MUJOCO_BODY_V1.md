@@ -1749,3 +1749,31 @@ Same setup as the step-35c cell (g 3.6e-11, b 0, steering current 0, LIF hold, c
 - **With no odor at f 1.0 the larva hardly casts** (0 bouts and 9–13 blips per run, against about 3 turns per minute in L1 at rest). Each blip spike still sets the hold, since a single cast spike sets it.
 - **Seed matters a lot:** seed 4 at 90° stays at about 90° in 3 of 4 cells, and seed 5 aligns in every cell.
 - **The remaining gap is gain per decision.** About 7° per bout at about 3.5 bouts per minute, from a perpendicular start, gives only about 25° per minute of reorientation. L1 turns are 30–60°.
+
+### Step 36 follow-ups: 180° check, hold and body mechanics (f 1.0, g 3.6e-11, seed 4; exploratory)
+
+**180° and 0° starts** (120 s):
+- **180°:** bouts per 30 s window 1, 2, 3, 3 (about 4.5 per minute); late |bearing| 166°; NI −0.08.
+- **0°:** about 3 bouts per minute; stays aligned (late |bearing| 14°).
+- So f 1.0 still starts bouts at 180°. Changes in dC/dt from striding are enough. But the larva does not turn away from 180°, so the gain per decision is the failure, not initiation.
+
+**Hold switches are caused by bouts, not by noise blips:**
+
+| run | hold side switches | during bouts | at blips | hold on |
+|---|---|---|---|---|
+| 90° | 26 | 26 | 0 | 100% of the time |
+| 180° | 42 | 32 | 7 | 100% of the time |
+
+My hypothesis that blips reset the hold was **wrong**.
+
+**Between bouts the hold turns the body; bouts undo it.**
+- In the 90° run the held side after every bout is right (up-gradient), and in all 11 gaps the body turns right: −5° to −72°, sum −229°.
+- The bend at bout end is towards the rejected side, by +23° to +48° in 8 of 11 bouts. The casts swing the body back, and the run ends at a late bearing of about 70°.
+- At 180° the held side alternates (no up side to pick), and the gap turns follow the held side in 9/13.
+
+**Casting moves the whole body.**
+- Tail speed in 0.1 s windows: 51–52 µm/s during bouts, against 27–38 µm/s outside (f 1.0).
+- In L1, peristalsis pauses during a cast and the head sweeps over a nearly stationary body. Here a cast to the rejected side reorients the body, and that cancels the turn the hold made.
+- The SEZ-DN1 stop path receives the gate spikes (3.0 Hz in bouts vs 0.9 Hz outside, 60 s trace). Whether it stops waves is not measured: the A27h:A1 counter recorded 1 spike in 60 s and is not a wave counter here.
+
+**Reading:** the decision chain now works (gate → lateralized bouts → hold on the up side → turning in the gaps). The bottleneck is mechanical: casts rotate the whole body towards the rejected side. Next: does crawling stop during casts in the model? Measure wave initiation (A27h at the wave origin) in bouts vs gaps. Then ask whether the cast bend should be confined to the head and thorax, as in L1 head casts.
