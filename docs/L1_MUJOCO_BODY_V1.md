@@ -1836,3 +1836,21 @@ The model crawls 3–9× slower than L1 larvae. Primary source to check: Hecksch
 3. Take the crawl target from primary sources (Heckscher 2012), normalized by body length: the 45–120 µm/s figure assumes a 1 mm larva, and the model is 0.5 mm.
 4. Diagnose the wave-cycle ceiling (A6→A1 transit, inter-wave gap) in a brain-free run.
 5. Then return to chemotaxis gain.
+
+## Scorecard v1: crawl targets from the primary source (fixed 2026-12-08, before any crawl change)
+
+Source: Heckscher, Lockery & Doe 2012, J Neurosci 32:12460 (PMC3711835). First-instar bright-field crawls, newly hatched larvae under 1000 µm. Quoted verbatim; the 2013 correction (PMC3866499) is not yet checked.
+
+| item | L1 target | model now | status |
+|---|---|---|---|
+| S1 forward stride period | 0.6–2.1 s | about 5 s (≤ 0.2 waves/s; touch_v6, brain-gate runs) | FAIL |
+| S2 forward speed | 39.5–126.5 µm/s (88.7 ± 28.8); about 0.04–0.21 BL/s for a 0.6–1.0 mm larva | about 13 µm/s = 0.026 BL/s (0.5 mm body) | FAIL (about 4× slow) |
+| S3 reverse speed | 21.2–88.0 µm/s (62.3 ± 21.3), slower than forward | touch_v6 backups: to be measured | — |
+| S4 touch response | touch_v6 criteria | intact PASS (step 32); re-baseline with the hash seed pinned | PASS* |
+| S5 turn | 30b criteria (run heading ≥ 30°) | PASS (30b); re-baseline pinned | PASS* |
+| S6 chemotaxis | NI > 0.15 over 4 bearings × seeds | FAIL (steps 35–36) | FAIL |
+
+- **Normalization:** the paper gives no body length, so BL/s uses an assumed 0.6–1.0 mm. The model body is 0.5 mm, so S2 is judged in BL/s: target at least 0.04 BL/s, which is 20 µm/s for this body. The stride period S1 is length-independent and is the primary crawl item.
+- **Scorecard rule:** every model change is re-scored on all items; a regression in a PASS item blocks the change. Items marked * are re-baselined with PYTHONHASHSEED pinned before the next change.
+
+**Next:** a brain-free crawl diagnostic (the 30b control body). Measure A6→A1 transit, the gap between waves, and what sets the period of about 5 s. Then a pre-registered change to bring S1 into 0.6–2.1 s without breaking S4 or S5.
