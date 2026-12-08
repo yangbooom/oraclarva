@@ -50,4 +50,8 @@ def main():
     ni1 = {k: v.get('navigation_index_1s_mean') for k, v in summ.items()}
     print('K', K, 'NI', ni, 'mean %.3f' % (sum(ni.values()) / len(ni)), 'NI_1s', ni1,
           'up/down', summ.get('0.0', {}).get('turn_rate_up_per_min'), summ.get('180.0', {}).get('turn_rate_down_per_min'))
-if __name__ == '__main__': main()
+if __name__ == "__main__":
+    from oraclarva.determinism import pin_hash_seed  # noqa: PLC0415
+
+    pin_hash_seed()  # same seed -> same run (see src/oraclarva/determinism.py)
+    main()
