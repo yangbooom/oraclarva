@@ -1843,8 +1843,8 @@ Source: Heckscher, Lockery & Doe 2012, J Neurosci 32:12460 (PMC3711835). First-i
 
 | item | L1 target | model now | status |
 |---|---|---|---|
-| S1 forward stride period | 0.6–2.1 s | about 5 s (≤ 0.2 waves/s; touch_v6, brain-gate runs) | FAIL |
-| S2 forward speed | 39.5–126.5 µm/s (88.7 ± 28.8); about 0.04–0.21 BL/s for a 0.6–1.0 mm larva | about 13 µm/s = 0.026 BL/s (0.5 mm body) | FAIL (about 4× slow) |
+| S1 forward stride period | Heckscher 0.6–2.1 s; Greaney 3.75–6.12 s | 5.07 s (brain-free) | Heckscher FAIL / Greaney PASS (see correction) |
+| S2 forward speed | Heckscher 39.5–126.5 µm/s; Greaney about 30 µm/s (≈ 0.03 BL/s) | 13–16 µm/s ≈ 0.026–0.033 BL/s | Heckscher FAIL / Greaney PASS (see correction) |
 | S3 reverse speed | 21.2–88.0 µm/s (62.3 ± 21.3), slower than forward | touch_v6 backups: to be measured | — |
 | S4 touch response | touch_v6 criteria | intact PASS (step 32); re-baseline with the hash seed pinned | PASS* |
 | S5 turn | 30b criteria (run heading ≥ 30°) | PASS (30b); re-baseline pinned | PASS* |
@@ -1854,3 +1854,28 @@ Source: Heckscher, Lockery & Doe 2012, J Neurosci 32:12460 (PMC3711835). First-i
 - **Scorecard rule:** every model change is re-scored on all items; a regression in a PASS item blocks the change. Items marked * are re-baselined with PYTHONHASHSEED pinned before the next change.
 
 **Next:** a brain-free crawl diagnostic (the 30b control body). Measure A6→A1 transit, the gap between waves, and what sets the period of about 5 s. Then a pre-registered change to bring S1 into 0.6–2.1 s without breaking S4 or S5.
+
+### Scorecard v1 correction: the model matches its calibration dataset; the two L1 datasets disagree
+
+Brain-free crawl (30b control body, posterior touch, 20 s, hash seed 0):
+- A1 waves every **5.07 s**; A6→A1 transit 3.24 s (`intersegmental_delay_s` 0.59 s per segment); speed 16.3 µm/s, i.e. a stride of about 83 µm.
+
+| | Greaney L1 calibration (12 animals; `l1_repeat_crawl_v0.json`) | model (0.5 mm body) | Heckscher 2012 L1 |
+|---|---|---|---|
+| cycle period | 3.75–6.12 s (median 5.04) | 5.07 s ✓ | 0.6–2.1 s ✗ |
+| stride | 140–179 µm (median 153), about 15% of a ~1 mm body | about 83 µm, about 17% of body length ✓ | not given |
+| A6–A1 wave speed | 1.47–2.12 segment intervals/s | 5 / 3.24 ≈ 1.54 ✓ | — |
+| speed | about 30 µm/s ≈ 0.03 BL/s | 16 µm/s ≈ 0.033 BL/s ✓ | 39.5–126.5 µm/s |
+
+**Correction.** "The model crawls 3–9× slower than L1" was overstated. Normalized by body length, the model matches the dataset it was calibrated to. It fails Heckscher 2012, whose period is about 3× shorter. The two first-instar datasets differ in preparation:
+- Greaney: jGC7f larvae about 24 h old and about 1 mm, in water-saturated agarose channels. The authors note that confinement can alter coordination.
+- Heckscher: newly hatched larvae under 1000 µm, in 200 × 200 µm channels.
+
+Neither is free-surface crawling as in chemotaxis assays.
+
+**Scorecard S1/S2:** report both references; the model passes Greaney and fails Heckscher. Changing the wave timing would break the calibration fit, and it should only be done for a free-crawling L1 target from a chemotaxis-type preparation. That needs a primary source: L1 crawl speed and stride frequency on agar plates, e.g. the chemotaxis papers' run speed.
+
+**Priority revised again:** crawl rate is a documented dataset conflict, not a confirmed defect. Back to chemotaxis gain, with:
+- SEZ-DN1 stopping waves at 0.9–1.6 Hz outside bouts;
+- MDN firing in the seed-4 gradient runs.
+Both cut the number of strides, and are on the list to check.
