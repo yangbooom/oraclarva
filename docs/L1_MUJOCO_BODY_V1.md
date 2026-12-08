@@ -1366,6 +1366,9 @@ The step-30b result therefore holds for a neuron-based implementation, and the r
 - **Early casts go to the down-gradient side.** At 90° they are left-dominated (up-gradient on the right); at 270° right-dominated (up-gradient on the left). The side flips with the bearing, so this is systematic.
 - **The hold therefore latches the down-gradient side.** The last cast spike matched the up-gradient side in 17 of 33 episodes.
 - **Both hold windows were sometimes on at once** (L4/R4). That is secondary: it waits until direction is solved.
+- **Seed 1 (90°: 22 episodes; 270°: 23) does not mirror.** Casts are right-dominated at both bearings: the last cast side matched up-gradient in 16/22 at 90° (up-gradient on the right) but only 10/23 at 270°. That is a seed-specific side bias.
+- **Over 4 runs** the last cast side matched the up-gradient side in 43 of 78 episodes (55%), close to chance.
+- So the casting side follows a bias in the brain's left/right steering drive (seed 0's flips with the bearing; seed 1's does not), not the gradient.
 
 **Sign checks**
 - **Body:** the left odor sensor is on the CCW side, and left fibers bend the head CCW. Correct.
