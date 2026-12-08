@@ -1937,7 +1937,7 @@ Brain-gate model, f 1.0, g 3.6e-11; scored by `tools/score_chemo_v15b.py`.
 
 Open problem: each cast bout throws the body around. Even at 0°, net displacement falls to about 1/3 of gate-off.
 
-### Step 38 pilot (train seed 0, 60 s, brain gate, f 0): the brain gate barely encodes run direction
+### Step 38 pilot (train seed 0, 60 s, brain gate, f 0; in continuously casting runs)
 
 | g | cast spikes 0° / 180° / no odor | net µm 0° / 180° / no odor | PDM-DN Hz 0° / 180° / no odor |
 |---|---|---|---|
@@ -1945,13 +1945,15 @@ Open problem: each cast bout throws the body around. Even at 0°, net displaceme
 | 9e-11 | 2471 / 3394 / 5294 | 110 / 132 / 78 | 4.15 / 5.43 / 8.75 |
 | 1.3e-10 | 3817 / 4590 / 7312 | 60 / 166 / 242 | 4.50 / 5.14 / 8.75 |
 
-**Reading:**
-- **Without tonic subtraction every cell casts almost continuously,** and the larva barely moves.
-- **The brain's PDM-DN run-mean rate differs by only about 8–30% between heading up and heading down**, against about 75% between odor and no odor.
-- **Correction:** the brain_gate_v2 figure (about 1.8–2.5 Hz rising vs about 4.2 Hz falling) is conditioned on the momentary sign of dC/dt, i.e. on head sweeps, not on run direction.
-- **The run-direction signal is small for a physical reason.** At the model's crawl speed (about 16 µm/s; Greaney-matched) the run's dC/dt is small next to the head sweeps'. At Heckscher's speed (about 90 µm/s) it would be about 5× larger.
-- So the brain gate as wired gives sweep-level derivative information plus odor presence, and little steady run-direction information. That fits step 37: casting was not modulated up vs down.
-
-**Implications:** chemotaxis in this model has to work through sweep-level acceptance (step 35c: lateralized bouts) rather than through run-rate modulation. Or the crawl speed / gradient regime has to change. Both need a literature check before design:
-- L1 run speed in chemotaxis assays;
-- the gradient steepness used in L1 assays, compared with the 100/m used here.
+**Reading (corrected against the gate-off straight crawls of step 37):**
+- Without tonic subtraction every cell casts almost continuously and barely moves (g ≥ 6e-11 is too strong).
+- **The brain does encode run direction.** PDM-DN means in the gate-off straight runs (seeds 0–1):
+  - up-gradient (0°): 4.96 / 5.98 Hz;
+  - perpendicular (90°/270°): 8.80–9.45 Hz;
+  - down-gradient (180°): 8.50 / 9.49 Hz.
+  - Steadily rising odor suppresses PDM-DN by about 40%. Falling or flat odor sits near 9 Hz.
+- In the casting pilot runs the larva's own sweeps buried that difference (4.8 vs 5.2 Hz). My first reading ("barely encodes run direction"; "small for a physical reason") was wrong.
+- The "no odor" condition (`bearings none`) is a **uniform field at the start concentration**, not zero odor. Its 8.75 Hz is the no-change level, not an odor-presence effect.
+- **The L1 logic fits the brain's signal:** suppress casting while odor rises (about 5–6 Hz), cast otherwise (about 9 Hz).
+  - With f 0, a cast threshold near 7.5 Hz needs g ≈ 150 pA / (7.5 × 0.5) ≈ 4e-11.
+  - Next pilot: f 0, g {3.0, 3.6, 4.2}e-11, at 0°/90°/180°.
