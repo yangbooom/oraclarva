@@ -1052,3 +1052,290 @@ No setting reaches 30°.
   1. **Thoracic segments.** They are passive in this body; Berni 2015 puts the turning asymmetry in T2-A2.
   2. **Cast size.** The cast amplitude is capped by bend stiffness 0.1, a step-11 upper bound.
   3. **Readout.** The 30° absolute threshold is tested against a 35° cast; T5 (follow the head) is the physical criterion.
+
+## Step 24b result: touch_v5 (two-cycle windows, Pair1 τ 2 s), FAIL
+
+| condition | backups (< −20 µm at +10 s) | forward resumes | median at +10 s | median +10 to +25 s |
+|---|---|---|---|---|
+| spontaneous | 1/10 | 1/10 | +93.2 | +73.8 |
+| head touch | **3/10** | 3/10 | **+4.3** | +105.3 |
+| head touch, MDN lesion | 1/10 | 0/10 | +41.3 | +54.1 |
+
+**What passes and what fails:**
+- **Fails:** the backup criterion (≥ 5/10). As pre-registered, the shuffles were not run.
+- **Passes:** spontaneous ≤ 2/10 and lesion ≤ 2/10.
+- **Forward resumes:** in every run that backed up, forward crawling resumed (3/3). With Pair1 τ 2 s the forward wave restarts, and the median over +10 to +25 s is +105 µm.
+
+**The touch effect is large but mostly a stop, not a reversal.**
+- Median displacement at +10 s is +4 µm against +93 µm spontaneous.
+- MDN is needed: with the lesion the median is +41 µm.
+- Per-seed values at +10 s: +42, −1, +35, −46, +2, −25, +18, −45, +7, +16 µm.
+
+**Interpretation.** On this body the brain-driven reverse response is a halt of about one cycle with a small net backward step. The collision of an in-flight forward wave with the backward wave (step 24) cancels most of it. In L1 a head touch during crawling stops the forward wave and reverses. Whether the forward wave in flight is aborted, and how fast, is the next touch question. A candidate is direct cross-inhibition between the backward and forward premotor chains. Kohsaka et al. 2019 (Ifb-Fwd and Ifb-Bwd) is the source to check; it has not been checked yet.
+
+## Step 28 result: thoracic segments in the turn, NEGATIVE, with the first large turns
+
+Straight strides with the thorax on, no cast:
+
+| thorax in the wave | forward | backward |
+|---|---|---|
+| off | +157.0 | −104.3 |
+| on | +145.6 | −84.3 (ratio 0.58) |
+
+The backward runs use an 8-segment reversed timing, so they are not comparable with step 23.
+
+Cast-then-crawl turns; the cast head angle is 76.6° in every run:
+
+| thorax in the wave, k, a | run heading | stride | criteria met |
+|---|---|---|---|
+| off, k 1, a 0.5 | −2.2° | 93 | T6 |
+| off, k 1, a 1.0 | −27.5° | 52 | none |
+| off, k 2, a 0.5 | 25.9° | 109 | T6 |
+| off, k 2, a 1.0 | 12.0° | 60 | none |
+| on, k 1, a 0.5 | 91.5° | 42 | T3, T5 |
+| on, k 1, a 1.0 | 128.1° | −23 | T3 |
+| **on, k 2, a 0.5** | **45.0°** | **79** | **T3, T6** (T5 fails: 31.6° from the cast head) |
+| on, k 2, a 1.0 | 38.8° | 41 | T3 |
+
+**What changed:**
+- **Thoracic muscles double the cast.** It reaches 76.6°, against 35° without them; L1/L2 sweeps are above 40° (Lahiri 2011).
+- **The thorax must take part in the wave for the body to follow the head.** With the thorax in the wave, turns reach 39-128°. Without it, turns are ≤ 26°.
+
+**T5 was mis-specified.**
+- **The literature:** Luo 2010 relates the run to "the final orientation of the head at the end of the turning event".
+- **What was tested:** the comparison used the head angle at the end of the cast instead.
+- **Step 29** keeps the thorax in the wave and redefines T5 against the head orientation when the bend window leaves A6. The handoff rate and amplitude are refined.
+
+**Open:** backward crawling with thoracic waves is weaker (ratio 0.58). It needs its own check.
+
+## Step 29 result: PASS. Body v1.3 with thoracic waves turns like an L1 larva (`tools/calibrate_mujoco_turn_v18.py`)
+
+The cast head angle is 76.6° in every run.
+
+| k (segments per cycle), a | end-of-turn head | run heading | stride | criteria |
+|---|---|---|---|---|
+| 1.5, 0.25 | 37.8° | 37.2° | 124 | ELIGIBLE |
+| 1.5, 0.50 | 51.4° | 49.9° | 78 | T3, T5 (stride 0.4 µm short) |
+| 1.5, 0.75 | 52.9° | 51.0° | 62 | T3, T5 |
+| 2.0, 0.25 | 29.6° | 29.3° | 133 | T5, T6 |
+| **2.0, 0.50** | **42.9°** | **42.1°** | **92** | **ELIGIBLE, the pick** |
+| 2.0, 0.75 | 42.0° | 40.8° | 74 | T3, T5 |
+| 2.5, 0.25 | 28.0° | 27.1° | 138 | T5, T6 |
+| 2.5, 0.50 | 40.4° | 38.7° | 99 | ELIGIBLE |
+| 2.5, 0.75 | 44.2° | 42.1° | 74 | T3, T5 |
+
+**Findings:**
+
+- **The pick matches Lahiri's handoff rate.** The rule picks k = 2, Lahiri's ~2 segments per wave. It turns 42° and keeps 58% of the straight stride.
+- **The run follows the end-of-turn head in all nine settings**, within 2.7°. This is Luo 2010's observation, here produced by the body mechanics, not imposed.
+- **Amplitude trades turn size against speed.** A larger handoff amplitude a gives a larger turn and a shorter stride.
+
+**What the brain needs, in body terms:**
+1. Thoracic segments T2 and T3 must take part in the cast and in the forward wave.
+2. The cast asymmetry must not be released when crawling resumes. It has to be handed back about 2 segments per wave.
+
+Berni 2015 calls this a "descending pathway". The neurons are not identified, so it will be a reduced circuit gated by the wave.
+
+**Open items:**
+- **Backward crawling with thoracic waves** is weaker (ratio 0.58). T2 is not met with the thorax on; this needs its own step.
+- **The thoracic wave timing** is extrapolated from A1, not measured.
+
+## Step 30 (in progress): the brain produces the L1 turn pattern
+
+Everything below is implemented and off by default. Nothing here is a selection.
+
+**Thoracic forward wave** (`thoracic.py`, `--thoracic-forward-wave`)
+- A relay copies each premotor:A27h:A1 spike into a derived premotor chain A1 → T3 → T2, with one intersegmental delay per link.
+- Each thoracic premotor neuron excites its segment's derived motor neurons at the axial motor current.
+- Brain-free posterior-touch probe: thoracic motor neurons fire every wave (560 spikes, 5 waves in 25 s), and crawling is intact at +365 µm in 25 s.
+
+**Turn-hold register** (`turn_hold.py`, `--turn-hold-current-a`, `--turn-hold-fraction`, `--turn-hold-shift`)
+- One hold gate per hemisegment (T2-A6). It is reduced and unidentified, like the Pair1 and GVLI gates: Berni 2015's "descending pathway".
+- A cast-neuron spike sets the cast window (T2-A2) on its side and clears the other side.
+- Each forward-wave premotor spike makes its segment take the gates of the segment 2 places anterior. There is at most one handoff per segment per second, so bursts are ignored.
+- Gates add current to their hemisegment's motor neurons, with causal origins for the trace check: cast spike → gate → motor neuron.
+- Because a motor-neuron event drives activation to one target, the amplitude is graded by recruitment: a fraction of the hemisegment's motor neurons, evenly spread across muscle groups. An unstratified first half was 8/12 dorsal.
+- Unit tests: `tests/test_turn_hold.py`.
+
+**Brain-free probes** (cast set at t = 0, posterior-touch waves)
+
+| setting | head after the cast | head at 24 s | displacement |
+|---|---|---|---|
+| fraction 1.0 | 46° | −2° | −142 µm |
+| fraction 0.5, stratified | 30° | +3° | −27 µm |
+| fraction 0.5, dorsal-biased | 35° | −27° (wrong way) | negative |
+
+- **Every hold setting moves the body backward.**
+- **The hold, not the thoracic wave, is the cause.** The same probe without the hold crawls +365 µm, and the forward-wave counts are identical.
+- **Suspected cause: the swing gate.** It gates traction by centreline compression, so it reads a one-sided held contraction as swing. The held segments lose their anchoring for whole cycles.
+
+**Body-only vs neural (step 29 vs these probes):**
+
+| | step 29, body-only | these probes, neural |
+|---|---|---|
+| cast and crawl | separated: 2 s cast, then crawl | overlapping |
+| handoff | continuous | in jumps, one per wave |
+| held fibers | all at 0.5 | half at 1.0 |
+
+**Next:**
+1. A pre-registered neural cast-then-crawl calibration that matches step 29's timing.
+2. A swing gate that ignores one-sided compression: lateral asymmetry is a bend, not a swing.
+3. Then the oracle chemotaxis test.
+
+**Swing-gate hypothesis ruled out (probe).** With swing gating off, the hold probe still moves backward (fraction 0.5: −166 µm in 24 s, head 28° → 3°), while the same probe without the hold crawls +272 µm. Something else in the neural hold reverses crawling. Next probe: run the step-29 body-only drive with the neural features added one at a time (discrete handoff at wave passage, half recruitment at full activation, cast overlapping the first wave) to isolate it.
+
+**Probe: cause of the hold-induced backward drift found.**
+
+- **Replay confirms it is the activation pattern.** Replaying the recorded neural fiber activations into a bare body reproduces the drift (−27.5 µm). The cause is the pattern, not the loop.
+- **Symmetrizing removes the drift, but the wave is still weak.** Making every segment's left side equal to its right gives only +49.5 µm. Without the hold the run crawls +365 µm, so the wave itself is altered.
+- **The A1 → T3 → T2 part of the wave falls out of order.** The cause:
+  - At hold onset (0.017 s) the A2 shortening sensor fires, then adapts (fraction 3.35, τ 4 s).
+  - When the wave reaches A2 at 3.0 s, the sensor stays silent. A27h:A1 then waits 2.6 s instead of 0.6 s.
+  - The anterior segments end up contracting half a cycle out of phase with the posterior push.
+- **Two fixes tried, neither enough. Both are kept, off by default:**
+  1. A bilateral-min shortening sensor (`shortening_sensor_bilateral_min`).
+  2. Side-resolved wall-length channels in the transducer.
+
+  At hold onset both walls shorten a little, because a one-sided contraction also shortens the segment, and the rate-sensitive sensor still fires and adapts.
+- **Not yet tested:** in L1 the cast happens while the wave is paused, so the sensor adapts during the cast either way. A held bend should not keep a sensor adapted into the next wave. Candidates:
+  - a sensor that reads only bilateral shortening above the held level;
+  - casting whose onset rates stay below the shortening-rate threshold.
+
+  Step 30 continues from here.
+
+**Probe: cause found and removed.**
+
+- **Diagnosis.** The shortening sensor is effectively binary: strain threshold 1e-8, rate threshold 0, any shortening gives drive 1. It is gated by the segment's mean motor tension.
+- **What went wrong.** A one-sided hold keeps that tension gate open. Numerical shortening noise (|rate| < 0.05/s) then fires the sensor at hold onset. It adapts and is silent when the wave arrives.
+- **Fix.** Under `shortening_sensor_bilateral_min`, the tension gate also takes the smaller side's mean. A bend opens neither the shortening gate nor the recovery gate; a wave contracts both sides and opens both.
+- **Result** (brain-free probe; hold 3e-10 A, fraction 0.5, cast set at t = 0):
+  - The wave order is restored: A3 → A2 → A1 every cycle, the same timing as without the hold.
+  - Head 50° after the cast, 28° at 24 s. Mid-body heading 25.5°, so the body follows the head.
+  - +142 µm forward in 24 s.
+- **Without the hold** this setting crawls +333 µm, unchanged.
+
+This is the first neural turn in which the run follows the head.
+
+**Next:** a pre-registered neural turn calibration (hold fraction × current) on train seeds, then the oracle chemotaxis test.
+
+## Step 30b (pre-registered): neural turn calibration
+
+Pre-registered in `tools/calibrate_neural_turn_v19.py` (docstring) before any run.
+- **Setup:** brain-free; posterior-touch forward waves; a left cast spike goes into the turn-hold register at t = 0.
+- **Grid:** hold current {2, 3, 5}e-10 A × recruitment fraction {0.25, 0.5, 0.75} × shift {1, 2}.
+- **Targets:**
+  - T3: run heading ≥ 30°.
+  - T5: |run heading − head angle at 15 s| ≤ 15° (Luo 2010).
+  - T6: net displacement ≥ 0.5 × the no-hold control.
+  - T7: A27h:A1 spike count within ±1 of the control.
+- **Pick:** shift 2, then fraction closest to 0.5, then the smallest current.
+- **Diagnostic:** a right-cast mirror run for the pick.
+
+### Step 30b result: PASS
+
+| shift | fraction | head at 15 s | run heading | net displacement | eligible |
+|---|---|---|---|---|---|
+| 2 | 0.25 | 23–26° | 19–22° | 305–336 µm | no (T3) |
+| 2 | 0.5 | 35.7° | 30.5° | 292 µm | yes |
+| 2 | 0.75 | 43.4° | 37.0° | 294 µm | yes |
+| 1 | 0.25 | 35–36° | 78–79° | 294–310 µm | no (T5) |
+| 1 | 0.5 | 53–54° | 110–111° | 289–295 µm | no (T5) |
+| 1 | 0.75 | 65° | 128° | 314 µm | no (T5) |
+
+- **Control:** 357.6 µm forward, 4 A27h:A1 spikes. Every setting kept 4 spikes (T7).
+- **Hold current has no effect** across 2–5e-10 A: the MNs are all-or-none, so amplitude is set only by recruitment.
+- **Shift 1** keeps the bend in the anterior body for twice as many waves. The run overshoots the head angle (Lahiri's ~2 segments per wave is the one that matches).
+- **Pick:** shift 2, fraction 0.5, 2e-10 A. Run heading 30.5°, head angle at 15 s 35.7°, net displacement 292 µm.
+- **Right-cast mirror** (diagnostic): run −35.0°, head −40.1°, so the turn is symmetric to within 5°.
+- **Comparison with step 29** (body-only): 42° there. The neural turn reaches 72% of it, through the same mechanism (thorax in the wave, bend handed back about 2 segments per wave).
+
+**Next (step 30c):** the oracle chemotaxis test chemo_v14. It is chemo_v13 (FAIL) plus the neural turn at this pick, with the same assay and pass rule (NI > 0.15, train seeds 0–3).
+
+**Probe: backward crawling with the neural thoracic wave.**
+- **Setup:** brain-free; anterior touch at 2 s; step 30 settings with no hold.
+- **Response:** MDN fires 2 spikes, giving 2 backward waves (A18b A6 and A1, 2 spikes each). There are no thoracic MN spikes: the relay reads only forward-wave A27h:A1 spikes.
+- **Distance:** −164 µm in 2 waves, about −82 µm per wave. The forward control does about +72–90 µm per wave (357.6 µm in 4–5 waves).
+- **Reverse/forward ratio per wave is therefore about 1.** The 0.58 ratio in step 29 came from the body-only drive, which put the thorax into backward waves. The neural model does not, so no separate backward step is needed.
+
+## Step 30 audit against the hard rule (spec §2: neuron-based, never rule-based)
+
+Each new step-30 component, checked against the forbidden list:
+
+| component | verdict | reason |
+|---|---|---|
+| side-resolved contraction channels; bilateral-min shortening/tension gate | allowed | Sensory transducer: geometry → drive. It contains no behaviour choice. |
+| thoracic forward wave (relay:A27h:A1 → premotor:A27h:T3 → T2 → thoracic MNs) | allowed, derived | LIF neurons and synapses. The A27h:A1 → relay link is a cross-network synapse, delivered as a suprathreshold current, like the brain→VNC bridges. Connectivity is derived (homolog of the abdominal chain), not measured. |
+| `TurnHoldRegister` (`turn_hold.py`) | **fails §2** | It is a Python state machine in the motor path: cast spike → set/clear gates; wave spike → copy gates from 2 segments anterior, with an `if` refractory check; the gates add current to MNs. A LIF network does not compute any of this. |
+
+**Consequences**
+
+- **Interpreting step 30b and chemo_v14.** They show that this body, with the thorax in the wave and the bend handed back about 2 segments per wave, can turn. That says nothing about neurons producing the turn. The register is a **placeholder** (MODEL_HYPOTHESIS, rule-like) and cannot support a claim that the turn is neuron-produced or a brain-chemotaxis claim.
+- **Not used further.** No downstream claim is built on it. It stays in the code, off by default, as a reference implementation of the target computation.
+
+**Replacement path (step 31)**
+
+1. **LIF hold circuit**, derived and MODEL_HYPOTHESIS but neuron-based:
+   - A persistent hold neuron H(s, side) per hemisegment T2–A6, with self-excitation (bistable), projecting to a muscle-group-stratified fraction of the segment's MNs.
+   - cast:side excites H(window, side) and inhibits H(window, other side).
+   - Handoff by coincidence. A conjunction interneuron C(s, side) gets subthreshold input from H(s−2, side) and from premotor:A27h:s, and fires only when both arrive together. Premotor:A27h:s also inhibits H(s, ·) fast, which resets it; C(s, side) sets it again.
+   - This reproduces the register with no Python branch. It will be checked against the step 30b readouts.
+2. **Connectome search** for a measured substrate: asymmetric intersegmental premotor connections (ipsilateral, anterior → posterior, between neighbouring segments' lateral premotor classes) that could carry a lateral bias along with the wave. Berni 2015's "descending pathway" is unidentified. A measured candidate would replace the derived circuit.
+
+**Chemo_v14 stays a diagnostic.** It tests the oracle gate together with the placeholder turn.
+
+## Step 30c result (chemo_v14): FAIL, diagnostic
+
+Oracle gate, body v1.3 plus the placeholder neural turn (step 30b pick).
+Mean NI (1 s path) is **−0.002** (pass > 0.15). chemo_v13 was −0.023.
+
+| | chemo_v13 | chemo_v14 |
+|---|---|---|
+| \|turn\| median / p90 | 2.5° / 6.6° | **10.2° / 31.7°** |
+| turns per minute | 1.6–2.6 | 0.75–1.5 |
+| speed (1 s path) | 17–18 µm/s | 23–28 µm/s |
+| NI at bearing 0° / 180° | 0.55 / −0.61 | 0.26 / −0.20 |
+| fraction of turns improving bearing, at 90° / 270° | 0.39 / 0.46 | **0.33 / 0.38** |
+
+- **The turns now change heading.** The larva no longer just keeps its start bearing.
+- **But direction is not selected:** at 90° and 270° the turns improve the bearing less often than chance.
+- **Next diagnostic:** the register latches the side of the *last* cast-neuron spike. Check, per turn, whether that is the side the head was bent towards when casting stopped (the accepted sweep). In the oracle loop, casting ends when the odor rises.
+- **For the LIF hold circuit (step 31):** the same question decides which input should set the hold. Candidates are the cast neuron that was last active, or the bend side at cast offset (a proprioceptive input).
+
+## Step 31: turn hold as a LIF circuit (`hold_circuit.py`, `--turn-hold-model lif`)
+
+It is the same computation as the register, built from LIF neurons and synapses only. No Python branch decides the hold. It is derived (MODEL_HYPOTHESIS): no measured substrate is known.
+
+**Neurons**
+- **Hold neuron** per hemisegment: persistent firing through delayed self-excitation, one spike per 10 ms (refractory 9 ms).
+- **Relays:** cast and forward-wave relays (cross-network synapses).
+- **Coincidence neuron** `and:s:side`: subthreshold input from `hold:(s−2):side` and from `in:wave:s`.
+
+**Wiring**
+- The wave relay inhibits `hold:s:*` (reset, 5e-9 A) and sets it again through the coincidence neuron 100 ms later.
+- The cast relay sets the window on its side and inhibits the window on the other side.
+- Hold spikes drive the stratified 50% MN fraction through a synaptic current trace, with mean current equal to `hold_current_a`.
+
+**Constants set by unit tests** (`tests/test_hold_circuit.py`; reset × set-delay sweep, first setting passing all five):
+1. Cast sets its side and clears the other.
+2. The hold persists for 5 s without input.
+3. One wave moves T2–A2 to A1–A4.
+4. A premotor burst within the wave changes nothing.
+5. Waves without a cast leave the circuit silent.
+
+**Equivalence with the register** (step 30b setup and pick, brain-free; a replication, not a new selection):
+
+| | LIF circuit | register |
+|---|---|---|
+| left cast: run heading | 30.6° | 30.5° |
+| left cast: head angle at 15 s | 35.7° | 35.7° |
+| left cast: net displacement | 292 µm | 292 µm |
+| right cast: run heading | −35.1° | −35.0° |
+
+The step-30b result therefore holds for a neuron-based implementation, and the register is retired to a reference. The chemotaxis direction-selection problem (step 30c) is unchanged: the hold mechanism does not select direction.
+
+**Direction diagnostic, first pass** (seed 0, bearing 90°, 60 s, LIF hold; 4 cast episodes):
+- **Cast neurons fire on both sides about equally** within an episode (L6/R5, L4/R3, L5/R5, L4/R2).
+- **At cast end the head was bent towards the down-gradient side in 4 of 4 episodes.** The last cast spike matched the up-gradient side in 2 of 4.
+- **Side conventions check out.** The left odor sensor lies on the CCW side of the heading, and left fibers bend the head CCW (+37.7°). This is not a sign inversion.
+- **Working hypothesis (not yet tested):** casting stops on dC/dt > 0. That happens while the head is *moving* towards the up-gradient side but still *bent* towards the other side, so the end-of-cast posture is the wrong one to latch.
+- A larger diagnostic (2 seeds × 90°/270° × 120 s) is running.

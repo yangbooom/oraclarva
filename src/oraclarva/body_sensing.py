@@ -106,6 +106,32 @@ class BodyStateSensoryTransducer:
         }
         self.previous_lengths_m = dict(self.rest_lengths_m)
         self._step_index = 0
+        # Side-resolved contraction channels (step 30; off by default): each
+        # side's channel reads the length of that side's body wall (the
+        # centreline offset by the node clearance along the local normal), so
+        # a one-sided (bending) contraction shortens one channel only. Off:
+        # both channels read the centreline, as before.
+        self.side_resolved = False
+        self._side_rest: dict[tuple[str, str], float] | None = None
+        self._side_previous: dict[tuple[str, str], float] = {}
+
+    def _side_length(self, segment: str, side: str) -> float:
+        index = self.index_by_segment[segment]
+        parts = self.body.particles
+        n = len(parts)
+
+        def wall(j: int) -> Vec3:
+            a = parts[max(0, j - 1)].position
+            b = parts[min(n - 1, j + 1)].position
+            fx, fy = a.x - b.x, a.y - b.y  # forward (towards the head)
+            norm = max(1e-15, (fx * fx + fy * fy) ** 0.5)
+            lx, ly = -fy / norm, fx / norm  # left of forward, seen from above
+            sign = 1.0 if side == "left" else -1.0
+            w = self.body.node_clearance_m(j) * sign
+            q = parts[j].position
+            return Vec3(q.x + w * lx, q.y + w * ly, q.z)
+
+        return (wall(index + 1) - wall(index)).norm()
 
     def _length(self, segment: str) -> float:
         index = self.index_by_segment[segment]
@@ -190,6 +216,26 @@ class BodyStateSensoryTransducer:
                 * depth
                 / max(contact_range, 1e-15),
             )
+            side_drive = {side: contraction_drive for side in SIDES}
+            if self.side_resolved:
+                if self._side_rest is None:
+                    self._side_rest = {
+                        (x, y): self._side_length(x, y) for x in SENSED_SEGMENTS for y in SIDES
+                    }
+                    self._side_previous = dict(self._side_rest)
+                for side in SIDES:
+                    key = (segment, side)
+                    side_len = self._side_length(segment, side)
+                    side_rest = self._side_rest[key]
+                    side_short = max(0.0, -(side_len - side_rest) / side_rest)
+                    side_rate = max(0.0, -(side_len - self._side_previous[key]) / self.dt_s / side_rest)
+                    self._side_previous[key] = side_len
+                    side_drive[side] = self._bounded_drive(
+                        max(0.0, side_short - float(p["shortening_strain_threshold"]))
+                        * float(p["shortening_strain_gain"]),
+                        max(0.0, side_rate - float(p["shortening_rate_threshold_s_1"]))
+                        * float(p["shortening_rate_gain_s"]),
+                    )
             for side in SIDES:
                 channel = f"{segment}:{side}"
                 dbd[channel] = SensoryChannelState(
@@ -208,7 +254,7 @@ class BodyStateSensoryTransducer:
                     segment_id=segment,
                     side=side,
                     receptor_identity="+".join(CONTRACTION_RECEPTORS),
-                    drive_0_1=contraction_drive,
+                    drive_0_1=side_drive[side],
                     external_current_a=0.0,
                     identity_provenance=(
                         "MEASURED_PUBLISHED" if segment == "A1" else "ANATOMY_DERIVED"
