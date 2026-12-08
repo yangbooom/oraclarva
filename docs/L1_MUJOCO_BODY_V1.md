@@ -1401,3 +1401,17 @@ The step-30b result therefore holds for a neuron-based implementation, and the r
 
 - The touch response survives the hold: every touch_v5 criterion is still met.
 - Spontaneous displacement over 0–10 s is lower (median 32 vs 95 µm), because the hold slows straight crawling when a cast sets it.
+
+### Step 32 result: touch_v6 intact PASS
+
+Fresh seeds 110–119 (new connectome sign realizations), body v1.3 with the step-30 flags, no turn hold.
+
+| condition | backups | forward resumes | median displacement 0–10 s | then 10–25 s |
+|---|---|---|---|---|
+| head touch | **9/10** (≥ 5) | **7/10** (≥ 5) | −81.5 µm | +130.2 µm |
+| spontaneous | **0/10** (≤ 2) | — | +86.1 µm | +110.7 µm |
+| MDN lesion | **1/10** (≤ 2) | — | +73.5 µm | +121.6 µm |
+
+- **All four criteria are met.** Axial MDN fires 2 spikes per touch and none without touch. There are no slides.
+- **This is the first pre-registered pass of the L1 touch response on the MuJoCo body.** The larva backs up, then resumes forward crawling, and the response depends on MDN (Carreira-Rosario 2018).
+- The shuffle controls (fits 1–3) are running.
