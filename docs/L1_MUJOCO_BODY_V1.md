@@ -1518,3 +1518,234 @@ Oracle K 300, slow ORN, LIF hold with one side held at a time; seeds 0–1 × 90
 **Next (step 35):** resolve the conflict in a way consistent with L1, where acceptance chooses direction and bilateral input only refines it. Candidates:
 1. **Gate-driven cast initiation** (a pre-registered calibration of gate coupling / tonic fraction onto the cast neurons), so casts start on odor decrease without steering-DN input, then measure direction with steering-DN input as a weak bias.
 2. **Separate ORN channels:** fast for the PDM-DN path, slow for the steering path. Is there anatomical support (different ORN classes or projection neurons per pathway)? This needs a literature and connectome check first.
+
+## Step 35 (pre-registered): gate-driven cast initiation, direction by acceptance
+
+Pre-registered in `tools/calibrate_cast_gate_v20.py` (docstring) before any run.
+- **Setup:** oracle gate K 300; chemo_v14 body with the LIF hold; steering current 0.
+- **Grid:** gate current {2.4, 3.6, 4.8, 6.0}e-11 A × steering-DN → cast bias {0, 3e-11} A.
+- **Runs** (60 s): no odor (seed 0); 90° and 270° (seeds 0–1).
+- **Targets:**
+  - T1: no-odor turn rate between 2.4 and 4.75 per minute.
+  - T2: mean NI > 0.15.
+  - T3: at least 60% of turns improve bearing.
+- **Pick:** smallest bias (acceptance alone first), then smallest gate. The pick then goes to the full oracle assay.
+- **Smoke test** (4 s, not a result): at 3.6e-11 A the gate alone fires the cast neurons (16 left / 16 right). At 1.2e-11 A it did not.
+
+**Literature check for candidate 2 (separate fast and slow ORN channels): not supported so far.**
+- Schulze et al. 2015 (eLife): larval OSN activity mostly represents the rate of change of odor concentration, and larvae turn less when their OSNs are highly active. This is one OSN type with derivative-like dynamics; no slow channel for steering is described.
+- Differences in adaptation between receptor types are reported in adults (IR OSNs barely adapt) but not for the larval Or repertoire.
+- So the larval bilateral comparison also runs on a derivative-like signal, and direction must come mostly from sweep acceptance. That is candidate 1, now running. Candidate 2 stays shelved.
+
+### Step 35 result: negative (no setting eligible)
+
+| gate g | bias b | no-odor turns per minute (T1: 2.4–4.75) | NI (T2 > 0.15) | turns improving bearing (T3 ≥ 0.6) |
+|---|---|---|---|---|
+| 2.4e-11 | 0 | 3.0 | 0.003 | 0.33 (3 turns) |
+| 2.4e-11 | 3e-11 | 2.0 | 0.235 | 1.00 (7) |
+| **3.6e-11** | **0** | **4.0** | 0.091 | **0.90 (10)** |
+| 3.6e-11 | 3e-11 | 0.0 | 0.072 | 1.00 (1) |
+| 4.8e-11 | 0 | 6.0 | 0.074 | 0.69 (13) |
+| 4.8e-11 | 3e-11 | 2.0 | 0.085 | — (0) |
+| 6.0e-11 | 0 | 4.0 | 0.004 | 0.08 (12) |
+| 6.0e-11 | 3e-11 | 0.0 | 0.106 | — (0) |
+
+**Reading** (exploratory; checked against the per-run rows):
+
+- **The "9/10" is not evidence for acceptance.** It is the best of 8 cells, chosen after the fact. Its 10 turns come from 4 runs (2/2, 1/2, 5/5, 1/1). Along g at b = 0 the improving fraction is not monotonic: 1/3, 9/10, 9/13, 1/12.
+- **The b = 0 casts produce no sweeps.** In every b = 0 run, cast:left and cast:right fire exactly the same number of spikes (13/13 … 503/503). With identical drive and no noise, the half-center fires both sides in lockstep instead of alternating, so its turns are not sweep acceptance.
+- **The bias b does not stabilize the run.** At g ≥ 3.6e-11 it gives perpetual casting: 400–1100 cast spikes per side, a 1 s path about 3× longer (2900–4200 µm), and no runs for the turn segmenter to split.
+- **(2.4e-11, 3e-11) is as good a candidate:** NI 0.20–0.30 in every gradient run and 7/7 turns improving. It missed T1 at 2.0 vs 2.4 turns per minute, from one 60 s run, which T1 cannot resolve.
+
+**Next:**
+1. Break the cast generator's left/right symmetry with independent background input to each cast neuron. Tonic background drive is allowed by spec §2. Only then can sweeps alternate when no bilateral input is present.
+2. Then a pre-registered replication (step 35c) on unseen seeds 2–3, 120 s:
+   - primary readout: fraction of turns improving bearing, with a fixed threshold and minimum turn count;
+   - no-odor turn rate from at least 3 runs;
+   - log the \|turn\| distribution, since turn size limits 180° starts.
+
+## Step 35c (pre-registered): acceptance with alternating cast neurons
+
+Pre-registered in `tools/calibrate_cast_gate_v21.py` (docstring) before any run.
+
+**New mechanism.** Independent Poisson background input to each cast neuron: option `cast_generator.background_hz` / `background_current_a`, seeded per run, off by default. This is tonic background drive, which spec §2 allows. The level, 200 Hz × 5e-11 A, was fixed from a 20 s smoke test on seed 0:
+- without gate: no casts;
+- with gate 3.6e-11: unequal left/right spikes (102/111);
+- 500 Hz cast with no gate at all, so it was rejected.
+
+**Cells** (g, b): (2.4e-11, 0), (3.6e-11, 0), (4.8e-11, 0), (2.4e-11, 3e-11).
+
+**Runs.** Unseen seeds: gradient runs on seeds 2–3 × 90°/270° × 120 s; no-odor runs on seeds 2, 3, 4 × 60 s.
+
+**Primary readout:** fraction of turns improving bearing, pooled over the 4 gradient runs. A cell passes if:
+- at least 0.70 of turns improve bearing, over at least 20 turns; and
+- the mean no-odor turn rate is between 2.4 and 4.75 per minute.
+
+A single pass is weak (four cells, binomial p ≈ 0.06 each) and goes to confirmation on further unseen seeds before any adoption.
+
+**Secondary (reported, not judged):** NI, |turn| median and p90, sweeps per turn, cast spikes per side.
+
+**Plumbing:** the navigation and touch tools now pass the run seed into `make_larva`, which seeds the background.
+
+### Step 35c result: FAIL as pre-registered (too few turns); direction is chosen correctly
+
+| gate g | bias b | turns improving bearing | no-odor turns per minute (3 runs) | NI | \|turn\| median / p90 |
+|---|---|---|---|---|---|
+| 2.4e-11 | 0 | 5/6 | 2.67 | 0.120 | 34° / 63° |
+| 3.6e-11 | 0 | 8/8 | 4.67 | 0.122 | 23° / 55° |
+| 4.8e-11 | 0 | 2/2 | 2.33 | 0.059 | 65° / 71° |
+| 2.4e-11 | 3e-11 | 8/13 | 2.33 | 0.154 | 24° / 55° |
+
+No cell reaches 20 gradient turns, so none passes; step 35d (confirmation) does not run.
+
+**Reading** (checked against the per-run rows):
+- **A purely temporal signal lateralizes casting** (oracle only). With b = 0, steering current 0, and no lateral input anywhere, the dominant cast side flips with bearing in every gradient run:
+  - 12/12 at b = 0 and 4/4 at b = 3e-11: left-dominant at 90°, right-dominant at 270° (e.g. 1378/863 vs 666/947);
+  - the same noise seed gives opposite dominance at the two bearings, and step 35 without noise had exactly left = right, so nothing lateral leaks in;
+  - the turn signs follow (15/16 towards up-gradient, pooled after a failed test, so supporting only).
+  - Whether this is accept/reject of single sweeps or a continuously biased oscillator is **not yet known**. A bout has 15–50 sweeps, and some runs cast for most of the 120 s.
+- **Turn size is not comparable.** The 23–34° median is net heading change over a 15–50-sweep bout, not one L1 turn. No-odor events are mostly under 15°, and many are about 0°. So the no-odor "turn rate" also counts near-null events.
+- **The failure is cast termination.** In gradient runs the larva casts for very long:
+  - 15–50 head sweeps per turn, against 1–3 in L1;
+  - 700–3000 cast spikes per side, against 100–470 without odor.
+  - So there are only 0–4 turns per 120 s run, and NI stays about 0.12.
+  - Odor rising on an up-gradient sweep does not end the cast quickly enough.
+- **Metric artifact.** In no-odor runs the "turns improving" count is meaningless. The reference direction is 0° and the larva starts at 180°, so every turn "improves". It was never used as a criterion. In gradient runs the start is at ±90°, which is symmetric, and the turn signs confirm the reading.
+
+**Next (step 36):** why the cast does not end. Candidates:
+- the gate trace τ (0.5 s) holds the gate up across the accepting sweep;
+- loop gain: the sweeps' own dC/dt keeps re-exciting the gate;
+- cast adaptation is too slow;
+- the hold set by each cast keeps re-bending.
+
+Diagnose with one traced run of (3.6e-11, 0), seed 2, at 90°, 270° and no odor: gate, tonic and cast traces over time, plus a run with no hold. Then pre-register, with:
+- the run as the unit (laterality, sign of net heading change);
+- a termination readout (sweeps per bout, fraction of time casting);
+- a minimum heading change for an event to count as a turn;
+- direction judged together with termination, since timing changes could flip the side, as happened with the convex side.
+
+### Step 36 diagnostic: traced runs of the step-35c cell (g 3.6e-11, b 0, seed 2)
+
+Logged every 10 ms: gate and tonic traces, cast spikes, hold, and body nodes. Runs at 90°, 270°, no odor, and 90° with no hold.
+
+**1. The "15–50 sweeps per turn" was an artifact of the turn segmenter.**
+- Real cast bouts (cast spikes with gaps under 1 s) last about 2 s with 0–3 sweeps, which is L1-like.
+- They come about every 4 s: 28–33 bouts in 120 s.
+- With the segmenter's 2 s gap, neighbouring bouts merge into one long "turn".
+- So the step 35c turn counts and sweeps per turn do not measure bouts.
+
+**2. Sign corrected (my first version had it backwards).** Bouts turn the body **away** from up-gradient, and the gaps between bouts bring it back plus about 1.5°. At 90°, negative heading change is towards the gradient: the net is −42° and the bearing goes 90° → 48°.
+
+| run | bouts | heading change within bouts | between bouts | net |
+|---|---|---|---|---|
+| 90° | 28 | +324° (away) | −366° (back) | −42° (towards) |
+| 270° | 33 | −394° (away) | +415° (back) | +21° (towards) |
+| 90°, no hold | 26 | +238° | −305° | −67° |
+| no odor | 8 | −54° | +1° | −54° |
+
+Per bout, scored against the up-gradient side (bouts with unequal spike counts):
+
+| signal | 90° | 270° | 90°, no hold |
+|---|---|---|---|
+| dominant cast side | 9/27 | 12/32 | 8/25 |
+| side of the last cast spike | **19/27** | **25/32** | **19/25** |
+| held side 0.75 s after the bout | 20/27 | 22/32 | — |
+| head (nodes 0→4) turn during the bout | 7/27 | 5/32 | 6/25 |
+
+So:
+- casting goes mostly to the **rejected, down-gradient** side: the gate stays up while the head sweeps down-gradient;
+- the last spike, the accepting sweep, is on the up side 75% of the time;
+- at bout end the head is still turned down-gradient (as in step 34's convex-side finding).
+- **A latch on bout dominance would steer down-gradient.** The last spike side or the post-bout hold already carries the outcome at about 70–75%.
+
+**3. The LIF hold does not latch a side.**
+- Both sides are held 73% of the time (different segments).
+- The dominant held side switches 114–128 times in 120 s, about once per second: every alternating cast spike re-sets the hold.
+- Without the hold the result is about the same (net −67° vs −42°).
+- In step 30b, a single cast spike gave a 30° run heading. In chemotaxis, the many spikes per bout on both sides cancel.
+
+**4. Bout onset is clock-like, not odor-triggered.**
+- Inter-onset intervals: median 4.2 s at 90° (IQR 3.9–4.8) and 3.8 s at 270°, even at bearing 10–20°.
+- dC/dt < 0 in the 0.5 s before onset: 15/28 and 17/33, about chance.
+- Net gate: about 1.4 before onset (odor rising during the run), about 3.4 at onset. That is roughly the baseline net (oracle baseline about 12.7 Hz → gate about 6.35 − 0.5 × 6.35 ≈ 3.2), against a threshold of about 4.2.
+- With tonic fraction 0.5, the resting net drive sits just below threshold. Background noise then fires a bout whenever odor stops rising, and adaptation (τ 1 s) paces the bouts at about 4 s: about 14–16 bouts per minute, 3–6× the L1 band.
+- With no odor, bouts are sporadic (8 in 60 s, onsets 0/8 preceded by a decrease).
+- The no-odor "turn rates" of steps 35 and 35c came from the segmenter that merges bouts. They are **invalid as bout rates**.
+
+Scope: all of this is one seed and one cell (g 3.6e-11, b 0).
+
+**Reading:** casting is paced by a near-threshold oscillator, not triggered by odor decrease. The accepting sweep comes last, but the next bout arrives about 2 s later and overwrites it.
+
+The upstream lever is the resting net drive. A tonic fraction near 1 cancels the steady gate, so only an odor decrease can reach threshold. With fewer bouts, the existing hold, which already holds the up side about 70% of the time after a bout, has time to act. Test before any latch redesign.
+
+## Step 36 (pre-registered): cancel the resting gate drive (tonic fraction 1.0)
+
+Pre-registered in `tools/calibrate_cast_tonic_v23.py` (docstring) before any test run.
+
+**Bracketing pilot** (no odor, seed 2, not a test seed; 60 s each):
+
+| f | g | "bouts" per minute | median bout duration | cast spikes (L/R) |
+|---|---|---|---|---|
+| 0.75 | 3.6e-11 | 19.6 | 0.61 s | 97/94 |
+| 0.75 | 4.8e-11 | 16.4 | 1.93 s | 171/182 |
+| 0.75 | 6.0e-11 | 13.1 | 2.92 s | 270/253 |
+| 1.0 | 3.6e-11 | 8.7 | 0.07 s | 15/19 |
+| 1.0 | 4.8e-11 | 15.3 | 0.19 s | 40/37 |
+| 1.0 | 6.0e-11 | 16.4 | 0.41 s | 62/69 |
+
+At f 0.5 (step 36 trace) there were 518 spikes per 60 s.
+- f 0.75 still casts at rest.
+- At f 1.0 the "bouts" are mostly 1–3 spike noise blips, so a bout now needs at least 10 spikes.
+- An open-loop crossing predictor from the no-odor trace failed: it gave 17.5 bouts per minute at f 0.5 against the observed 7.6. It was not used.
+
+**Test.**
+- Cells: control (f 0.5, g 3.6e-11) and f 1.0 × g {3.6, 4.8, 6.0}e-11.
+- Unseen seeds: gradient runs on seeds 4–5 × 90°/270° × 120 s; no-odor runs on seeds 4–6 × 60 s.
+- Pass requires all of:
+  - NI > 0.15, and above the control's NI;
+  - late |bearing| (median over the last 30 s) below the control's in at least 3 of 4 paired runs;
+  - no-odor bout rate at most 4.75 per minute.
+- Mechanism readouts (reported):
+  - fraction of onsets preceded by an odor decrease;
+  - persistence (heading change from one onset to the next);
+  - last-spike side;
+  - blips.
+
+### Step 36 side check: the brain's own PDM-DN gate (`brain_gate_v1`, exploratory)
+
+Same setup as the step-35c cell (g 3.6e-11, b 0, steering current 0, LIF hold, cast background), but the brain's PDM-DN drives the gate instead of the oracle. Seed 2, 120 s per run.
+
+| start | cast spikes L/R | NI (1 s path) | PDM-DN Hz: mean / odor falling / odor rising |
+|---|---|---|---|
+| 90° | 447 / 477 | 0.173 | 4.53 / 5.38 / 3.51 |
+| 270° | 410 / 381 | 0.239 | 4.17 / 4.89 / 3.29 |
+| no odor | 909 / 869 | — | 8.67 / — / — |
+
+**Reading** (one seed per bearing; NI from single runs is noisy: the oracle runs ranged 0.03–0.17):
+- **The brain gate carries a derivative signal:** PDM-DN fires 1.5× faster on odor falling than rising.
+- **It is not calibrated like the oracle.**
+  - Its absolute rate drops with odor presence (8.7 Hz without odor, about 4.3 Hz in the gradient), so the larva casts **more** with no odor (1778 spikes, against about 800 in the gradient).
+  - Its rate is a third of the oracle's 12.7 Hz baseline, so g = 3.6e-11 is not the oracle-equivalent drive.
+- **Cast laterality is weak** (52/48) and has the opposite sign to the oracle (whose dominant side was the rejected one, about 60/40). Since the bout's last spike, not dominance, carries the decision, this neither confirms nor refutes transfer.
+- **NI 0.17 / 0.24 is not worse than the oracle cell** (0.06–0.12 on the same seed), with no lateral input anywhere. This needs replication before it means anything.
+- **Implication for step 36:** a tonic fraction tuned on the oracle baseline will not transfer as-is. The brain's PDM-DN has its own baseline (odor-presence dependent), so the subtraction must be set against the brain's rate. The tonic trace adapts to whatever the rate is (τ 2 s), so f 1.0 may transfer better than a fixed offset would.
+
+### Step 36 result: FAIL (no cell passes); f 1.0 at g 3.6e-11 misses only on NI
+
+| cell | no-odor bouts per minute (blips per run) | gradient bouts per minute | NI | late \|bearing\| (s4 90°, s4 270°, s5 90°, s5 270°) | beats control | persistence per run (°) | onsets after a decrease |
+|---|---|---|---|---|---|---|---|
+| control f 0.5, g 3.6e-11 | 5.45 (0.7) | 13.2 | 0.042 | 95, 94, 9, 22 | — | −2.7, −0.5, 7.3, 1.7 | 51/101 |
+| **f 1.0, g 3.6e-11** | **0.0 (11)** | **3.5** | **0.122** | 70, 21, 15, 11 | **3/4** | **1.4, 9.4, 9.2, 6.6** | 15/27 |
+| f 1.0, g 4.8e-11 | 1.1 (15) | 8.4 | 0.064 | 95, 96, 12, 11 | 2/4 | −2.2, −0.6, −0.8, 4.9 | 39/64 |
+| f 1.0, g 6.0e-11 | 3.3 (16) | 9.8 | 0.077 | 10, 97, 10, 38 | 1/4 | 4.2, −1.8, 2.5, 3.6 | 45/75 |
+
+**Reading** (seeds 4–6, unseen; not a pass):
+- **f 1.0, g 3.6e-11 fails only on N** (0.122 vs 0.15). It passes the other three criteria (beats control 3/4, B 0 ≤ 4.75, N > control 0.042).
+  - Its bouts become odor-dependent: 3.5 per minute in the gradient vs 0 without odor, in the L1 range for the gradient.
+  - Persistence is positive in all 4 runs (median 6.6–9.4° in three), against −2.7 to +7.3 in the control. So fewer bouts lets each decision stick.
+- **The same cell at higher g is worse:** bouts return to 8–10 per minute. Persistence is about 0 at g 4.8e-11 and small but positive at 6.0e-11 (4.2, −1.8, 2.5, 3.6). That sparse bouts are the lever is a **hypothesis**, from four runs per cell. Outcomes are bimodal by seed, so per-run results matter more than means.
+- **Onsets are still not clearly odor-triggered:** 50–60% are preceded by dC/dt < 0 in every cell.
+- **What f 1.0 actually does** (drive = g × (gate − f × tonic × τ_gate/τ_tonic)): at f = 1 the mean drive is zero for **any** constant gate rate, not only the resting one. A steady down-gradient run is also cancelled within about 2 s. So f 1.0 makes the gate a detector of **changes in dC/dt on a ~2 s scale**, not of odor decrease. At 90°/270°, lateral head wobble along the gradient may supply those changes; at 180° it would not. Untested: no 180° run yet.
+- **With no odor at f 1.0 the larva hardly casts** (0 bouts and 9–13 blips per run, against about 3 turns per minute in L1 at rest). Each blip spike still sets the hold, since a single cast spike sets it.
+- **Seed matters a lot:** seed 4 at 90° stays at about 90° in 3 of 4 cells, and seed 5 aligns in every cell.
+- **The remaining gap is gain per decision.** About 7° per bout at about 3.5 bouts per minute, from a perpendicular start, gives only about 25° per minute of reorientation. L1 turns are 30–60°.

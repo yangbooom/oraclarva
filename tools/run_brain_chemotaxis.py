@@ -114,7 +114,7 @@ def turn_rate_by_bearing(times, bearing, turns, half_width_deg=45.0):
 def run_one(job):
     seed, bearing0, a = job
     ctx = _C["ctx"]
-    larva, bridges = nav.make_larva(a)
+    larva, bridges = nav.make_larva({**a, "seed": seed})
     loop = nav.BrainLoop(ctx, seed, _C["steer"], a["orn_max_hz"], bridges, a.get("transducer_hz"), a.get("transducer_kw"))
     if bearing0 is None:
         gradient_deg, field = 0.0, PlanarLinearField(baseline=a["baseline"])

@@ -72,7 +72,10 @@ def make_larva(args, lesion_circuit_node_ids=()):
     and so stops new forward waves (Tastekin et al. 2018), as in
     ``run_brain_body_crawl.py``. ``cast_overrides`` updates the cast body.
     """
-    config = cast_body_config(args.get("cast_overrides")) if args.get("cast_body") else None
+    overrides = args.get("cast_overrides")
+    if overrides and "background_hz" in overrides.get("cast_generator", {}):
+        overrides = {**overrides, "cast_generator": {**overrides["cast_generator"], "background_seed": int(args.get("seed", 0)) + 7}}
+    config = cast_body_config(overrides) if args.get("cast_body") else None
     if args.get("body_engine", "xpbd") != "xpbd":
         config = config if config is not None else load_axial_steering_config()
         config["parameters"]["body_engine"] = args["body_engine"]
@@ -212,6 +215,8 @@ def add_body_args(parser):
     parser.add_argument("--turn-hold-model", choices=("register", "lif"), default="register", help="turn hold: rule-like register (placeholder) or LIF circuit (step 31)")
     parser.add_argument("--turn-hold-shift", type=int, default=2, help="turn hold: segments handed back per wave (Lahiri 2011: ~2)")
     parser.add_argument("--thoracic-homolog", nargs="*", default=[], help="mujoco body: thoracic segments given A1-homolog muscles and motor neurons, e.g. T2 T3 (derived)")
+    parser.add_argument("--cast-background-hz", type=float, default=0.0, help="cast body: independent Poisson background events per cast neuron (Hz; 0 = off; step 35)")
+    parser.add_argument("--cast-background-current-a", type=float, default=2e-11, help="cast body: current per background event")
     parser.add_argument("--cast-tonic-fraction", type=float, default=None, help="tonic-subtraction fraction onto the cast neurons (default: --pdm-tonic-fraction; 0 = SEZ-DN1 only)")
     parser.add_argument("--transducer-hz", type=float, default=None, help="ORN input through OrnTransducer with this gain (default: rate = orn-max-hz x intensity)")
     parser.add_argument("--transducer-beta", type=float, default=None, help="OrnTransducer adaptation depth (default 0.7)")
@@ -256,6 +261,9 @@ def body_params(args):
     if args.pdm_tonic_tau_s > 0.0 and cast_fraction > 0.0:
         cast["tonic_tau_s"] = args.pdm_tonic_tau_s
         cast["tonic_fraction"] = cast_fraction
+    if getattr(args, "cast_background_hz", 0.0) > 0.0:
+        cast["background_hz"] = args.cast_background_hz
+        cast["background_current_a"] = args.cast_background_current_a
     if cast:
         out["cast_overrides"] = {"cast_generator": cast}
     if args.lateral_slip_tau_s is not None:
