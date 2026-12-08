@@ -145,6 +145,7 @@ class BrainLoop:
         self.transducers = None
         # Per-ms PDM-DN spike counts (for run/turn analysis).
         self.pdm_per_ms: list[int] = []
+        self.mdn_per_ms: list[int] = []
 
     def descending(self, time_s, dt_s, field_sample):
         rates = {}
@@ -182,6 +183,7 @@ class BrainLoop:
         mdn = int(counts[g["MDN"]].sum())
         fwd = int(counts[g["dVNC_to_A8_A9"]].sum())
         self.totals["MDN"] += mdn
+        self.mdn_per_ms.append(mdn)
         self.totals["forward"] += fwd
         relays = {"descending:MDN": mdn, "premotor:A27h:A6": fwd, "descending:SEZ-DN1": self.pending_side["gate"]}
         self.pending = {k: v for k, v in relays.items() if k in self.bridges}
@@ -218,6 +220,8 @@ def add_body_args(parser):
     parser.add_argument("--cast-background-hz", type=float, default=0.0, help="cast body: independent Poisson background events per cast neuron (Hz; 0 = off; step 35)")
     parser.add_argument("--cast-background-current-a", type=float, default=2e-11, help="cast body: current per background event")
     parser.add_argument("--cast-tonic-fraction", type=float, default=None, help="tonic-subtraction fraction onto the cast neurons (default: --pdm-tonic-fraction; 0 = SEZ-DN1 only)")
+    parser.add_argument("--cast-tonic-init-gate", type=float, default=0.0, help="initial state of the cast tonic-subtraction interneuron in gate-trace units (0 = start unadapted)")
+    parser.add_argument("--cast-tonic-tau-s", type=float, default=None, help="integration time of the cast neurons' tonic-subtraction interneuron (default: --pdm-tonic-tau-s)")
     parser.add_argument("--transducer-hz", type=float, default=None, help="ORN input through OrnTransducer with this gain (default: rate = orn-max-hz x intensity)")
     parser.add_argument("--transducer-beta", type=float, default=None, help="OrnTransducer adaptation depth (default 0.7)")
     parser.add_argument("--transducer-tau-s", type=float, default=None, help="OrnTransducer adaptation time constant (default 1 s)")
@@ -258,9 +262,12 @@ def body_params(args):
     if args.cast_steering_input_a is not None:
         cast["steering_input_current_a"] = args.cast_steering_input_a
     cast_fraction = args.pdm_tonic_fraction if args.cast_tonic_fraction is None else args.cast_tonic_fraction
-    if args.pdm_tonic_tau_s > 0.0 and cast_fraction > 0.0:
-        cast["tonic_tau_s"] = args.pdm_tonic_tau_s
+    cast_tau = args.pdm_tonic_tau_s if getattr(args, "cast_tonic_tau_s", None) is None else args.cast_tonic_tau_s
+    if cast_tau > 0.0 and cast_fraction > 0.0:
+        cast["tonic_tau_s"] = cast_tau
         cast["tonic_fraction"] = cast_fraction
+        if getattr(args, "cast_tonic_init_gate", 0.0):
+            cast["tonic_init_gate"] = args.cast_tonic_init_gate
     if getattr(args, "cast_background_hz", 0.0) > 0.0:
         cast["background_hz"] = args.cast_background_hz
         cast["background_current_a"] = args.cast_background_current_a
@@ -363,4 +370,7 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    from oraclarva.determinism import pin_hash_seed  # noqa: PLC0415
+
+    pin_hash_seed()  # same seed -> same run (see src/oraclarva/determinism.py)
     raise SystemExit(main())

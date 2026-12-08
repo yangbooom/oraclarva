@@ -144,4 +144,7 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    from oraclarva.determinism import pin_hash_seed  # noqa: PLC0415
+
+    pin_hash_seed()  # same seed -> same run (see src/oraclarva/determinism.py)
     raise SystemExit(main())

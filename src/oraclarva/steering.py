@@ -423,6 +423,14 @@ class BilateralSteeringCircuit:
         # Slow PDM-DN trace of the optional tonic-subtraction interneuron
         # (cast_generator "tonic_tau_s"/"tonic_fraction"; see step()).
         self.cast_tonic = 0.0
+        # Optional initial state of that interneuron, in gate-trace units
+        # (cast_generator "tonic_init_gate"; 0 = start unadapted): the run
+        # starts adapted to a resting PDM-DN level, as the ORN transducers
+        # start adapted to the starting concentration. Steady state of the
+        # trace at gate level G is G * tonic_tau_s / gate_tau_s.
+        if self.cast is not None and float(self.cast.get("tonic_tau_s", 0.0)) > 0.0:
+            self.cast_tonic = (float(self.cast.get("tonic_init_gate", 0.0)) * float(self.cast["tonic_tau_s"])
+                               / float(self.cast["gate_tau_s"]))
         self.cast_adaptation = dict.fromkeys(SIDES, 0.0)
         # Optional independent background input to each cast neuron (step 35;
         # off unless cast_generator "background_hz" > 0): Poisson excitatory

@@ -1749,3 +1749,417 @@ Same setup as the step-35c cell (g 3.6e-11, b 0, steering current 0, LIF hold, c
 - **With no odor at f 1.0 the larva hardly casts** (0 bouts and 9–13 blips per run, against about 3 turns per minute in L1 at rest). Each blip spike still sets the hold, since a single cast spike sets it.
 - **Seed matters a lot:** seed 4 at 90° stays at about 90° in 3 of 4 cells, and seed 5 aligns in every cell.
 - **The remaining gap is gain per decision.** About 7° per bout at about 3.5 bouts per minute, from a perpendicular start, gives only about 25° per minute of reorientation. L1 turns are 30–60°.
+
+### Step 36 follow-ups: 180° check, hold and body mechanics (f 1.0, g 3.6e-11, seed 4; exploratory)
+
+**180° and 0° starts** (120 s):
+- **180°:** bouts per 30 s window 1, 2, 3, 3 (about 4.5 per minute); late |bearing| 166°; NI −0.08.
+- **0°:** about 3 bouts per minute; stays aligned (late |bearing| 14°).
+- So f 1.0 still starts bouts at 180°. Changes in dC/dt from striding are enough. But the larva does not turn away from 180°, so the gain per decision is the failure, not initiation.
+
+**Hold switches are caused by bouts, not by noise blips:**
+
+| run | hold side switches | during bouts | at blips | hold on |
+|---|---|---|---|---|
+| 90° | 26 | 26 | 0 | 100% of the time |
+| 180° | 42 | 32 | 7 | 100% of the time |
+
+My hypothesis that blips reset the hold was **wrong**.
+
+**Between bouts the body turns towards the held side; bouts undo it.** Not yet credited to the hold: at f 0.5 the no-hold run showed the same return between bouts. A no-hold run at f 1.0 is pending.
+- In the 90° run the held side after every bout is right (up-gradient), and in all 11 gaps the body turns right: −5° to −72°, sum −229°.
+- The bend at bout end is towards the rejected side, by +23° to +48° in 8 of 11 bouts. The casts swing the body back. A late bearing of about 70° was seen in the step-36 run of the same seed; the traced run differs, see the reproducibility check.
+- At 180° the held side alternates (no up side to pick), and the gap turns follow the held side in 9/13.
+
+**Casting moves the whole body.**
+- Tail speed in 0.1 s windows: 51–52 µm/s during bouts, against 27–38 µm/s outside (f 1.0).
+- Caveat: speed over 0.1 s mixes stride pulses with lateral swing. The same measure at f 0.5 showed no difference (44.9 vs 45.6 µm/s). The along/across split of bout displacement is still to do.
+- Heading is taken from nodes 4→8, which may sit in segments the hold bends. Track direction per gap would be cleaner.
+- In L1, peristalsis pauses during a cast and the head sweeps over a nearly stationary body. Here casts may reorient the body towards the rejected side; this is a hypothesis.
+- The SEZ-DN1 stop path receives the gate spikes (3.0 Hz in bouts vs 0.9 Hz outside, 60 s trace). Whether it stops waves is not measured: the A27h:A1 counter recorded 1 spike in 60 s and is not a wave counter here.
+
+**Reading:** the decision chain now works (gate → lateralized bouts → hold on the up side → turning in the gaps). The bottleneck is mechanical: casts rotate the whole body towards the rejected side. Next: does crawling stop during casts in the model? Measure wave initiation (A27h at the wave origin) in bouts vs gaps. Then ask whether the cast bend should be confined to the head and thorax, as in L1 head casts.
+
+**Brain-gate check at f 1.0** (`brain_gate_v2`, seed 4, exploratory):
+
+| start | NI | cast spikes (L/R) | forward waves in 120 s |
+|---|---|---|---|
+| 90° | 0.026 | 51/68 | 7 |
+| 180° | 0.091 | 98/103 | 7 |
+| 270° | 0.181 | 76/69 | 15 |
+| no odor | — | 74/71 | 23 |
+
+- With no odor, casting no longer exceeds the gradient runs (145 spikes, against 119–201).
+- Forward waves under the brain gate: 24 per 120 s at f 0.5 (`brain_gate_v1`) and **7–15 per 120 s in the gradient at f 1.0**. About 0.06–0.2 Hz, well below L1 peristalsis. MDN fired 10–15 times in each gradient run at f 1.0, against 0 at f 0.5.
+- An oracle wave count and a same-seed reproducibility check are running.
+
+### Step 36 follow-ups 2: reproducibility, the oracle's stop relay, and crawl rate
+
+**Same seed, different runs, because of Python's hash seed.**
+- The same oracle job (f 1.0, seed 4, 90°, 60 s) in two fresh processes gave 3 vs 2 waves and net 49 vs 75 µm.
+- With PYTHONHASHSEED fixed, two 8 s runs were bit-identical; a different hash seed gave a different run.
+- Iteration order over a set of strings reaches the dynamics somewhere; the site is not yet found.
+- **Fix:** `src/oraclarva/determinism.py` `pin_hash_seed()` re-execs simulation tools with PYTHONHASHSEED=0. Worker processes inherit it.
+- **Consequence:** all earlier runs carried an uncontrolled random factor on top of the seed. The paired control in step 36 was therefore paired by seed only, not by realization.
+- **Structural check (oracle, f 1.0, seed 4, 90°; hash seeds 0 vs 1; logged every 1 ms):**
+  - neuron label order is identical;
+  - all spike counts and body node positions are identical up to t = 2.594 s;
+  - the first difference is one spike in `field_sensory:right`; body positions then differ by about 3e-11 m, growing to about 1e-7 m within 0.5 s.
+  - So it is **summation-order noise**: a floating-point difference that tips one spike across threshold. The wiring and recruitment order are not hash-dependent. Pinning the hash seed is sufficient, and the hash seed acts as one more noise realization.
+
+**The stop relay matters, but the oracle is not the cause.** (Corrected: my first version blamed the oracle's 12.7 Hz rate for over-driving SEZ-DN1.)
+- f 1.0, seed 4, 90°, 30 s, hash seed 0: SEZ-DN1 on gives **1 wave** (net 101 µm); SEZ-DN1 off gives **6 waves** (net 239 µm).
+- SEZ-DN1 fires at about the same rate under both gates. Waves per 60 s:
+
+| run | waves per 60 s | SEZ-DN1 rate |
+|---|---|---|
+| oracle, f 1.0, seed 4, 90° | 2–3 | 1.5–1.6 Hz |
+| brain gate, f 1.0, seed 4, 90° | 3.5 | 1.1 Hz |
+| brain gate, seed 2 (all), or seed 4 no odor | 11.5–12 | 1.6–1.8 Hz |
+
+- Two separate problems:
+  1. **A ceiling of about one wave per 5 s** even in the best runs (23–24 waves per 120 s, with A6 spikes 90–475). This looks limited by the wave cycle, not by initiation.
+  2. **Gradient runs on seed 4 fall below that ceiling.** Candidates: MDN (10–15 spikes in the seed-4 gradient runs, 0 elsewhere), SEZ-DN1 firing outside bouts, and the always-on hold.
+
+**Crawling itself is several times too slow.**
+
+| measure | L1 literature | model |
+|---|---|---|
+| crawl speed | about 45–120 µm/s (cited in arXiv 2003.12845) | touch_v6 pre-touch: about 13 µm/s (65 µm per 5 s) |
+| wave rate | 0.5–1.5 waves/s (modeling assumption, same source) | at most about 0.2 per s |
+
+The model crawls 3–9× slower than L1 larvae. Primary source to check: Heckscher et al. 2012 (J Neurosci; PMC3711835), the first-instar stride metrics. Real larvae also run between turns. Here, at under 0.2 waves/s, a 2 s cast bout is about as long as several strides, so casting dominates movement. This sits upstream of the chemotaxis gain problem and is a scorecard item in its own right.
+
+**Plan revision:**
+1. ~~Hash-seed check~~: done, summation-order noise only (see above).
+2. Build the fixed scorecard (stride period, speed in body lengths per second, touch_v6, 30b turn) and re-baseline it with the pinned seed.
+3. Take the crawl target from primary sources (Heckscher 2012), normalized by body length: the 45–120 µm/s figure assumes a 1 mm larva, and the model is 0.5 mm.
+4. Diagnose the wave-cycle ceiling (A6→A1 transit, inter-wave gap) in a brain-free run.
+5. Then return to chemotaxis gain.
+
+## Scorecard v1: crawl targets from the primary source (fixed 2026-12-08, before any crawl change)
+
+Source: Heckscher, Lockery & Doe 2012, J Neurosci 32:12460 (PMC3711835). First-instar bright-field crawls, newly hatched larvae under 1000 µm. Quoted verbatim; the 2013 correction (PMC3866499) is not yet checked.
+
+| item | L1 target | model now | status |
+|---|---|---|---|
+| S1 forward stride period | Heckscher 0.6–2.1 s; Greaney 3.75–6.12 s | 5.07 s (brain-free) | Heckscher FAIL / Greaney PASS (see correction) |
+| S2 forward speed | Heckscher 39.5–126.5 µm/s; Greaney about 30 µm/s (≈ 0.03 BL/s) | 13–16 µm/s ≈ 0.026–0.033 BL/s | Heckscher FAIL / Greaney PASS (see correction) |
+| S3 reverse speed | 21.2–88.0 µm/s (62.3 ± 21.3), slower than forward | touch_v6 backups: to be measured | — |
+| S4 touch response | touch_v6 criteria | intact PASS (step 32); re-baseline with the hash seed pinned | PASS* |
+| S5 turn | 30b criteria (run heading ≥ 30°) | PASS (30b); re-baseline pinned | PASS* |
+| S6 chemotaxis | NI > 0.15 over 4 bearings × seeds | FAIL (steps 35–36) | FAIL |
+
+- **Normalization:** the paper gives no body length, so BL/s uses an assumed 0.6–1.0 mm. The model body is 0.5 mm, so S2 is judged in BL/s: target at least 0.04 BL/s, which is 20 µm/s for this body. The stride period S1 is length-independent and is the primary crawl item.
+- **Scorecard rule:** every model change is re-scored on all items; a regression in a PASS item blocks the change. Items marked * are re-baselined with PYTHONHASHSEED pinned before the next change.
+
+**Next:** a brain-free crawl diagnostic (the 30b control body). Measure A6→A1 transit, the gap between waves, and what sets the period of about 5 s. Then a pre-registered change to bring S1 into 0.6–2.1 s without breaking S4 or S5.
+
+### Scorecard v1 correction: the model matches its calibration dataset; the two L1 datasets disagree
+
+Brain-free crawl (30b control body, posterior touch, 20 s, hash seed 0):
+- A1 waves every **5.07 s**; A6→A1 transit 3.24 s (`intersegmental_delay_s` 0.59 s per segment); speed 16.3 µm/s, i.e. a stride of about 83 µm.
+
+| | Greaney L1 calibration (12 animals; `l1_repeat_crawl_v0.json`) | model (0.5 mm body) | Heckscher 2012 L1 |
+|---|---|---|---|
+| cycle period | 3.75–6.12 s (median 5.04) | 5.07 s ✓ | 0.6–2.1 s ✗ |
+| stride | 140–179 µm (median 153), about 15% of a ~1 mm body | about 83 µm, about 17% of body length ✓ | not given |
+| A6–A1 wave speed | 1.47–2.12 segment intervals/s | 5 / 3.24 ≈ 1.54 ✓ | — |
+| speed | about 30 µm/s ≈ 0.03 BL/s | 16 µm/s ≈ 0.033 BL/s ✓ | 39.5–126.5 µm/s |
+
+**Correction.** "The model crawls 3–9× slower than L1" was overstated. Normalized by body length, the model matches the dataset it was calibrated to. It fails Heckscher 2012, whose period is about 3× shorter. The two first-instar datasets differ in preparation:
+- Greaney: jGC7f larvae about 24 h old and about 1 mm, in water-saturated agarose channels. The authors note that confinement can alter coordination.
+- Heckscher: newly hatched larvae under 1000 µm, in 200 × 200 µm channels.
+
+Neither is free-surface crawling as in chemotaxis assays.
+
+**Scorecard S1/S2:** report both references; the model passes Greaney and fails Heckscher. Changing the wave timing would break the calibration fit, and it should only be done for a free-crawling L1 target from a chemotaxis-type preparation. That needs a primary source: L1 crawl speed and stride frequency on agar plates, e.g. the chemotaxis papers' run speed.
+
+**Priority revised again:** crawl rate is a documented dataset conflict, not a confirmed defect. Back to chemotaxis gain, with:
+- SEZ-DN1 stopping waves at 0.9–1.6 Hz outside bouts;
+- MDN firing in the seed-4 gradient runs.
+Both cut the number of strides, and are on the list to check.
+
+### Step 36 follow-up 3: brain gate, stop relay and MDN (seed 4, 90°, 60 s, hash seed pinned; diagnostic)
+
+| setting | forward waves | brain MDN | NI | net / up-gradient displacement |
+|---|---|---|---|---|
+| default (f 1.0, g 3.6e-11) | 12 | 0 | 0.25 | 364 / 362 µm |
+| SEZ-DN1 off | 4 | 7 | 0.075 | 123 / 122 µm |
+| MDN drive off | identical to default (MDN never fired) | 0 | 0.25 | 364 / 362 µm |
+
+- The default and MDN-off rows are identical through the pool, which confirms determinism.
+- Caveats (one run each):
+  - net ≈ up-gradient displacement from a 90° start could be an arc through up-gradient, not alignment;
+  - 12 waves × about 83 µm should cover about 1000 µm, not 364 µm;
+  - the earlier unpinned 120 s run of the same seed scored 0.026, with 14 MDN spikes;
+  - under the oracle, switching SEZ-DN1 off went the other way (6 vs 1 waves).
+- **Not evidence that the brain-gate model navigates.** That is step 37.
+
+## Step 37 (pre-registered): brain-gate chemotaxis assay of the step-36 cell
+
+Script: `chemo_v15b/run.sh` (pre-registration in its header, committed before the run).
+
+**Setup.**
+- Brain PDM-DN gate (no oracle); chemo_v14 body with the LIF hold; steering current 0, b 0, g 3.6e-11, f 1.0, cast background 200 Hz × 5e-11 A; hash seed pinned.
+- Intact: 4 bearings × seeds 0–3 × 120 s.
+- Gate-off control (gate current 0): 4 bearings × seeds 0–1.
+
+**Criteria.**
+- **H1 (legacy):** mean NI over the 16 intact runs > 0.15.
+- **P1:** intact NI > gate-off NI in at least 5 of the 6 non-0° pairs.
+- **L1:** late |bearing| < 45° in at least 9 of the 12 non-0° intact runs.
+- **Paired pass** = P1 and L1. Both H1 and the paired result are reported.
+
+**A pass licenses only the next checks:** fresh held-out seeds, the shuffle control, and touch_v6 re-scored with these cast settings.
+
+New row fields in `run_brain_chemotaxis.py`: `bearing_every_5s_deg`, `late_abs_bearing_deg`, `late_track_bearing_deg`, `net_heading_change_deg`, `brain_mdn_per_30s`.
+
+### Step 37 result: FAIL (H1 0.074, P1 PASS 5/6, L1 FAIL 3/12)
+
+Brain-gate model, f 1.0, g 3.6e-11; scored by `tools/score_chemo_v15b.py`.
+
+- **Mean NI by bearing:** 0°: 0.133, 90°: 0.089, 180°: 0.026, 270°: 0.048.
+- **Gate-off pairs crawl straight:** NI 0.83 / 0.79 at 0°, −0.87 at 180°, 0 at 90°/270°.
+- From 180°, 1 of 4 intact runs turned around (seed 0: late |bearing| 27°); seed 2 reached 98°, and seeds 1 and 3 stayed near 165°.
+
+**Reading:**
+1. **NI ceiling corrected:** a straight crawler scores about 0.8 at 0°, not about 0.26. The earlier "ceiling" was casting.
+2. **Casting scrambles the path:**
+   - gate-off: net about 1800–2140 µm per 120 s, with a 1 s path of about 2100–2500 µm;
+   - intact: net 217–936 µm, with a 1 s path of 3300–5000 µm;
+   - this holds at 0° too: aligned runs (late |bearing| 7–37°) score only NI 0.10–0.18.
+3. **Casting is not modulated by heading direction:** cast spikes are 132–271 per run at 0° and 184–267 at 180°. L1 larvae suppress turning when heading up-gradient. At f 1.0 a steady up run and a steady down run both cancel, as the advisor predicted. The brain's PDM-DN does carry the difference (about 1.8–2.5 Hz rising vs about 4.2 Hz falling, brain_gate_v2), but the tonic subtraction removes it.
+4. **MDN is not involved:** axial MDN 0 in every run; brain MDN 600–1000 spikes per run stay below the relay's threshold.
+5. Forward waves are 20–24 per 120 s in every run, intact and gate-off: the ceiling of about 0.2 Hz.
+
+**Next (step 38):** no tonic subtraction (f 0). Place the cast threshold between the brain's up-run and down-run PDM-DN rates via the gate current, so that turning is suppressed going up and raised going down. First a pilot on train seed 0 at 0° vs 180°, readout cast spikes up vs down; then pre-register the four-bearing assay.
+
+Open problem: each cast bout throws the body around. Even at 0°, net displacement falls to about 1/3 of gate-off.
+
+### Step 38 pilot (train seed 0, 60 s, brain gate, f 0; in continuously casting runs)
+
+| g | cast spikes 0° / 180° / no odor | net µm 0° / 180° / no odor | PDM-DN Hz 0° / 180° / no odor |
+|---|---|---|---|
+| 6e-11 | 1880 / 2080 / 3615 | 113 / 99 / 113 | 4.80 / 5.20 / 8.75 |
+| 9e-11 | 2471 / 3394 / 5294 | 110 / 132 / 78 | 4.15 / 5.43 / 8.75 |
+| 1.3e-10 | 3817 / 4590 / 7312 | 60 / 166 / 242 | 4.50 / 5.14 / 8.75 |
+
+**Reading (corrected against the gate-off straight crawls of step 37):**
+- Without tonic subtraction every cell casts almost continuously and barely moves (g ≥ 6e-11 is too strong).
+- **The brain does encode run direction.** PDM-DN means in the gate-off straight runs (seeds 0–1):
+  - up-gradient (0°): 4.96 / 5.98 Hz;
+  - perpendicular (90°/270°): 8.80–9.45 Hz;
+  - down-gradient (180°): 8.50 / 9.49 Hz.
+  - Steadily rising odor suppresses PDM-DN by about 40%. Falling or flat odor sits near 9 Hz.
+- In the casting pilot runs the larva's own sweeps buried that difference (4.8 vs 5.2 Hz). My first reading ("barely encodes run direction"; "small for a physical reason") was wrong.
+- The "no odor" condition (`bearings none`) is a **uniform field at the start concentration**, not zero odor. Its 8.75 Hz is the no-change level, not an odor-presence effect.
+- **The L1 logic fits the brain's signal:** suppress casting while odor rises (about 5–6 Hz), cast otherwise (about 9 Hz).
+  - With f 0, a cast threshold near 7.5 Hz needs g ≈ 150 pA / (7.5 × 0.5) ≈ 4e-11.
+  - Next pilot: f 0, g {3.0, 3.6, 4.2}e-11, at 0°/90°/180°.
+
+### Step 38 pilot b (f 0, g 3.0–4.2e-11, train seed 0, 60 s): casting still not suppressed going up
+
+| g | cast spikes 0° / 90° / 180° | NI 0° / 90° / 180° |
+|---|---|---|
+| 3.0e-11 | 859 / 727 / 799 | 0.033 / 0.195 / −0.064 |
+| 3.6e-11 | 992 / 820 / 1153 | 0.065 / 0.185 / 0.094 |
+| 4.2e-11 | 1189 / 1026 / 1463 | 0.028 / 0.132 / −0.014 |
+
+PDM-DN in these runs: 4.1–5.5 Hz.
+
+### Open-loop PDM-DN transfer function (`tools/probe_pdm_transfer.py`; brain only, seeds 0–3, 30 s per condition)
+
+The brain and ORN transducers are those of the chemo_v14 flags. Both sides get the same concentration (a straight run), adapted at c0 = 0.5. The gate trace is PDM-DN spikes per ms, leaky with τ 0.5 s; the threshold proxy is 150 pA; crossings are counted with a 0.5 s refractory.
+
+| dC/dt (per s) | PDM-DN (Hz) | gate p50 / p90 / p99 | crossings/min, g 1.0 / 1.1 / 1.2 / 3.0e-11 |
+|---|---|---|---|
+| −1e-2 (sweep scale) | 8.40 | 8.3 / 11.3 / 13.8 | 5.0 / 11.5 / 17.5 / 20 (above threshold 94% of the time) |
+| −1.6e-3 (down run) | 8.44 | 8.3 / 11.5 / 14.1 | 7.5 / 14.0 / 24.0 / 22 (93%) |
+| 0 (flat) | 8.44 | 8.3 / 11.4 / 14.3 | 4.5 / 10.0 / 18.5 / 20.5 (95%) |
+| +1.6e-3 (up run, 16 µm/s × 100/m) | **3.93** | 3.9 / 6.0 / 8.4 | **0 / 0 / 0** / 46.5 (25%) |
+| +1e-2 (sweep scale) | 0.92 | 0.8 / 2.0 / 6.2 | 0 / 0 / 0 / 0.5 |
+
+**Reading:**
+- **The brain's PDM-DN is a one-sided rising-odor detector.** Flat and falling are identical (about 8.4 Hz). Rising at run speed suppresses it by 55%, and at sweep speed by 89%.
+- **This is the L1 signal:** turning is suppressed while climbing. The brain cannot tell down from flat, but L1 behavior is dominated by that suppression too.
+- **Every gate current tried since step 35 put the threshold below the flat mean,** so the cast generator saw a sustained supra-threshold drive and cast continuously (paced only by adaptation). The original chemo_v14 setting (g 1.2e-11, f 0.5) subtracted half the drive and never crossed.
+- **At g ≈ 1.0e-11 with f 0** the threshold sits in the tail of the flat-odor fluctuations, giving about 4.5–7.5 crossings per minute at flat or falling odor (L1: a few turns per minute) and **0 while climbing**. Turns become discrete, odor-modulated events.
+- Caveat: the proxy ignores the cast neurons' background noise and adaptation. The closed-loop rate will differ, so a pilot is needed.
+
+**Next:** closed-loop pilot with f 0, g {0.9, 1.0, 1.1}e-11, brain gate, train seed 0, at 0°/90°/180°. Then a pre-registered four-bearing assay on fresh seeds: seeds 0–3 are spent for this line of work.
+
+### Step 38 pilot c (f 0, g 0.9–1.1e-11, train seed 0, 60 s): casting becomes discrete
+
+| g | cast spikes 0° / 90° / 180° | NI 0° / 90° / 180° | late \|bearing\| 0° / 90° / 180° |
+|---|---|---|---|
+| 0.9e-11 | 30 / 53 / 76 | 0.44 / 0.20 / 0.07 | 10° / 43° / 128° |
+| 1.0e-11 | 90 / 85 / 116 | 0.07 / 0.23 / −0.11 | 7° / 52° / 149° |
+| 1.1e-11 | 125 / 125 / 95 | 0.05 / 0.18 / −0.06 | 17° / 27° / 165° |
+
+- Casting falls from 800–7000 spikes to 30–125 spikes per 60 s.
+- At 0.9e-11 it is suppressed going up (30 vs 76 at 180°), and the 0° NI is the best yet (0.44).
+- One seed per cell; noisy.
+
+## Step 39 (pre-registered): brain-gate chemotaxis with the threshold in the flat-fluctuation tail
+
+Script: `chemo_v16/run.sh` (pre-registration in its header, committed before the run).
+
+**Setup.**
+- f 0, g ∈ {0.9e-11, 1.0e-11}, both pre-registered.
+- Otherwise as chemo_v15b; hash seed pinned.
+- **Fresh seeds 120–123:** 4 bearings × 120 s per g.
+- Gate-off pairs on seeds 120–121.
+
+**Criteria per g:**
+- H1: mean NI > 0.15;
+- P1: NI above the gate-off pair in at least 5 of 6 non-0° pairs;
+- L1: late |bearing| < 45° in at least 9 of 12 non-0° runs.
+- **PASS = H1 and P1 and L1.**
+- Two cells are tested. A pass in one cell goes to confirmation seeds first.
+
+**Also reported:** cast spikes at 0° vs 180°.
+
+**A pass licenses only** confirmation seeds, the shuffle control and the touch re-score.
+
+**Scoring:** `tools/score_chemo_v15b.py <dir> <intact json>`.
+
+### Step 39 result: FAIL in both cells; better than step 37 on every criterion
+
+| | g 0.9e-11 | g 1.0e-11 | step 37 |
+|---|---|---|---|
+| H1 mean NI (need > 0.15) | 0.120 ✗ | 0.135 ✗ | 0.074 |
+| P1 intact > gate-off (need ≥ 5/6) | 6/6 ✓ | 6/6 ✓ | 5/6 |
+| L1 late \|bearing\| < 45° (need ≥ 9/12) | 6/12 ✗ | 5/12 ✗ | 3/12 |
+| NI 0° / 90° / 180° / 270° | 0.157 / 0.166 / 0.020 / 0.139 | 0.170 / 0.120 / 0.072 / 0.179 | 0.133 / 0.089 / 0.026 / 0.048 |
+| cast spikes per run, 0° vs 180° (mean) | 111 vs 152 | 146 vs 214 | 132–271 vs 184–267 |
+
+Gate-off pairs: NI 0.88 / 0.91 at 0°, net 1740–2170 µm per 120 s, never bent over 30°.
+
+**What works:**
+- **Turn direction (90° and 270° only; from 180° any heading change improves |bearing|, so those turns carry no information):** 15/20 turns improve bearing at g 0.9e-11, 17/24 at 1.0e-11.
+- **Casting is now discrete** (30–300 cast spikes per run, vs thousands per minute before step 38). It is weakly suppressed going up: 1.4× fewer cast spikes at 0° than at 180°.
+- **From 90° and 270°:** 6 of 8 runs at g 0.9e-11 end within 45° of the gradient.
+
+**What fails:**
+1. **From 180° no run turns around** (late |bearing| 71–131° in all 8 runs). Seed 120 at g 0.9e-11 rotates steadily, about 73° in 120 s. Turns are small (median |Δheading| 15–22°) and rare (about 1 per minute).
+2. **Low NI even when aligned:** at 0° the late |bearing| is 3–30°, yet NI is only 0.10–0.30 and net displacement is 570–890 µm, against about 1950 µm gate-off.
+3. **The body is bent over 30° for 43–65% of every gate-on run.** That includes runs with only about 30 cast spikes in 120 s (seed 121). Gate-off: 0%. Forward waves are unchanged (19–24). The 1 s path grows from about 2200 to 3000–6000 µm. The waves still run, but a bent body converts them into arcs and side-sway.
+
+**Hypothesis, not yet measured (from the hold design, `src/oraclarva/hold_circuit.py`):** the LIF turn hold is a shift register.
+- A cast sets a held bend. Each forward wave passes the bend back 2 segments. Nothing else clears it; it ends only when it leaves the tail, after about 11/2 ≈ 5–6 waves.
+- At the model's wave period of about 5 s (Greaney calibration), one cast leaves the body bent for about 25–30 s.
+- At 1–3 casts per minute, the body is bent about half the time.
+
+The 5–6 waves and 25–30 s come from the docstring and arithmetic, not from a measurement.
+
+**Tension with the hypothesis:** a one-sided bend held for 25–30 s should turn the larva a lot. Yet:
+- turns are small (median 7–22°);
+- the 0° runs end within 3–30° of the gradient;
+- the 180° run turned only about 73° in 120 s;
+- bent fraction barely tracks cast count (about 30 cast spikes gives 0.43, 123 gives 0.51).
+
+So the bend may flip sides at wave or sweep rate, as side-sway, rather than being held on one side. Check: a re-run of seed 121 at 0° that logs the signed bend, the held segments per side and the cast spikes (episode durations and sides).
+
+The step-36 follow-ups on the hold looked at whether blips reset it, not at how long it persists. The hold's persistence is counted in waves (Lahiri 2011: the bend is handed back with the wave). It was set for a faster crawl, so at this crawl rate it turns every cast into a long arc.
+
+**Diagnostic run (prepared before the result):** `chemo_v16_holdoff/run.sh 0.9e-11`, the same model with the turn-hold current at 0, on seeds 120–121 × 4 bearings. It is compared run by run with the step-39 rows. **Predictions, written before the result:**
+- **Readouts that tell the two cases apart:** bent fraction, `net_um` and NI at 0°.
+- **If the hold is the cost:** at 0° the bent fraction falls well below 0.4, and net displacement and NI rise towards gate-off (about 1950 µm, NI about 0.9).
+- **If the cast itself is the cost:** bent fraction stays at 0.4 or higher and 0° NI stays at 0.3 or lower.
+- **Not diagnostic:** NI and L1 at 90°, 180° and 270° will probably fall without the hold, since the hold turns casts into heading change.
+- **Validity check:** the rows must differ from step 39, and the hold current in the output parameters must read 0.
+
+**Separate problem:** no turnaround from 180°. At about 1 turn per minute and about 20° per turn, even a perfect fix of the hold cannot reach 135° in 120 s.
+
+**Seed hygiene:** seeds 120–123 are now seen. Tune any hold or cast change on train seeds (0–6), and pre-register the next test on fresh seeds. Any hold change must stay neuron-based and triggers the touch re-score.
+
+### Step 39 diagnostics: the hold amplifies single cast spikes into S-shaped bends
+
+**Hold-off run** (`chemo_v16_holdoff`, g 0.9e-11, turn-hold current 0; confirmed in the output parameters and the rows differ):
+
+| seed, bearing | hold off: NI / net µm / bent / late \|b\| / cast | hold on (step 39) |
+|---|---|---|---|
+| 120, 0° | 0.310 / 1409 / 0.24 / 20° / 94 | 0.128 / 744 / 0.51 / 24° / 123 |
+| 121, 0° | 0.457 / 1542 / 0.17 / 17° / 34 | 0.214 / 712 / 0.43 / 15° / 30 |
+| 120, 90° | −0.038 / 392 / 0.48 / 96° / 169 | 0.208 / 981 / 0.48 / 8° / 140 |
+| 121, 90° | 0.042 / 1321 / 0.35 / 80° / 44 | 0.164 / 525 / 0.64 / 14° / 35 |
+| 120, 180° | −0.077 / 418 / 0.52 / 172° / 193 | 0.001 / 446 / 0.65 / 131° / 165 |
+| 121, 180° | −0.126 / 800 / 0.41 / 132° / 64 | −0.035 / 388 / 0.63 / 128° / 76 |
+| 120, 270° | 0.243 / 1310 / 0.36 / 29° / 134 | 0.184 / 904 / 0.50 / 21° / 111 |
+| 121, 270° | −0.035 / 1185 / 0.36 / 93° / 45 | 0.236 / 723 / 0.46 / 13° / 24 |
+
+**Against the pre-written predictions:**
+- **At 0°, the hold-is-the-cost case holds in part (2 seeds):** bent fraction falls from 0.43–0.51 to 0.17–0.24. Hold-off recovers 55–67% of the net-displacement gap to gate-off (about 1400–1540 µm), but only about 25–35% of the NI gap (0.31–0.46).
+- **Not all of it:** gate-off reaches about 1950 µm and NI about 0.9. The casts and their own bends cost the rest.
+- **At 90° and 270°, steering collapses without the hold:** late |bearing| is 80–96° in 3 of 4 runs, against 8–21° with it. The hold is both the steering effector and the main cost.
+
+**Episode structure** (re-run of seed 121 at 0°, hold on, which reproduces the step-39 row exactly; logged every 50 ms):
+- **Short episodes:** 20 episodes over 30°; median 2.2 s, p90 5.8 s, longest 8.3 s.
+- **Sides alternate,** and the register often holds both sides at once in different segments (e.g. 1 left and 7 right segments held). The body is S-shaped, not held on one side for 25–30 s. The pre-run hypothesis was wrong in that detail.
+- **Cast activity is tiny:** 30 spikes in 120 s, arriving as isolated 1–2 spike events every few seconds. Each one sets the hold through the suprathreshold cast relay (`RELAY_A`), and the register carries it back for several waves.
+- **The bend reaches 50–75°** with 4–8 held segments.
+
+**Reading:**
+- **The blips are gate-driven signal, not noise:** gate-off runs share the cast background and have 0 cast spikes, and within every seed cast spikes are 1.2–2.5× higher at 180° than at 0°. The hold turns each isolated cast spike into a held bend lasting several waves, and the resulting S-shapes are what the bent fraction counts.
+- **Steering still works through it:** blips are more frequent heading down, so the bends carry a net bias, and late |bearing| at 90°/270° is good with the hold on. The price is the 0° efficiency.
+- **Burst-only hold relay, rejected before building:** at this gate setting almost every cast event is 1–2 spikes, so a burst-only relay would behave like the hold-off run (steering lost).
+
+### Per-individual PDM-DN baseline (step 39 rows and open-loop probe; no new model runs)
+
+Seeds are individuals: `BrainContext.network(seed)` draws a fresh realization of the connectome's unknown signs (`sample_signs(seed)`). Cast spikes, NI and failure track the seed more than the bearing:
+
+| seed | open-loop PDM-DN flat / up-run (Hz) | closed-loop PDM-DN mean, g 0.9e-11 | cast spikes per run (0/90/180/270°) | runs failing L1 or 0° NI < 0.1 |
+|---|---|---|---|---|
+| 121 | 6.7 / 2.1 | 3.2–4.5 | 30 / 35 / 76 / 24 | 180° only |
+| 122 | 7.5 / 3.2 | 4.0–4.7 | 58 / 52 / 80 / 56 | 180° only |
+| 120 | 8.8 / 4.5 | 5.3–5.5 | 123 / 140 / 165 / 111 | 180° only |
+| 123 | 9.8 / 6.2 | 6.4–7.0 | 232 / 254 / 285 / 286 | 0° (NI 0.095), 90°, 180°, 270° |
+
+Open loop, train seeds 0–3: flat 7.0–9.5 Hz.
+
+**Reading:**
+- The spread between individuals in flat-odor PDM-DN (6.7–9.8 Hz) is as large as the direction signal: seed 123 going up-gradient (6.2 Hz) is about where seed 121 sits at flat odor (6.7 Hz).
+- A fixed cast threshold (f 0) cannot sit in the flat-fluctuation tail for every individual. It is too high for low-baseline seeds and too low for high-baseline ones (seed 123 casts 4× more than seed 121 at every bearing).
+- Seeds 120–122 at g 0.9e-11 pass L1 in all 6 runs at 90° and 270°. The step-39 failures come from 180° (no turnaround) and from seed 123.
+
+**Candidate lever:** an adaptive threshold. A slow tonic subtraction (f about 1, τ tens of seconds: the existing interneuron with a longer time constant, `--cast-tonic-tau-s`) cancels each individual's baseline while keeping changes within a run on the scale of seconds. Step 37 failed with f 1 because τ was 2 s, which also cancels the direction signal of sustained runs. Open questions: the start transient (the trace starts at 0), and how much a sustained up-run is adapted away.
+
+### Step 39 diagnostics 2: how steering works, and the bound on L1
+
+Two more logged re-runs (hold on, g 0.9e-11, logged every 50 ms):
+- **Seed 121, 90°:** NI 0.164, bent 0.64. 18 cast bouts of 1–5 spikes. The hold is right-dominant 66% of the time and left-dominant 26%. That persistent bias carries the heading from 90° to 10–20°: steering is a held bias, not discrete turns.
+- **Seed 123, 0°:** NI 0.095. 43 bouts of up to 27 spikes. The hold is balanced (42% / 47%), bend episodes are short (median 0.75 s), and heading stays within ±23° while the body thrashes.
+- In both runs some segment is held 99% of the time.
+
+**Bound on the step-39 criteria (from the rows):**
+- Even if seed 123 behaved like seeds 120–122, mean NI would be about 0.15 and L1 at most 8/12, because every 180° run fails.
+- A pass needs 180° turnarounds, and the oracle gate did not produce one either (step-36 follow-up, seed 4: late |bearing| 166°, with casts swinging the body towards the rejected side).
+- So L1 is bounded by the body's turning mechanics, not by the gate. A per-individual adaptive threshold (slow tonic subtraction with an adapted start, `--cast-tonic-tau-s` and `--cast-tonic-init-gate`, both added) may still reduce seed-123-type thrashing. It goes to an offline brain-only probe first, not to body runs.
+
+**Re-ordered plan:**
+1. **Turn mechanics (blocks L1):** back to the step-36 open item. In L1 the head sweeps over a nearly stationary body, peristalsis pauses during a cast (Lahiri 2011), and the body then follows the accepted head direction. Here the casts move the whole body, and the hold keeps it S-shaped.
+   - First a measurement with the oracle gate on train seeds: is crawling stopped during casts, where does the cast bend sit along the body, and how much heading change per accepted cast?
+   - Then a pre-registered body change, scored first on the oracle (turnaround from 180°), then on the brain gate.
+2. **Adaptive threshold:** the offline probe (tonic-subtracted crossings per seed: flat, sustained up-run after 2–3 τ, start transient) before any body run.
+
+### Adaptive-threshold offline probe (`probe_pdm_transfer.py --tonic-taus`, train seeds 0–3, brain only)
+
+**Protocol:**
+- f 1. The tonic trace starts at 8.4 gate units (the train-seed flat mean) and integrates through the 10 s pre-roll at c0.
+- 90 s at constant dC/dt.
+- Readout: upward crossings of 150 pA by g·(gate − tonic), per minute, over the last 30 s (first 10 s in brackets where it matters).
+
+| τ, g | flat (seeds 0/1/2/3) | down-run −1.6e-3 /s | up-run +1.6e-3 /s |
+|---|---|---|---|
+| 10 s, 2.5e-11 | 6 / 12 / 6 / 12 | 10 / 6 / 6 / 4 | 0 / 0 / 0 / 0 |
+| 30 s, 2.5e-11 | 6 / 16 / 4 / 12 | 10 / 6 / 8 / 4 | 0 / 0 / 0 / 0 |
+| 30 s, 3.0e-11 | 10 / 26 / 10 / 14 | 16 / 12 / 16 / 6 | 2 / 2 / 2 / 0 |
+| 60 s, 2.5e-11 | 6 / 20 / 4 / 12 | 10 / 12 / 8 / 4 | 0 / 0 / 0 / 0 |
+
+**Reading:**
+- **Going up stays suppressed after 2–3 τ:** at g ≤ 2.5e-11 there are 0 crossings in every seed at τ 10–60 s. The up-run is still well below the adapted mean (excess −0.35 to −2.6 gate units).
+- **Flat and down-run look alike:** PDM-DN is a one-sided rising detector (flat ≈ falling), so adapting to the flat level also adapts to a down-run. Casting is then set by "not improving", which is the L1 rule (turn rate is raised unless odor rises).
+- **The spread between individuals is not removed:** about 4–16 crossings per minute at flat (seed 1 high, seeds 0 and 2 low). Mean subtraction cancels the baseline, not the size of the fluctuations; p99 excess is 4.7–8.2 gate units.
+- **Start transient:** τ 10 s converges within the pre-roll. At τ 60 s seed 1 still carries +0.86 units of mis-initialization after 100 s.
+- Candidate for the brain-gate assay once turn mechanics work: τ 10–30 s, g about 2.5e-11, adapted start. Not yet tested in closed loop, where body sway pulls the PDM-DN mean down.
