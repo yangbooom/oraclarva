@@ -1256,3 +1256,29 @@ Pre-registered in `tools/calibrate_neural_turn_v19.py` (docstring) before any ru
 - **Response:** MDN fires 2 spikes, giving 2 backward waves (A18b A6 and A1, 2 spikes each). There are no thoracic MN spikes: the relay reads only forward-wave A27h:A1 spikes.
 - **Distance:** −164 µm in 2 waves, about −82 µm per wave. The forward control does about +72–90 µm per wave (357.6 µm in 4–5 waves).
 - **Reverse/forward ratio per wave is therefore about 1.** The 0.58 ratio in step 29 came from the body-only drive, which put the thorax into backward waves. The neural model does not, so no separate backward step is needed.
+
+## Step 30 audit against the hard rule (spec §2: neuron-based, never rule-based)
+
+Each new step-30 component, checked against the forbidden list:
+
+| component | verdict | reason |
+|---|---|---|
+| side-resolved contraction channels; bilateral-min shortening/tension gate | allowed | Sensory transducer: geometry → drive. It contains no behaviour choice. |
+| thoracic forward wave (relay:A27h:A1 → premotor:A27h:T3 → T2 → thoracic MNs) | allowed, derived | LIF neurons and synapses. The A27h:A1 → relay link is a cross-network synapse, delivered as a suprathreshold current, like the brain→VNC bridges. Connectivity is derived (homolog of the abdominal chain), not measured. |
+| `TurnHoldRegister` (`turn_hold.py`) | **fails §2** | It is a Python state machine in the motor path: cast spike → set/clear gates; wave spike → copy gates from 2 segments anterior, with an `if` refractory check; the gates add current to MNs. A LIF network does not compute any of this. |
+
+**Consequences**
+
+- **Interpreting step 30b and chemo_v14.** They show that this body, with the thorax in the wave and the bend handed back about 2 segments per wave, can turn. That says nothing about neurons producing the turn. The register is a **placeholder** (MODEL_HYPOTHESIS, rule-like) and cannot support a claim that the turn is neuron-produced or a brain-chemotaxis claim.
+- **Not used further.** No downstream claim is built on it. It stays in the code, off by default, as a reference implementation of the target computation.
+
+**Replacement path (step 31)**
+
+1. **LIF hold circuit**, derived and MODEL_HYPOTHESIS but neuron-based:
+   - A persistent hold neuron H(s, side) per hemisegment T2–A6, with self-excitation (bistable), projecting to a muscle-group-stratified fraction of the segment's MNs.
+   - cast:side excites H(window, side) and inhibits H(window, other side).
+   - Handoff by coincidence. A conjunction interneuron C(s, side) gets subthreshold input from H(s−2, side) and from premotor:A27h:s, and fires only when both arrive together. Premotor:A27h:s also inhibits H(s, ·) fast, which resets it; C(s, side) sets it again.
+   - This reproduces the register with no Python branch. It will be checked against the step 30b readouts.
+2. **Connectome search** for a measured substrate: asymmetric intersegmental premotor connections (ipsilateral, anterior → posterior, between neighbouring segments' lateral premotor classes) that could carry a lateral bias along with the wave. Berni 2015's "descending pathway" is unidentified. A measured candidate would replace the derived circuit.
+
+**Chemo_v14 stays a diagnostic.** It tests the oracle gate together with the placeholder turn.
