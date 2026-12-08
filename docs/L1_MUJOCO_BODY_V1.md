@@ -2023,3 +2023,34 @@ Script: `chemo_v16/run.sh` (pre-registration in its header, committed before the
 **A pass licenses only** confirmation seeds, the shuffle control and the touch re-score.
 
 **Scoring:** `tools/score_chemo_v15b.py <dir> <intact json>`.
+
+### Step 39 result: FAIL in both cells; better than step 37 on every criterion
+
+| | g 0.9e-11 | g 1.0e-11 | step 37 |
+|---|---|---|---|
+| H1 mean NI (need > 0.15) | 0.120 ✗ | 0.135 ✗ | 0.074 |
+| P1 intact > gate-off (need ≥ 5/6) | 6/6 ✓ | 6/6 ✓ | 5/6 |
+| L1 late \|bearing\| < 45° (need ≥ 9/12) | 6/12 ✗ | 5/12 ✗ | 3/12 |
+| NI 0° / 90° / 180° / 270° | 0.157 / 0.166 / 0.020 / 0.139 | 0.170 / 0.120 / 0.072 / 0.179 | 0.133 / 0.089 / 0.026 / 0.048 |
+| cast spikes per run, 0° vs 180° (mean) | 111 vs 152 | 146 vs 214 | 132–271 vs 184–267 |
+
+Gate-off pairs: NI 0.88 / 0.91 at 0°, net 1740–2170 µm per 120 s, never bent over 30°.
+
+**What works:**
+- **Turn direction:** at g 0.9e-11, 8/8 turns from 180° and 10/14 from 90° improve bearing; at 1.0e-11, 10/10 and 9/12.
+- **Casting is now discrete** (30–300 cast spikes per run, vs thousands per minute before step 38). It is weakly suppressed going up: 1.4× fewer cast spikes at 0° than at 180°.
+- **From 90° and 270°:** 6 of 8 runs at g 0.9e-11 end within 45° of the gradient.
+
+**What fails:**
+1. **From 180° no run turns around** (late |bearing| 71–131° in all 8 runs). Seed 120 at g 0.9e-11 rotates steadily, about 73° in 120 s. Turns are small (median |Δheading| 15–22°) and rare (about 1 per minute).
+2. **Low NI even when aligned:** at 0° the late |bearing| is 3–30°, yet NI is only 0.10–0.30 and net displacement is 570–890 µm, against about 1950 µm gate-off.
+3. **The body is bent over 30° for 43–65% of every gate-on run.** That includes runs with only about 30 cast spikes in 120 s (seed 121). Gate-off: 0%. Forward waves are unchanged (19–24). The 1 s path grows from about 2200 to 3000–6000 µm. The waves still run, but a bent body converts them into arcs and side-sway.
+
+**Diagnosis (from the hold design, `src/oraclarva/hold_circuit.py`):** the LIF turn hold is a shift register.
+- A cast sets a held bend. Each forward wave passes the bend back 2 segments. Nothing else clears it; it ends only when it leaves the tail, after about 11/2 ≈ 5–6 waves.
+- At the model's wave period of about 5 s (Greaney calibration), one cast leaves the body bent for about 25–30 s.
+- At 1–3 casts per minute, the body is bent about half the time.
+
+The step-36 follow-ups on the hold looked at whether blips reset it, not at how long it persists. The hold's persistence is counted in waves (Lahiri 2011: the bend is handed back with the wave). It was set for a faster crawl, so at this crawl rate it turns every cast into a long arc.
+
+**Diagnostic run (prepared before the result):** `chemo_v16_holdoff/run.sh 0.9e-11`, the same model with the turn-hold current at 0, on seeds 120–121 × 4 bearings. It is compared run by run with the step-39 rows. If the hold is the cost, the bent fraction, net displacement and NI at 0° should recover towards gate-off without the hold.
