@@ -220,6 +220,7 @@ def add_body_args(parser):
     parser.add_argument("--cast-background-hz", type=float, default=0.0, help="cast body: independent Poisson background events per cast neuron (Hz; 0 = off; step 35)")
     parser.add_argument("--cast-background-current-a", type=float, default=2e-11, help="cast body: current per background event")
     parser.add_argument("--cast-tonic-fraction", type=float, default=None, help="tonic-subtraction fraction onto the cast neurons (default: --pdm-tonic-fraction; 0 = SEZ-DN1 only)")
+    parser.add_argument("--cast-tonic-init-gate", type=float, default=0.0, help="initial state of the cast tonic-subtraction interneuron in gate-trace units (0 = start unadapted)")
     parser.add_argument("--cast-tonic-tau-s", type=float, default=None, help="integration time of the cast neurons' tonic-subtraction interneuron (default: --pdm-tonic-tau-s)")
     parser.add_argument("--transducer-hz", type=float, default=None, help="ORN input through OrnTransducer with this gain (default: rate = orn-max-hz x intensity)")
     parser.add_argument("--transducer-beta", type=float, default=None, help="OrnTransducer adaptation depth (default 0.7)")
@@ -265,6 +266,8 @@ def body_params(args):
     if cast_tau > 0.0 and cast_fraction > 0.0:
         cast["tonic_tau_s"] = cast_tau
         cast["tonic_fraction"] = cast_fraction
+        if getattr(args, "cast_tonic_init_gate", 0.0):
+            cast["tonic_init_gate"] = args.cast_tonic_init_gate
     if getattr(args, "cast_background_hz", 0.0) > 0.0:
         cast["background_hz"] = args.cast_background_hz
         cast["background_current_a"] = args.cast_background_current_a
