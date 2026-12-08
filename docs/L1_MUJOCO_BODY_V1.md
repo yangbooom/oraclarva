@@ -2090,7 +2090,7 @@ The step-36 follow-ups on the hold looked at whether blips reset it, not at how 
 | 121, 270° | −0.035 / 1185 / 0.36 / 93° / 45 | 0.236 / 723 / 0.46 / 13° / 24 |
 
 **Against the pre-written predictions:**
-- **At 0°, the hold-is-the-cost case holds for most of the cost:** bent fraction falls from 0.43–0.51 to 0.17–0.24, net displacement doubles to about 1400–1540 µm, and NI rises to 0.31–0.46.
+- **At 0°, the hold-is-the-cost case holds in part (2 seeds):** bent fraction falls from 0.43–0.51 to 0.17–0.24. Hold-off recovers 55–67% of the net-displacement gap to gate-off (about 1400–1540 µm), but only about 25–35% of the NI gap (0.31–0.46).
 - **Not all of it:** gate-off reaches about 1950 µm and NI about 0.9. The casts and their own bends cost the rest.
 - **At 90° and 270°, steering collapses without the hold:** late |bearing| is 80–96° in 3 of 4 runs, against 8–21° with it. The hold is both the steering effector and the main cost.
 
@@ -2101,6 +2101,26 @@ The step-36 follow-ups on the hold looked at whether blips reset it, not at how 
 - **The bend reaches 50–75°** with 4–8 held segments.
 
 **Reading:**
-- **Signal or noise:** the hold turns every isolated cast spike (mostly background-noise blips at this gate setting) into a held bend lasting several waves. The resulting S-shapes are what the bent fraction counts.
+- **The blips are gate-driven signal, not noise:** gate-off runs share the cast background and have 0 cast spikes, and within every seed cast spikes are 1.2–2.5× higher at 180° than at 0°. The hold turns each isolated cast spike into a held bend lasting several waves, and the resulting S-shapes are what the bent fraction counts.
 - **Steering still works through it:** blips are more frequent heading down, so the bends carry a net bias, and late |bearing| at 90°/270° is good with the hold on. The price is the 0° efficiency.
-- **Next, a candidate change (to pilot on train seeds):** the hold should be set by a cast bout, not by a single spike. In L1 the body follows an accepted head cast (Lahiri 2011), not every twitch. The neuron-based form is a cast→hold relay that is subthreshold per spike and fires only for a burst (several cast spikes within about 0.3 s).
+- **Burst-only hold relay, rejected before building:** at this gate setting almost every cast event is 1–2 spikes, so a burst-only relay would behave like the hold-off run (steering lost).
+
+### Per-individual PDM-DN baseline (step 39 rows and open-loop probe; no new model runs)
+
+Seeds are individuals: `BrainContext.network(seed)` draws a fresh realization of the connectome's unknown signs (`sample_signs(seed)`). Cast spikes, NI and failure track the seed more than the bearing:
+
+| seed | open-loop PDM-DN flat / up-run (Hz) | closed-loop PDM-DN mean, g 0.9e-11 | cast spikes per run (0/90/180/270°) | runs failing L1 or 0° NI < 0.1 |
+|---|---|---|---|---|
+| 121 | 6.7 / 2.1 | 3.2–4.5 | 30 / 35 / 76 / 24 | 180° only |
+| 122 | 7.5 / 3.2 | 4.0–4.7 | 58 / 52 / 80 / 56 | 180° only |
+| 120 | 8.8 / 4.5 | 5.3–5.5 | 123 / 140 / 165 / 111 | 180° only |
+| 123 | 9.8 / 6.2 | 6.4–7.0 | 232 / 254 / 285 / 286 | 0° (NI 0.095), 90°, 180°, 270° |
+
+Open loop, train seeds 0–3: flat 7.0–9.5 Hz.
+
+**Reading:**
+- The spread between individuals in flat-odor PDM-DN (6.7–9.8 Hz) is as large as the direction signal: seed 123 going up-gradient (6.2 Hz) is about where seed 121 sits at flat odor (6.7 Hz).
+- A fixed cast threshold (f 0) cannot sit in the flat-fluctuation tail for every individual. It is too high for low-baseline seeds and too low for high-baseline ones (seed 123 casts 4× more than seed 121 at every bearing).
+- Seeds 120–122 at g 0.9e-11 pass L1 in all 6 runs at 90° and 270°. The step-39 failures come from 180° (no turnaround) and from seed 123.
+
+**Candidate lever:** an adaptive threshold. A slow tonic subtraction (f about 1, τ tens of seconds: the existing interneuron with a longer time constant, `--cast-tonic-tau-s`) cancels each individual's baseline while keeping changes within a run on the scale of seconds. Step 37 failed with f 1 because τ was 2 s, which also cancels the direction signal of sustained runs. Open questions: the start transient (the trace starts at 0), and how much a sustained up-run is adapted away.
