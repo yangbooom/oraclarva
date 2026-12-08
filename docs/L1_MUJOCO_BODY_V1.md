@@ -2037,7 +2037,7 @@ Script: `chemo_v16/run.sh` (pre-registration in its header, committed before the
 Gate-off pairs: NI 0.88 / 0.91 at 0°, net 1740–2170 µm per 120 s, never bent over 30°.
 
 **What works:**
-- **Turn direction:** at g 0.9e-11, 8/8 turns from 180° and 10/14 from 90° improve bearing; at 1.0e-11, 10/10 and 9/12.
+- **Turn direction (90° and 270° only; from 180° any heading change improves |bearing|, so those turns carry no information):** 15/20 turns improve bearing at g 0.9e-11, 17/24 at 1.0e-11.
 - **Casting is now discrete** (30–300 cast spikes per run, vs thousands per minute before step 38). It is weakly suppressed going up: 1.4× fewer cast spikes at 0° than at 180°.
 - **From 90° and 270°:** 6 of 8 runs at g 0.9e-11 end within 45° of the gradient.
 
@@ -2046,11 +2046,30 @@ Gate-off pairs: NI 0.88 / 0.91 at 0°, net 1740–2170 µm per 120 s, never bent
 2. **Low NI even when aligned:** at 0° the late |bearing| is 3–30°, yet NI is only 0.10–0.30 and net displacement is 570–890 µm, against about 1950 µm gate-off.
 3. **The body is bent over 30° for 43–65% of every gate-on run.** That includes runs with only about 30 cast spikes in 120 s (seed 121). Gate-off: 0%. Forward waves are unchanged (19–24). The 1 s path grows from about 2200 to 3000–6000 µm. The waves still run, but a bent body converts them into arcs and side-sway.
 
-**Diagnosis (from the hold design, `src/oraclarva/hold_circuit.py`):** the LIF turn hold is a shift register.
+**Hypothesis, not yet measured (from the hold design, `src/oraclarva/hold_circuit.py`):** the LIF turn hold is a shift register.
 - A cast sets a held bend. Each forward wave passes the bend back 2 segments. Nothing else clears it; it ends only when it leaves the tail, after about 11/2 ≈ 5–6 waves.
 - At the model's wave period of about 5 s (Greaney calibration), one cast leaves the body bent for about 25–30 s.
 - At 1–3 casts per minute, the body is bent about half the time.
 
+The 5–6 waves and 25–30 s come from the docstring and arithmetic, not from a measurement.
+
+**Tension with the hypothesis:** a one-sided bend held for 25–30 s should turn the larva a lot. Yet:
+- turns are small (median 7–22°);
+- the 0° runs end within 3–30° of the gradient;
+- the 180° run turned only about 73° in 120 s;
+- bent fraction barely tracks cast count (about 30 cast spikes gives 0.43, 123 gives 0.51).
+
+So the bend may flip sides at wave or sweep rate, as side-sway, rather than being held on one side. Check: a re-run of seed 121 at 0° that logs the signed bend, the held segments per side and the cast spikes (episode durations and sides).
+
 The step-36 follow-ups on the hold looked at whether blips reset it, not at how long it persists. The hold's persistence is counted in waves (Lahiri 2011: the bend is handed back with the wave). It was set for a faster crawl, so at this crawl rate it turns every cast into a long arc.
 
-**Diagnostic run (prepared before the result):** `chemo_v16_holdoff/run.sh 0.9e-11`, the same model with the turn-hold current at 0, on seeds 120–121 × 4 bearings. It is compared run by run with the step-39 rows. If the hold is the cost, the bent fraction, net displacement and NI at 0° should recover towards gate-off without the hold.
+**Diagnostic run (prepared before the result):** `chemo_v16_holdoff/run.sh 0.9e-11`, the same model with the turn-hold current at 0, on seeds 120–121 × 4 bearings. It is compared run by run with the step-39 rows. **Predictions, written before the result:**
+- **Readouts that tell the two cases apart:** bent fraction, `net_um` and NI at 0°.
+- **If the hold is the cost:** at 0° the bent fraction falls well below 0.4, and net displacement and NI rise towards gate-off (about 1950 µm, NI about 0.9).
+- **If the cast itself is the cost:** bent fraction stays at 0.4 or higher and 0° NI stays at 0.3 or lower.
+- **Not diagnostic:** NI and L1 at 90°, 180° and 270° will probably fall without the hold, since the hold turns casts into heading change.
+- **Validity check:** the rows must differ from step 39, and the hold current in the output parameters must read 0.
+
+**Separate problem:** no turnaround from 180°. At about 1 turn per minute and about 20° per turn, even a perfect fix of the hold cannot reach 135° in 120 s.
+
+**Seed hygiene:** seeds 120–123 are now seen. Tune any hold or cast change on train seeds (0–6), and pre-register the next test on fresh seeds. Any hold change must stay neuron-based and triggers the touch re-score.
