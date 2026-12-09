@@ -2638,7 +2638,7 @@ Body-only decomposition (forward µm per cycle; same body parameters as BODY; op
 | drive | µm per cycle |
 |---|---|
 | step-23 test wave: Greaney onsets and duty, A6–A1, square target, rise τ × 0.5 | 157 (reproduced on current code) |
-| same, rise τ × 1.0 (the neural model's own rise τ, 0.65–0.72 s) | 130 |
+| same, rise τ × 1.0 (sensitivity only) | 130 |
 | same, rise τ × 1.5 | 109 |
 | neural crawl's recorded fiber activations, re-shaped as square + rise × 0.5 | 106 |
 | same, re-shaped with rise × 1.0 | 82 |
@@ -2646,12 +2646,7 @@ Body-only decomposition (forward µm per cycle; same body parameters as BODY; op
 | neural activations thresholded to 0/1 (instant rise) | 140 |
 | closed loop (brain-free crawl, 10–30 s) | 53 |
 
-**Three losses, roughly multiplicative:**
-1. **Rise τ.** The body was calibrated with twice as fast a muscle rise as the neural model produces (`calibrate_mujoco_v12/13/15`: `tau = rise[s] * 0.5`). That costs 17–25%.
-2. **Timing.** Neural onsets lag Greaney at A5–A4 (onset phase 0.27 / 0.40 against 0.19 / 0.31, with a uniform 0.59 s delay against Greaney's non-uniform one), duty at A5–A4 is shorter (41–42% against 46–48%), and T2/T3 are in the wave (about −10%, step 28). That costs about 33%.
-3. **Closed loop vs replay** (53 against 73). The replay starts from rest, so part of this may be state. It is not yet explained.
-
-The neural muscle drive is fine in amplitude (peak 0.97, duty 34–42% as Greaney). Its rise is slow and its A6→A4 timing is late.
+*(An earlier reading here, 'rise τ mismatch and late A6→A4 timing', is refuted below: the rise ×0.5 is applied to the neural drive, and with the calibrated waveform the neural timing gives 149 µm.)*
 
 **Correction: the 'timing' row was mostly a missing muscle.** The segment-mean replay (106 µm per cycle) drove every live fiber of a segment. The exact replay (73) left 16 live fibers at zero: **M12 / VL1 in every segment T2–A6 is never driven by the neural model.**
 - **Exact replay with VL1 driven like its neighbour VL2: 104 µm per cycle**, +42%, which recovers the whole gap.
@@ -2663,8 +2658,12 @@ The neural muscle drive is fine in amplitude (peak 0.97, duty 34–42% as Greane
 - So the model omits the type-Is innervation, and for VL1, a large ventral longitudinal muscle, that means no excitation at all.
 
 **Still to settle before pre-registering:**
-- **Stride halves within the closed-loop run:** 191 µm in 0–10 s (under two waves), then 53 µm per cycle in 10–30 s. Validate the replay from t = 0 against the recorded centroid, and check per-wave drive against per-wave stride.
-- **The calibration's rise × 0.5** (since step 17/20, `cd3d683`/`fc9a80b`): find whether the per-segment rise τ was fitted to Greaney shortening before treating it as a mismatch.
+- **The replay is validated.** An open-loop replay of the recorded fiber activations from t = 0 reproduces the closed-loop centroid wave by wave (120.8 / 75.0 / 54.3 / 48.3 / 45.8 µm, against 120.1 / 74.9 / 54.4 / 48.3 / 45.9 µm).
+- **The decay is a start-up transient, not adaptation.** The drive is identical from wave 2 on: onsets 0.6 s apart, duty 1.7–2.1 s, peak 0.97. The body starts stretched from rest and settles to about 46 µm per wave by wave 4.
+  - The step-23 test wave also starts from rest, but holds about 165 µm per cycle over 8 cycles (125.6, then 168.5 → 164.0) with similar body shortening (head–tail 1156 → 1112 µm).
+  - So the steady neural stride is about 46 µm against the test wave's 165.
+- **VL1 driven (replay from 0): 136 / 112 / 93 / 88 / 86 µm per wave.** The steady stride nearly doubles (46 → 86) but stays about half of the test wave. The rest of the gap, which differs between the neural drive and the test wave (thorax, per-segment timing, fiber set), is still to locate.
+- **Rise × 0.5 is not a mismatch (resolved).** `steering.py` applies `MUSCLE_RISE_TAU_SCALE` = 0.5 to the neural drive on the MuJoCo body (step 7). The 'rise τ × 1.0 / × 1.5' test-wave rows above are sensitivity only, not the neural τ.
 - **142–149° is an upper bound from a proxy.** Delay 0.3 also enlarges the cast (89° against 58°) and gives a stride of 160–200 µm, at or above Greaney's 140–179 µm.
 
 **Candidate step 41 (connectome-grounded, spec §2-compatible):** add the type-Is motor neurons (RP5 ventral, RP2 dorsal) to the neural-muscle identity, driven by the same premotor pattern as their segment's Ib neurons, until per-neuron EM inputs are wired. Minimal form: RP5 → VL1 only. Pre-register with:
@@ -2672,3 +2671,359 @@ The neural muscle drive is fine in amplitude (peak 0.97, duty 34–42% as Greane
 - unchanged period;
 - touch_v8 re-score;
 - single-cast retention and the repeated-cast assay (reported).
+
+**Stride decomposition, completed.** Replay from t = 0 of the recorded neural fiber activations; steady stride is wave 4–5, in µm per wave.
+
+| replay | steady stride |
+|---|---|
+| neural, exact | 46 |
+| + VL1 driven (= VL2) | 86 |
+| + VL1, thorax (T2/T3) off | 101 |
+| + VL1, waveform re-shaped to the calibrated first-order kinetics (neural on/off times, rise τ × 0.5, decay τ) | 136 |
+| + VL1, re-shaped, thorax off | 149 |
+| step-23 test wave (Greaney timing, A6–A1) | 165 |
+
+**The neural timing is fine:** with the calibrated waveform the neural on/off times give 149 µm, near the test wave. The gap is three factors:
+1. **VL1 undriven:** ×1.9. Fix with the type-Is motor neuron RP5 (connectome).
+2. **Activation waveform:** ×1.5–1.6. The event-driven muscle activation rises fast to about 0.4 and then creeps to 0.97 over about 2 s. The body was calibrated with first-order kinetics (rise τ × 0.5 ≈ 0.33–0.39 s) that reach about 0.9 within about 0.8 s. The event model (`muscle_event_excitation` 1500, excitation τ 0.25 s, motor-neuron spike rate) does not reproduce the kinetics the body was fitted with.
+3. **Thorax in the wave:** ×1.1–1.2, as step 28 found (157 → 146).
+
+Factors 1 and 2 together bring the neural stride from about 46 to about 136 µm (149 µm with the thorax also off; Greaney 140–179). The scorecard's stride should be the steady 46 µm, not 83 µm (that figure included the start-up waves). Whether factor 2 is real — i.e. whether the neural crawl's segment shortening is outside the step-7 Greaney bands — is still to check. They are both drive-side and connectome- or kinetics-grounded, with no body change.
+
+**Plan, step 41 (to pre-register):**
+- **41a.** Type-Is motor neurons drive their Table 1 targets, at minimum RP5 → VL1.
+- **41b.** Event-driven muscle activation matched to the calibrated first-order kinetics. Check the motor-neuron spike rate and per-event excitation against the step-7 kinetics fit (Greaney shortening rates), not against stride.
+
+Readouts:
+- crawl stride and speed (Greaney band, per body length);
+- period;
+- segment shortening rates (step 7 held-out bands);
+- touch_v8;
+- single-cast retention and the repeated-cast assay (reported).
+
+**Segment kinetics against Greaney held-out bands** (replays on the current body; metrics from waves 3–5, step-7 definitions):
+
+| drive | stride per wave | contraction amplitude A6–A1 | shortening rate | half-max duration |
+|---|---|---|---|---|
+| Greaney held-out band | 140–179 (calibration) | 39–54% | 48–86 µm/s | 1.50–2.65 s |
+| step-23 test wave (rise × 0.5) | 165–168 | 33–39% ✗ | 22–47 ✗ | 1.24–2.09 (3/6 inside) |
+| neural, exact | 46 | 30–35% ✗ | 21–28 ✗ | 1.41–1.72 ✗ |
+| neural + VL1 | 87 | 31–37% ✗ | 23–29 ✗ | 1.41–1.71 ✗ |
+| neural + VL1 + calibrated waveform | 135 | 33–38% ✗ | 28–41 ✗ | 1.31–1.80 (1/6) |
+
+- **No drive meets the step-7 segment bands on the current body.** The test wave that passed step 23 (stride) gives about 35% contraction against about 50%, at half the shortening rate. The step-7 kinetics pass was on the earlier body (v1.0, viscous ground, before the step 22–23 grounding). The bands were never re-checked after the body changed.
+- **So 41b (waveform) has no data basis.** Neither waveform reproduces Greaney's segment kinetics, so there is no target to fit the waveform to; it was selected on stride alone. Dropped from step 41.
+- **The body's segment contraction (about 35%) is below L1 (about 50%):** a body item, to be recorded for the scorecard. The stride bar is absolute: Greaney's segments are 113–124 µm and the model's 108 µm, so the 140–179 µm band applies directly.
+
+**Step 41 is narrowed to 41a:** type-Is motor neurons (RP5 → VL1 and its other Table 1 targets), connectome-grounded.
+- Expected stride from the replay: about 87 µm per wave against 46, still below Greaney. That is reported, not a pass bar.
+- A closed-loop diagnostic (VL1 copied from VL2 via the activation hook) runs first, to see period, cast and hold behaviour with VL1.
+
+**RP5's inputs in the L1 EM connectome** (`data/local/.../l1em_connectome_v0.json`, A1 left):
+- **76 input contacts.** Top inputs: A06l (14), A02e (12), A03a5 (7), A27h (7), A03a6 (7), A03EGB (4), …
+- **Input-vector cosine similarity to other A1-left motor neurons:**
+
+  | neuron | similarity |
+  |---|---|
+  | MN12-III | 0.89 |
+  | MN30 RP4 | 0.71 |
+  | MN6/7 RP3 | 0.63 |
+  | MN14 RP1 | 0.47 |
+  | all others | ≤ 0.19 |
+  | MN13 (VL2) | **0.01** |
+
+- **So the replay's 'VL1 = VL2' copy is a poor proxy for RP5's drive.** The connectome-grounded choices, best first:
+  1. wire RP5 from its own premotor inputs where those neurons are modelled;
+  2. failing that, give it the drive of the most similar Ib neuron (MN30 RP4 or MN6/7 RP3), marked MODEL_ASSUMPTION.
+- The +42% stride from driving VL1 is an estimate under the VL2-timing proxy. Ventral MNs in one segment share the segment's wave timing in this model, so the timing error is probably small, but the gain is unknown.
+
+**Cast phase.** One cast at 6.3 / 7.6 / 8.9 s, i.e. at different points of the wave cycle; prep 8 used 5.0 s. Settled rotation (head = rear) and its retention relative to the cast peak:
+
+| condition | cast peak | settled rotation | retention |
+|---|---|---|---|
+| delay 0.59, shift 2 (current) | +91 / +90 / +76° | 30 / 31 / 14° | 18–34% |
+| delay 0.59, shift 1 | +91 / +90 / +76° | 47 / 47 / 34° | 45–52% |
+| delay 0.3, shift 2 (stride proxy) | +91 / +81 / +72° | 45 / 45 / 27° | 38–56% |
+| (prep 8, cast at 5.0 s) current / shift 1 / delay 0.3 | +58 / +55 / +89° | 16 / 37 / 44° | 28 / 67 / 50% |
+
+- **The cast peak depends on phase:** 58–91°. At 5.0 s the wave was at A1 and the cast was smaller.
+- **Across phases, shift 1 at the current stride keeps as much as the stride proxy at shift 2** (34–47° against 27–45°). The current setting keeps 14–31°.
+- So **the single-cast turn depends on hand-back vs stride, not on the stride per se.** Matching the shift to the current stride works as well as raising the stride. The repeated-cast ceiling still differs, though: shift 1 bends need about 6 waves to leave, and its 20 s-cadence ceiling was 104° against 149°.
+
+## Step 41 pre-registration: type-Is motor neuron RP5 drives VL1 (written 2026-12-09, before any code or run)
+
+**Change.** A new neural-muscle identity **v2** = v1 + every muscle that has no Ib class but has a type-Is class in Zarin 2019 Table 1. In practice that is M12 / VL1 ← `MNISNb/d-Is` (RP5).
+- **A1:** the reconstructed RP5 neurons (skids 14044614 left, 14199565 right; MEASURED_PUBLISHED).
+- **A2–A6:** derived nodes (segmental homology; ANATOMY_DERIVED).
+- **T2/T3:** follow through the existing thoracic homology.
+- RP5 receives the same segmental premotor drive as every other motor neuron in this reduced circuit (A27h forward, A18b backward). That is the model's existing abstraction; RP5's actual EM inputs are recorded above (MODEL_ASSUMPTION).
+- **Nothing else changes.** Selected by `--neural-muscle-identity v2`; v1 stays the default until adoption.
+
+**Tests on the step-39 / touch_v6 body, hash seed pinned:**
+1. **C1, crawl stride:** brain-free crawl (posterior touch, 30 s), steady stride (waves 4–5). PASS if it is ≥ 1.3 × v1 on the same run. Replay predicts about 87 µm against 46.
+2. **C2, period:** A4 onset interval within Greaney 3.75–6.12 s.
+3. **C3, grounding:** median contacts ≥ 8 and lift p95 ≤ 30 µm.
+4. **C4, touch:** touch_v6 protocol (seeds 110–119, 40 s, touch_v5 criteria) with v2. PASS if no regression of touch_v6's PASS, i.e. its criteria still pass.
+
+**Adopt rule.** C1–C4 all PASS → v2 becomes the MuJoCo default.
+
+**Reported, not judged:**
+- backward stride;
+- segment contraction amplitude against Greaney;
+- single-cast retention (shift 1/2, 3 phases) and the repeated-cast assay;
+- cast peak and resting hold bend;
+- step 23's T1 / T2 / T4 under the neural drive (forward, backward, grounding).
+
+**Shuffle control:** per finished step, the touch shuffles (fit_1–3) with v2.
+
+### Step 41 result, part 1: crawl C1–C3 PASS (`tools/calibrate_is_motor_v41.py`, hash seed 0)
+
+| | v1 (Ib only) | v2 (+ RP5 → VL1) |
+|---|---|---|
+| strides per wave (µm) | 119.9 / 75.1 / 54.4 / 48.3 / 45.9 | 136.0 / 113.9 / 93.7 / 87.3 / 86.2 |
+| **steady stride (waves 4–5)** | 47.1 | **86.8 (× 1.84; C1 ≥ 1.3 × PASS)** |
+| period (A4 onsets) | 5.02 s | **5.02 s (C2 PASS)** |
+| contacts median / lift p95 | 12 / 0.0 µm | **11 / 0.5 µm (C3 PASS)** |
+| VL1 activation peak | 0 | 0.97 |
+
+- **The closed loop matches the replay prediction** (86.8 µm against 87).
+- **The stride is still below Greaney** (140–179 µm). The scorecard's S stride item stays FAIL, now at about 55–60% of the band's lower edge instead of about 30%.
+- The per-segment amplitude readout in this tool is invalid: it uses A4 onsets for every segment. Ignore it; the replay table above is the valid kinetics check.
+
+**C4 (touch, `touch_v9` = touch_v6 protocol + `--neural-muscle-identity v2`) is running.** Criteria, from touch_v5:
+- head-touch backups ≥ 5/10;
+- forward resumes ≥ 5/10;
+- spontaneous backups ≤ 2/10;
+- MDN-lesion backups ≤ 2/10.
+
+touch_v6 scored 9 / 7 / 0 / 1.
+
+**Reported, step 41: single-cast retention with v2** (hold 0.5; cast at 6.3 / 7.6 / 8.9 s; settled rotation):
+
+| | v1 | v2 |
+|---|---|---|
+| shift 2 | 30 / 31 / 14° | 33 / 30 / 13° (retention 16–35%) |
+| shift 1 | 47 / 47 / 34° | 51 / 48 / 36° (retention 46–55%) |
+
+- **v2 barely changes the turn.** The stride rises from about 0.45 to about 0.8 segment per wave, still well below shift 2's 2 segments per wave.
+- **At v2's stride, shift 1 is about matched** (0.8 against 1 segment per wave). It keeps about half the cast angle, close to the stride-proxy result (27–45°).
+- **The turn lever remains the hand-back rate**, now with a sourced justification: hand-back should equal stride.
+  - Lahiri's "about 2 segments per wave" goes with a larval stride of about 1.6 segments; the model's stride is about 0.8.
+  - So the model-consistent hand-back is about 1 segment per wave until the stride reaches the Greaney band.
+
+### Step 30b reconciliation (30° then vs 16° now)
+
+- **The two measures differ.** Step 30b's 'run heading' was the centroid trajectory direction over 15–25 s after a register spike, with the bend still in the body. Its T5 compared that with the head angle at 15 s.
+- **Both are transient readouts.** With the bend still in the body, the centroid path curves, so the 'run heading' runs ahead of the body. That is why shift 1 'overshot' (110° run against a 53° head) and was excluded by T5.
+- **Settled measure** (rear axis after the bend has left; head = rear; 60–90 s; three cast phases; prep 8 and step 41):
+
+  | | shift 2 / 0.5 (the 30b pick) | shift 1 / 0.5 |
+  |---|---|---|
+  | settled rotation | 13–33° (v1 14–31°) | 34–51° |
+  | settled head − rear | 0° | 0° (no overshoot) |
+  | T3 (≥ 30°) | met in 2/3 phases | met in 3/3 phases |
+
+- **So step 30b's T3 PASS for the pick is not robust under a settled measure, and its exclusion of shift 1 by T5 was an artefact of the transient readout.**
+- Lahiri's "about 2 segments per wave" does match the larva, whose stride is about 1.6 segments per wave. The model strides about 0.8 segment (v2), so shift 1 is the model-consistent hand-back.
+- Step 30b's status is re-marked as **PASS under a transient measure; not robust under the settled measure.** Step 42 re-selects with the settled measure, pre-registered.
+
+## Step 42 pre-registration: turn re-calibration with the settled measure (written 2026-12-09, before any run)
+
+**Setup:**
+- brain-free, step-39 body, LIF hold;
+- identity v2 if step 41 adopts it (otherwise v1);
+- one left cast spike at 6.3 / 7.6 / 8.9 s (three wave phases);
+- 75 s run; readouts from 60–75 s (rear axis, nodes 9 → 12);
+- hash seed 0.
+
+**Grid:** shift {1, 2} × fraction {0.25, 0.5, 0.75}, at the hold current 2e-10 A.
+
+**Targets:**
+1. **T3′:** settled rear-axis rotation ≥ 30° in all three phases.
+2. **T5′:** |head − rear direction| ≤ 15° at 60–75 s (the body has come round).
+3. **T6:** net displacement over 75 s ≥ 0.5 × the no-hold control.
+4. **T7:** A27h:A1 wave count within ±1 of the control.
+
+**Pick:** among eligible settings, fraction closest to 0.5, then the shift closest to the measured stride in segments per wave (no-hold control, waves 4–5), then the larger minimum rotation.
+
+**Reported, not selected on:**
+- the repeated-cast assay (same side every 20 s, 105 s) for the pick;
+- right-cast mirror.
+
+**If adopted:** touch is re-scored (touch_v6 protocol), then the chemotaxis test on fresh seeds (step 39's pre-registered criteria, unchanged).
+
+### Step 41 result, part 2: touch C4 PASS → v2 adopted
+
+touch_v9 (touch_v6 protocol, seeds 110–119, identity v2):
+
+| condition | backups | forward resumes | displacement 0–5 s | then 5–15 s |
+|---|---|---|---|---|
+| head touch | **8/10** (≥ 5) | **6/10** (≥ 5) | −73.6 µm | +153.1 µm |
+| spontaneous | **0/10** (≤ 2) | — | +126.9 µm | +128.3 µm |
+| MDN lesion | **1/10** (≤ 2) | — | +67.2 µm | +163.8 µm |
+
+- **All four criteria are met** (touch_v6: 9 / 7 / 0 / 1). MDN fires 2 spikes per touch and there are no slides.
+- Pre-touch forward displacement rises from 71.5 to 93.3 µm per 5 s, consistent with the longer stride.
+- **C1–C4 all PASS, so per the pre-registered rule identity v2 becomes the MuJoCo default** (`steering.py`).
+- The touch shuffles (fits 1–3, v2) are running as the step's control.
+
+**Step 41 shuffle controls** (touch_v9, v2, seeds 110–119; touch shuffles are MDN-lesion-free, so the criteria checked are head-touch backups, forward resumes and spontaneous backups):
+
+| connectome | head-touch backups | forward resumes | spontaneous backups | pre-touch forward (µm / 5 s) |
+|---|---|---|---|---|
+| intact | 8/10 | 6/10 | **0/10** | 93.3 |
+| shuffle 1 | 5/10 | **4/10** ✗ | 1/10 | 26.2 |
+| shuffle 2 | 7/10 | 6/10 | **3/10** ✗ | 66.3 |
+| shuffle 3 | **4/10** ✗ | **3/10** ✗ | 2/10 | 51.8 |
+
+- **No shuffle meets all touch_v5 criteria; the intact connectome does.** The pattern is the same as touch_v6: the backup is partly nerve-cord driven, while the intact brain adds faster crawling (1.4–3.6× the shuffles) and no spontaneous reversals.
+- **Step 41 is complete:** C1–C4 PASS, the shuffle control behaves as before, and v2 is the default.
+
+### Scorecard S3 (reverse crawl), first measurement (touch_v9 intact, v2, 8 backup runs)
+
+- **Each touch-evoked backup is 2 backward waves** (A18b:A1 and A18b:A6 fire twice in every run). Displacement over 0–5 s is −36 to −160 µm (median −101), i.e. about 18–80 µm per backward wave.
+- **Mean reverse speed over 0–5 s:** 7–32 µm/s (median 20). This is a lower bound, because the backup ends before 5 s in some runs. The peak-speed readout (55–261 µm/s) is a transient of head swing and back-slip and is not a crawl speed.
+- **Heckscher 2012 L1 reverse:** 21.2–88.0 µm/s (62.3 ± 21.3), with stride period 1.2–3.3 s and reverse slower than forward.
+- **S3: below or at the lower edge of the band (lower bound), so FAIL / unresolved.** A proper reading needs backward-wave timing (period) and per-wave stride from a time series. The reverse/forward ratio cannot be judged: forward is 18.7 µm/s pre-touch, so reverse ≈ forward here, whereas L1 reverse ≈ 0.7 × forward.
+
+### Step 42 result: shift 1 eligible, shift 2 not; pick = fraction 0.5, shift 1 (`tools/calibrate_turn_settled_v42.py`, identity v2)
+
+No-hold control: net 1049 µm in 75 s, 14 waves, stride 0.8 segment per wave (waves 4–5).
+
+| shift / fraction | settled rotation at cast 6.3 / 7.6 / 8.9 s | head − rear | T3′ | eligible |
+|---|---|---|---|---|
+| 1 / 0.25 | 44.5 / 40.7 / 31.0° | ≤ 0.5° | ✓ | yes |
+| **1 / 0.5** | **50.5 / 48.2 / 35.7°** | ≤ 0.5° | ✓ | **yes (pick)** |
+| 1 / 0.75 | 47.9 / 47.0 / 37.7° | ≤ 0.5° | ✓ | yes |
+| 2 / 0.25 | 27.2 / 22.5 / 10.4° | ≤ 0.4° | ✗ | no |
+| 2 / 0.5 (the old pick) | 32.8 / 29.8 / 12.7° | ≤ 0.5° | ✗ | no |
+| 2 / 0.75 | 31.5 / 29.8 / 16.3° | ≤ 0.4° | ✗ | no |
+
+- **Every setting met T5′, T6 and T7:**
+  - T5′: the body fully comes round (head − rear ≤ 0.5°);
+  - T6: net 809–1088 µm against 525 µm needed;
+  - T7: 14 waves in every run.
+- **T3′ separates the shifts:** shift 2 fails at the late cast phase (10–16°).
+- **Pick by the rule:** fraction 0.5, shift 1, which is also the shift closest to the 0.8-segment stride. One cast keeps 36–51° of a 78–94° head sweep (retention 46–54%).
+- The control's stride declines after wave 9 (from about 86 to 48–59 µm). It is reported here, not yet explained.
+
+## Step 43 pre-registration: chemotaxis with identity v2 and the step-42 turn (written 2026-12-09, before any run)
+
+Script: `chemo_v17/run.sh`.
+
+**Setup:**
+- exactly step 39's chemo_v16 BODY, with `--turn-hold-shift 1` (fraction 0.5 unchanged; identity v2 is now the default);
+- g ∈ {0.9e-11, 1.0e-11};
+- **fresh seeds 124–127:** 4 bearings × 120 s per g;
+- gate-off pairs on seeds 124–125;
+- hash seed pinned.
+
+**Criteria per g, unchanged from step 39:**
+- H1: mean NI > 0.15;
+- P1: NI above the gate-off pair in at least 5 of 6 non-0° pairs;
+- L1: late |bearing| < 45° in at least 9 of 12 non-0° runs.
+- **PASS = H1 and P1 and L1.** A pass in one cell goes to confirmation seeds first.
+
+**Also reported:**
+- NI by bearing;
+- cast spikes at 0° vs 180°;
+- the repeated-cast assay for the pick.
+
+**Order:** touch is re-scored on this body afterwards (touch_v10, chemo body with shift 1, touch_v6 protocol), because two runs at once would exceed the CPU budget. The order does not affect either result.
+
+**Reported, step 43: repeated-cast assay for the step-42 pick** (v2, fraction 0.5, shift 1; same-side cast every 20 or 25 s; isolated, perfect decisions):
+
+| cadence | rotation at 30 / 60 / 100 s | at 105 s | net µm |
+|---|---|---|---|
+| every 20 s | 15 / 53 / 71° | 80° | 529 |
+| every 25 s | 24 / 43 / 71° | 80° | 744 |
+| (v1, shift 1, every 20 s, prep) | 16 / 62 / 104° | 116° | 555 |
+
+- **Even with perfect same-side decisions, the pick turns only about 71° by 100 s,** below the about 135° the L1 criterion needs from 180°. It is lower than v1 at shift 1 (104°). The cause is not yet known; candidates are the late-run stride decline and overlapping bends (a shift-1 bend takes about 6 waves to leave).
+- **Prediction for step 43:** L1 likely fails on the 180° runs. The isolated assay has under-represented closed-loop turning before (seed 5 turned 91° with 11/27 consistent decisions), so the result decides.
+
+### Step 43 diagnostic: the late stride decline is body creep, not the neurons
+
+**The observation (brain-free 75 s crawl):**
+- v1 stride is 70 → 47 µm over waves 1–4, then flat at about 44 µm.
+- v2 stride is 72 → 93 µm, stays at 81–93 µm through wave 9, then falls to 48–59 µm.
+- **C1 measured only waves 4–5**, so its 87 µm is the early v2 stride, not a steady state.
+
+**Neural drive is constant.** Per 5 s window, the peak activation of A4 VL1, VL3 and DA1 is 0.968 in every window from 5 to 75 s, and the A4 contraction peak is also 0.968.
+
+**The body creeps shorter:**
+- Maximum body length per 5 s window falls steadily: 1290 → 1191 → 1137 → 1104 (25–30 s) → 1080 (40–45 s) → 1047 µm (70–75 s), about 1.5 µm/s.
+- Minimum body length falls in parallel: 1098 → 999 µm.
+- v1 creeps at the same rate (1121 vs v2 1113 µm at 20–25 s).
+- Centroid advance per 5 s in v2 falls with it: 138 → 86 → 58 → 46 µm.
+
+**Mechanism (candidate):**
+- The segment's standard linear solid (Sun et al.) has a Maxwell arm with τ = c/k2 ≈ 45 s.
+- Repeated contractions slowly relax that arm in compression, so the resting length the segment returns to drifts shorter.
+- Sun et al. measured the solid in extension only, and name the asymmetry between extension and compression as a likely error (see "Problem" above).
+- Real L1 larvae do not shorten by about 20% over a minute of crawling. The creep is a body-model defect, not a behaviour.
+
+**Consequences:**
+- **Scorecard S2:** v2's steady stride is about 50 µm late in a run, not 87. S2 stays FAIL, and the 87 µm is marked as early-run only.
+- **Step 42:** its stride-matched shift was computed from waves 4–5, i.e. 0.8 segment per wave. The late-run stride is about 0.45 segment per wave, which is closer to shift 1 than to shift 2, so the pick stands. Step 42 is not rescored.
+- **The repeated-cast deficit** (71° vs 104° in v1) occurs in the creeping part of the run; the link is not yet tested.
+- **Step 43 is unaffected** as a test: it runs this body as it is, with its criteria unchanged.
+
+**Next (after step 43, to be pre-registered separately):** make the body length stationary. Candidates are the compression-side relaxation and a restoring term, constrained by Greaney's L1 segment kinematics.
+
+**Creep test (diagnostic only, not an adoption):** the same 75 s brain-free v2 crawl, but with `c_n_s_per_m = 1e9`, so the Maxwell arm never relaxes.
+
+| | wave strides 1–13 (µm) | net in 75 s |
+|---|---|---|
+| default (c = 973, τ ≈ 45 s) | 72, 93, 89, 86, 86, 93, 84, 81, 59, 58, 55, 51, 48 | 1049 µm |
+| c = 1e9 (no relaxation) | 72, 95, 90, 88, 85, 94, 85, 88, 86, 85, 86, 86, 85 | 1261 µm |
+
+- **The decline disappears** when the Maxwell arm cannot relax: the stride holds at 85–88 µm through all 13 waves.
+- **The early waves are unchanged** (72–95 µm in both runs), because τ ≈ 45 s is far longer than a 5 s wave, so the arm is already effectively rigid within a wave.
+- **So the late decline is the SLS Maxwell arm relaxing under cyclic compression.**
+- **Fix candidates for the body step after step 43** (to be pre-registered there; Greaney L1 kinematics as the bar):
+  - no Maxwell relaxation while a segment is compressed;
+  - a larger c;
+  - a slow restoring term that leaves per-wave contraction free (the hydrostatic term was dropped because it opposes contraction itself).
+
+**Correction (step 41 adoption):** the claim "full test suite passes" in commit d193884 was not verified. The suite's exit code was hidden by a pipe into `tail`, and `test_mujoco_engine_uses_v1_map_and_mujoco_proprioception` still expected the 336 v1 mappings. The test is now `..._uses_v2_map_...` and expects 348. With that change the full suite passes (pytest exit 0, checked directly).
+
+### Step 43 result: FAIL in both cells; worse than step 39 on H1
+
+| | g 0.9e-11 | g 1.0e-11 | step 39 (0.9 / 1.0) |
+|---|---|---|---|
+| H1 mean NI (need > 0.15) | 0.091 ✗ | 0.090 ✗ | 0.120 / 0.135 |
+| P1 intact > gate-off (need ≥ 5/6) | 5/6 ✓ | 5/6 ✓ | 6/6 / 6/6 |
+| L1 late \|bearing\| < 45° (need ≥ 9/12) | 4/12 ✗ | 6/12 ✗ | 6/12 / 5/12 |
+| NI 0° / 90° / 180° / 270° | 0.145 / 0.072 / 0.059 / 0.088 | 0.104 / 0.108 / 0.050 / 0.098 | 0.157 / 0.166 / 0.020 / 0.139 (0.9) |
+| 180° runs reaching late \|b\| < 45° | 0/4 | 1/4 (seed 124, 40°) | — |
+| cast spikes per run, 0° vs 180° | 74 vs 109 | 122 vs 150 | 111 vs 152 / 146 vs 214 |
+
+Gate-off pairs: NI 0.80 / 0.85 at 0°, never turning.
+
+**Reading:**
+- **Step 43 does not rescue chemotaxis.** Shift 1 + v2 does not raise the 180° rate (0/4 and 1/4 runs turn around). H1 is lower than step 39's, but on different seeds and with two factors changed (identity v1 → v2, shift 2 → 1), so the drop is not attributable to either. A paired run of the old body on seeds 124–127 would need an explicit `--neural-muscle-identity v1`: every older `run.sh` now silently runs v2, the default since d193884.
+- **The NI loss is broad, not only at 180°:** 0° NI is 0.10–0.15 against a gate-off 0.80–0.85, while late |bearing| at 0° is mostly 9–32°. That a stronger retained turn costs more heading per cast is a hypothesis, not tested here. The 0° decomposition below separates the candidates.
+- **Turn suppression going up the gradient is still weak:** 180° runs carry only 1.2–1.5× the cast spikes of 0° runs.
+- **Seed 126** drives MDN about 3× the other seeds (550–1160 spikes per 30 s) in every bearing and both cells. This is a per-seed brain state; it is noted here, not excluded.
+- **Step 39 stays FAIL and step 43 is FAIL.** Per the pre-registration, nothing is adopted. Shift 1 remains only the step-42 brain-free pick.
+
+- **Touch_v10 is not run:** nothing was adopted, so the touch re-score that step 43's pre-registration scheduled "afterwards" no longer applies.
+
+### Step 43 diagnostic: 0° runs decomposed (existing chemo_v16 and chemo_v17 JSON; no new runs)
+
+0° is the best-case bearing, but its NI (0.05–0.30) bounds H1. Per run, against the gate-off pairs:
+
+| | up-gradient displacement in 120 s | 1 s path / net | forward waves | up-gradient per wave | bent > 30° | mean \|bearing\| |
+|---|---|---|---|---|---|---|
+| gate off (4 runs) | 1937–2218 µm | 1.1–1.3 | 23–24 | 81–97 µm | 0% | 0° |
+| step 39, intact (8 runs) | 490–793 µm | 3.3–10.5 | 21–24 | 20–35 µm | 34–51% | 8–22° |
+| step 43, intact (8 runs) | 257–1215 µm | 4.2–14.1 | 17–24 | 11–53 µm | 39–62% | 11–25° |
+
+**Reading:**
+- **Heading is not the problem at 0°:** the mean |bearing| stays at 8–25°.
+- **The wave count is not the problem either:** intact runs make 17–24 waves, against 23–24 with the gate off.
+- **The loss is in what each wave buys:** each wave gains about 1/3 of the gate-off advance up the gradient, and the path is 3–10× the net. Both come from casting, because the body is bent over 30° for 34–62% of the time **while already heading up-gradient**.
+- The two factors multiply out to the observed NI: about 0.33 × (1.2 / 3–10) × 0.85 ≈ 0.03–0.11 (observed 0.05–0.30).
+- **The binding lever for H1 is the cast rate going up-gradient,** i.e. turn suppression while the odour rises. Real L1/L3 larvae suppress turning up-gradient (Gomez-Marin 2011: 81.6% of turns start down-gradient). Here, 180° runs carry only 1.2–1.5× the cast spikes of 0° runs.
+- **Turn mechanics (steps 40–43) cannot raise H1.** That line is closed for chemotaxis. Shift and fraction variants are not run again for H1.

@@ -28,6 +28,9 @@ ZARIN_SNAPSHOT_PATH = ROOT / "data" / "neuromuscular" / "zarin_2019_catmaid_snap
 OUTPUT_V1_PATH = (
     ROOT / "data" / "neuromuscular" / "l1_neural_muscle_identity_v1.json"
 )
+OUTPUT_V2_PATH = (
+    ROOT / "data" / "neuromuscular" / "l1_neural_muscle_identity_v2.json"
+)
 SEGMENTS = ("A1", "A2", "A3", "A4", "A5", "A6")
 # muscles without attachment coordinates in the A1 hemisegment geometry (M25 VT1
 # is absent from A1, the reference segment), so no body can apply their force
@@ -316,6 +319,115 @@ def compile_mapping_v1() -> dict[str, Any]:
     }
 
 
+def compile_mapping_v2() -> dict[str, Any]:
+    """v1 plus type-Is motor neurons for muscles that have no Ib class.
+
+    Zarin et al. 2019 Table 1 lists M12 (VL1) under MN12 (type III) and the
+    broad type-Is neuron MNISNb/d-Is (RP5) only, so v1 leaves VL1 undriven.
+    v2 maps every such muscle to its Table 1 type-Is class: A1 from the
+    reconstructed neurons (MEASURED_PUBLISHED), A2-A6 one derived node per
+    class and side (ANATOMY_DERIVED). Muscles that already have an Ib source
+    keep it (one source per fiber); Is co-innervation of Ib muscles and type
+    II/III neurons are still not mapped (step 41).
+    """
+    v1 = compile_mapping_v1()
+    table = _load(ZARIN_TABLE_PATH)
+    snapshot = _load(ZARIN_SNAPSHOT_PATH)
+    atlas = _load(ATLAS_PATH)
+    template = {str(item["number"]): item for item in atlas["muscles"]}
+    neurons: dict[str, dict[str, tuple[str, str]]] = {}
+    for neuron in snapshot["neurons"]:
+        name = (neuron.get("neuron_name") or "").strip()
+        if not name:
+            continue
+        cls = name.split()[0]
+        suffix = name[-3:]
+        side = {"l": "left", "r": "right"}[suffix[-1]]
+        neurons.setdefault(cls, {})[side] = (neuron["neuron_id"], suffix[:2])
+    mapped_numbers = {item["muscle"]["number"] for item in v1["mappings"]}
+    is_class_by_number: dict[str, str] = {}
+    for row in table["rows"]:
+        if row["synapse_type"] != "Is":
+            continue
+        for number, synonym, _ in row["targets"]:
+            number = str(number)
+            if template[number]["synonym"] != synonym:
+                raise ValueError(f"Table 1 synonym mismatch for M{number}")
+            if number not in mapped_numbers and number not in NO_ATTACHMENT_MUSCLES:
+                is_class_by_number.setdefault(number, row["class_id"])
+    a1_missing = {str(n) for n in atlas["scope"]["A1_missing_muscles"]}
+    added: list[dict[str, Any]] = []
+    for segment in SEGMENTS:
+        for side in ("left", "right"):
+            for number in sorted(is_class_by_number, key=int):
+                if segment == "A1" and number in a1_missing:
+                    continue
+                cls = is_class_by_number[number]
+                skid, seg_code = neurons[cls][side]
+                muscle = template[number]
+                if segment == "A" + seg_code[1]:
+                    source = f"motor_identity:{skid}:{side}"
+                    role, provenance = "observed_motor_identity_to_named_muscle", "MEASURED_PUBLISHED"
+                else:
+                    source = f"derived_motor_identity:{segment}:{side}:{cls}"
+                    role, provenance = "derived_motor_identity_to_named_muscle", "ANATOMY_DERIVED"
+                added.append(
+                    {
+                        "source_node_id": source,
+                        "fiber_id": _fiber_id(segment, side, number, muscle["synonym"]),
+                        "segment": segment,
+                        "side": side,
+                        "muscle": {
+                            "number": number,
+                            "synonym": muscle["synonym"],
+                            "spatial_group": muscle["spatial_group"],
+                        },
+                        "motor_class": cls,
+                        "mapping_role": role,
+                        "mapping_provenance": provenance,
+                    }
+                )
+    mappings = list(v1["mappings"]) + added
+    fiber_ids = [item["fiber_id"] for item in mappings]
+    if len(fiber_ids) != len(set(fiber_ids)):
+        raise ValueError("v2 mapping must be one source per fiber")
+    observed = sum(item["mapping_provenance"] == "MEASURED_PUBLISHED" for item in mappings)
+    summary = dict(v1["summary"])
+    atlas_fibers = summary["atlas_fibers"]
+    summary.update(
+        {
+            "mapped_unique_fibers": len(set(fiber_ids)),
+            "unmapped_fibers": atlas_fibers - len(set(fiber_ids)),
+            "unmapped_muscles": sorted(set(summary["unmapped_muscles"]) - set(is_class_by_number), key=int),
+            "observed_identity_mappings": observed,
+            "derived_identity_mappings": len(mappings) - observed,
+            "total_identity_mappings": len(mappings),
+            "is_motor_classes": len(set(is_class_by_number.values())),
+            "is_mapped_muscles": sorted(is_class_by_number, key=int),
+        }
+    )
+    return {
+        **v1,
+        "model_id": "dmel_l1_neural_muscle_identity_v2",
+        "sources": list(v1["sources"])
+        + [
+            {
+                "source_id": table["source_id"],
+                "local_artifact": str(ZARIN_TABLE_PATH.relative_to(ROOT)),
+                "used_for": "type-Is classes for muscles without an Ib class (M12 VL1 <- MNISNb/d-Is RP5)",
+                "provenance": "MEASURED_PUBLISHED",
+            }
+        ],
+        "summary": summary,
+        "mappings": mappings,
+        "limitations": [
+            "Type Ib motor neurons for all Ib muscles; type Is (MNISNb/d-Is, RP5) only for muscles without an Ib class (M12 VL1). Is co-innervation of Ib muscles and type II/III neurons are not mapped.",
+        ]
+        + [x for x in v1["limitations"] if not x.startswith(("Only type Ib", "M12 (VL1)"))]
+        + ["M25 (VT1) has no attachment coordinates (absent from A1) and is unmapped."],
+    }
+
+
 def render_mapping() -> str:
     return json.dumps(compile_mapping(), indent=2, ensure_ascii=False) + "\n"
 
@@ -324,17 +436,21 @@ def render_mapping_v1() -> str:
     return json.dumps(compile_mapping_v1(), indent=2, ensure_ascii=False) + "\n"
 
 
+def render_mapping_v2() -> str:
+    return json.dumps(compile_mapping_v2(), indent=2, ensure_ascii=False) + "\n"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Compile neural-output to named-muscle identity mappings"
     )
-    parser.add_argument("--version", choices=("v0", "v1"), default="v0")
+    parser.add_argument("--version", choices=("v0", "v1", "v2"), default="v0")
     parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args(argv)
     if args.output is None:
-        args.output = OUTPUT_PATH if args.version == "v0" else OUTPUT_V1_PATH
-    rendered = render_mapping() if args.version == "v0" else render_mapping_v1()
+        args.output = {"v0": OUTPUT_PATH, "v1": OUTPUT_V1_PATH, "v2": OUTPUT_V2_PATH}[args.version]
+    rendered = {"v0": render_mapping, "v1": render_mapping_v1, "v2": render_mapping_v2}[args.version]()
     if args.check:
         if not args.output.exists() or args.output.read_text(encoding="utf-8") != rendered:
             print(f"generated neural-muscle identity mapping is stale: {args.output}")

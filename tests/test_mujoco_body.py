@@ -154,7 +154,7 @@ def test_v1_motor_map_covers_every_ib_motor_neuron_once_per_fiber():
     assert {"DA", "VL", "VO", "VA", "LT"} <= groups
 
 
-def test_mujoco_engine_uses_v1_map_and_mujoco_proprioception():
+def test_mujoco_engine_uses_v2_map_and_mujoco_proprioception():
     from oraclarva.mujoco_body import MujocoSteeringBody
     from oraclarva.steering import AxialSteeringLarva, cast_body_config
 
@@ -163,7 +163,7 @@ def test_mujoco_engine_uses_v1_map_and_mujoco_proprioception():
     larva = AxialSteeringLarva(config)
     assert isinstance(larva.body, MujocoSteeringBody)
     assert larva.transducer.body is larva.body
-    assert len(larva.axial.projection.mappings) == 336
+    assert len(larva.axial.projection.mappings) == 348  # v2 default since step 41
     # muscle activation rises at the rate calibrated on this body (step 7)
     from oraclarva.axial import load_axial_locomotion_config
     from oraclarva.mujoco_body import MUSCLE_RISE_TAU_SCALE
@@ -184,3 +184,22 @@ def test_thoracic_homolog_option_adds_the_a1_pattern_only_when_asked():
     assert any(not f.inert for f in thoracic)
     # default body keeps the atlas scope (A1-A6)
     assert not any(f.fiber_id.startswith("T") for f in MujocoLarvaBody().fibers)
+
+
+def test_compression_relaxation_off_stops_creep_under_held_contraction():
+    """Step 43 diagnostic: with the Maxwell arm relaxing in compression, a
+    segment held contracted keeps a shortened set after release; with
+    compression_relaxation=False it returns towards rest."""
+    out = {}
+    for relax in (True, False):
+        body = _settled(MujocoBodyParameters(compression_relaxation=relax, c_n_s_per_m=50.0))
+        rest = body.segment_lengths_m()[6]
+        body.set_fiber_activations({i: 1.0 for i in _ids(body, "A3:")})
+        for _ in range(3000):
+            body.step(1e-3)
+        body.set_fiber_activations({i: 0.0 for i in _ids(body, "A3:")})
+        for _ in range(200):
+            body.step(1e-3)
+        out[relax] = body.segment_lengths_m()[6] / rest
+    assert out[False] > out[True] + 0.01
+    assert out[False] > 0.97

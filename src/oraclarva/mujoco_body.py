@@ -87,6 +87,11 @@ class MujocoBodyParameters:
     # segment can push fluid into its neighbours. 1.0 = symmetric (Sun's
     # assumption); the v1 value is calibrated on L1 contraction amplitude.
     compression_stiffness_scale: float = 0.3
+    # If False, the Maxwell arm does not relax while a segment is shorter than
+    # rest. Sun et al. measured relaxation (tau = c/k2 ~ 45 s) only in
+    # extension; with relaxation in compression, cyclic crawling contractions
+    # make the body creep shorter (~20% over 75 s; step 43 diagnostic).
+    compression_relaxation: bool = True
     # extra axial damping on the slide joint (N s/m), numerical floor
     axial_damping_n_s_per_m: float = 0.01
     # bending: torque stiffness = bend_stiffness_scale * k1 * r^2 (N m/rad).
@@ -528,7 +533,8 @@ class MujocoLarvaBody:
             q = d.qpos[self._ax_qpos[i]]  # < 0: segment shorter than rest
             k2_eff = k2 if q >= 0.0 else k2 * p.compression_stiffness_scale
             # dF/dt = k2 * v - (k2 / c) * F   (exact decay for the relaxation part)
-            self._maxwell[i] = self._maxwell[i] * decay + k2_eff * v * dt
+            relax = decay if (q >= 0.0 or p.compression_relaxation) else 1.0
+            self._maxwell[i] = self._maxwell[i] * relax + k2_eff * v * dt
             d.qfrc_passive[dof] -= self._maxwell[i]
             if q < 0.0 and soft != 0.0:
                 # the joint spring applies -k1 q; in compression it should be

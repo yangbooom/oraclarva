@@ -101,6 +101,8 @@ def make_larva(args, lesion_circuit_node_ids=()):
             axial["sez_dn1_tonic_fraction"] = args.get("pdm_tonic_fraction", 0.0)
         currents["descending:SEZ-DN1"] = args["sez_current_a"]
     axial.update(args.get("axial_params") or {})
+    if args.get("neural_muscle_identity"):
+        axial["neural_muscle_identity"] = args["neural_muscle_identity"]
     if args.get("touch_onset_s") is not None:
         # body touch pulses (anterior / posterior) start here instead of t = 0
         axial["touch_onset_s"] = args["touch_onset_s"]
@@ -210,6 +212,7 @@ def add_body_args(parser):
     parser.add_argument("--pdm-tonic-tau-s", type=float, default=0.0, help="slow PDM-DN tonic-subtraction interneuron onto SEZ-DN1 and the cast neurons: integration time (0 = off)")
     parser.add_argument("--pdm-tonic-fraction", type=float, default=0.0, help="fraction of the steady PDM-DN drive the tonic-subtraction interneuron cancels")
     parser.add_argument("--mujoco-param", action="append", default=[], metavar="NAME=VALUE", help="mujoco body: override a MujocoBodyParameters field (number), e.g. free_lateral_head_nodes=0")
+    parser.add_argument("--neural-muscle-identity", choices=("v1", "v2"), default=None, help="MuJoCo body: neural-muscle identity (v1 = Ib only, default; v2 adds type-Is RP5 -> VL1, step 41)")
     parser.add_argument("--axial-param", action="append", default=[], metavar="NAME=VALUE", help="axial circuit: override a parameter (number), e.g. backward_dorsal_motor_delay_s=0.35")
     parser.add_argument("--thoracic-forward-wave", action="store_true", help="mujoco body + thoracic homolog: derived T3/T2 premotor chain joins the forward wave (step 30)")
     parser.add_argument("--turn-hold-current-a", type=float, default=0.0, help="turn hold (src/oraclarva/turn_hold.py): current per hold gate onto its hemisegment MNs; 0 = off")
@@ -247,6 +250,7 @@ def body_params(args):
         "turn_hold_shift": int(getattr(args, "turn_hold_shift", 2)),
         "turn_hold_fraction": float(getattr(args, "turn_hold_fraction", 1.0)),
         "turn_hold_model": str(getattr(args, "turn_hold_model", "register")),
+        "neural_muscle_identity": getattr(args, "neural_muscle_identity", None),
         "axial_params": {k: float(v) for k, v in (x.split("=", 1) for x in getattr(args, "axial_param", None) or [])},
         "mujoco_params": {k: (int(v) if v.lstrip("-").isdigit() else float(v)) for k, v in (x.split("=", 1) for x in args.mujoco_param)},
         "pdm_tonic_fraction": args.pdm_tonic_fraction,
