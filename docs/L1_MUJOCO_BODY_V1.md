@@ -2736,3 +2736,16 @@ Readouts:
   1. wire RP5 from its own premotor inputs where those neurons are modelled;
   2. failing that, give it the drive of the most similar Ib neuron (MN30 RP4 or MN6/7 RP3), marked MODEL_ASSUMPTION.
 - The +42% stride from driving VL1 is an estimate under the VL2-timing proxy. Ventral MNs in one segment share the segment's wave timing in this model, so the timing error is probably small, but the gain is unknown.
+
+**Cast phase.** One cast at 6.3 / 7.6 / 8.9 s, i.e. at different points of the wave cycle; prep 8 used 5.0 s. Settled rotation (head = rear) and its retention relative to the cast peak:
+
+| condition | cast peak | settled rotation | retention |
+|---|---|---|---|
+| delay 0.59, shift 2 (current) | +91 / +90 / +76° | 30 / 31 / 14° | 18–34% |
+| delay 0.59, shift 1 | +91 / +90 / +76° | 47 / 47 / 34° | 45–52% |
+| delay 0.3, shift 2 (stride proxy) | +91 / +81 / +72° | 45 / 45 / 27° | 38–56% |
+| (prep 8, cast at 5.0 s) current / shift 1 / delay 0.3 | +58 / +55 / +89° | 16 / 37 / 44° | 28 / 67 / 50% |
+
+- **The cast peak depends on phase:** 58–91°. At 5.0 s the wave was at A1 and the cast was smaller.
+- **Across phases, shift 1 at the current stride keeps as much as the stride proxy at shift 2** (34–47° against 27–45°). The current setting keeps 14–31°.
+- So **the single-cast turn depends on hand-back vs stride, not on the stride per se.** Matching the shift to the current stride works as well as raising the stride. The repeated-cast ceiling still differs, though: shift 1 bends need about 6 waves to leave, and its 20 s-cadence ceiling was 104° against 149°.
