@@ -2676,3 +2676,32 @@ The neural muscle drive is fine in amplitude (peak 0.97, duty 34–42% as Greane
 - unchanged period;
 - touch_v8 re-score;
 - single-cast retention and the repeated-cast assay (reported).
+
+**Stride decomposition, completed.** Replay from t = 0 of the recorded neural fiber activations; steady stride is wave 4–5, in µm per wave.
+
+| replay | steady stride |
+|---|---|
+| neural, exact | 46 |
+| + VL1 driven (= VL2) | 86 |
+| + VL1, thorax (T2/T3) off | 101 |
+| + VL1, waveform re-shaped to the calibrated first-order kinetics (neural on/off times, rise τ × 0.5, decay τ) | 136 |
+| + VL1, re-shaped, thorax off | 149 |
+| step-23 test wave (Greaney timing, A6–A1) | 165 |
+
+**The neural timing is fine:** with the calibrated waveform the neural on/off times give 149 µm, near the test wave. The gap is three factors:
+1. **VL1 undriven:** ×1.9. Fix with the type-Is motor neuron RP5 (connectome).
+2. **Activation waveform:** ×1.5–1.6. The event-driven muscle activation rises fast to about 0.4 and then creeps to 0.97 over about 2 s. The body was calibrated with first-order kinetics (rise τ × 0.5 ≈ 0.33–0.39 s) that reach about 0.9 within about 0.8 s. The event model (`muscle_event_excitation` 1500, excitation τ 0.25 s, motor-neuron spike rate) does not reproduce the kinetics the body was fitted with.
+3. **Thorax in the wave:** ×1.1–1.2, as step 28 found (157 → 146).
+
+Factors 1 and 2 together bring the neural stride from about 46 to about 136–149 µm (Greaney 140–179). They are both drive-side and connectome- or kinetics-grounded, with no body change.
+
+**Plan, step 41 (to pre-register):**
+- **41a.** Type-Is motor neurons drive their Table 1 targets, at minimum RP5 → VL1.
+- **41b.** Event-driven muscle activation matched to the calibrated first-order kinetics. Check the motor-neuron spike rate and per-event excitation against the step-7 kinetics fit (Greaney shortening rates), not against stride.
+
+Readouts:
+- crawl stride and speed (Greaney band, per body length);
+- period;
+- segment shortening rates (step 7 held-out bands);
+- touch_v8;
+- single-cast retention and the repeated-cast assay (reported).
