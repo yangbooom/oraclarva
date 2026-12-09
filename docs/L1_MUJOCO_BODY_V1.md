@@ -3333,3 +3333,18 @@ With the balanced background, all 6 runs have NI 0.17–0.42, and both 180° run
 - At 3e-11 it sharpens 90° but loses the 180° turnarounds.
 - At 1e-10 the steering-DN drive itself starts casts (314–695 spikes) and navigation collapses.
 - Dropped. The step-47 configuration (b 0) stays the best.
+
+### Step 49 pilot: hold fraction on the step-47 setup (train seeds 4–7, bearings 90/180, 120 s; not a test)
+
+| fraction | 90° late \|b\| (seeds 4–7) | 180° late \|b\| | < 45° | mean NI | cast spikes per run |
+|---|---|---|---|---|---|
+| 0.25 | 164 / 15 / 9 / 18 | 157 / 60 / 138 / 100 | 3/8 | 0.074 | 8–122 |
+| 0.5 (step 47) | 145 / 106 / 41 / 13 | 67 / 18 / 42 / 130 | 4/8 | 0.108 | 8–122 |
+| 0.75 | 127 / 14 / 10 / 7 | 91 / 9 / 170 / 95 | 4/8 | 0.180 | 8–92 |
+
+**Conclusion:**
+- **The hold fraction is not the lever:** every fraction gives 3–4 of 8.
+- **The seed decides more than the fraction does.** Seed 4 casts only 8–13 times per run and fails at 90° in every cell. Cast counts span 8–122 by seed.
+- **The per-individual PDM-DN baseline (sign realizations) again sets the cast rate.** With the balanced background, low-baseline seeds cast too rarely to steer.
+- Step 47's 7/12 on seeds 132–135 is therefore partly a property of those seeds.
+- **Next lever:** the per-individual cast rate. Tonic subtraction (step 48a) cancels the mean but did not help. A gain on the cast drive that scales with the individual's PDM-DN level is untested.
