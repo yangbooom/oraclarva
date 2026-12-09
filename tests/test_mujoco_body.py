@@ -154,7 +154,7 @@ def test_v1_motor_map_covers_every_ib_motor_neuron_once_per_fiber():
     assert {"DA", "VL", "VO", "VA", "LT"} <= groups
 
 
-def test_mujoco_engine_uses_v1_map_and_mujoco_proprioception():
+def test_mujoco_engine_uses_v2_map_and_mujoco_proprioception():
     from oraclarva.mujoco_body import MujocoSteeringBody
     from oraclarva.steering import AxialSteeringLarva, cast_body_config
 
@@ -163,7 +163,7 @@ def test_mujoco_engine_uses_v1_map_and_mujoco_proprioception():
     larva = AxialSteeringLarva(config)
     assert isinstance(larva.body, MujocoSteeringBody)
     assert larva.transducer.body is larva.body
-    assert len(larva.axial.projection.mappings) == 336
+    assert len(larva.axial.projection.mappings) == 348  # v2 default since step 41
     # muscle activation rises at the rate calibrated on this body (step 7)
     from oraclarva.axial import load_axial_locomotion_config
     from oraclarva.mujoco_body import MUSCLE_RISE_TAU_SCALE

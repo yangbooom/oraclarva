@@ -2985,3 +2985,5 @@ Script: `chemo_v17/run.sh`.
   - no Maxwell relaxation while a segment is compressed;
   - a larger c;
   - a slow restoring term that leaves per-wave contraction free (the hydrostatic term was dropped because it opposes contraction itself).
+
+**Correction (step 41 adoption):** the claim "full test suite passes" in commit d193884 was not verified. The suite's exit code was hidden by a pipe into `tail`, and `test_mujoco_engine_uses_v1_map_and_mujoco_proprioception` still expected the 336 v1 mappings. The test is now `..._uses_v2_map_...` and expects 348. With that change the full suite passes (pytest exit 0, checked directly).
