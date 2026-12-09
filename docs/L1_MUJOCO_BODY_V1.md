@@ -3027,3 +3027,31 @@ Gate-off pairs: NI 0.80 / 0.85 at 0°, never turning.
 - The two factors multiply out to the observed NI: about 0.33 × (1.2 / 3–10) × 0.85 ≈ 0.03–0.11 (observed 0.05–0.30).
 - **The binding lever for H1 is the cast rate going up-gradient,** i.e. turn suppression while the odour rises. Real L1/L3 larvae suppress turning up-gradient (Gomez-Marin 2011: 81.6% of turns start down-gradient). Here, 180° runs carry only 1.2–1.5× the cast spikes of 0° runs.
 - **Turn mechanics (steps 40–43) cannot raise H1.** That line is closed for chemotaxis. Shift and fraction variants are not run again for H1.
+
+## Step 44 prep: where do the up-gradient casts come from? (diagnostics, no model change)
+
+**1. Gate-off runs carry the direction signal; casting erases it.** PDM-DN mean (Hz), from the existing JSON:
+
+| | 0° | 180° |
+|---|---|---|
+| gate off, straight crawl (seeds 120, 121, 124, 125) | 3.5–5.7 | 6.4–9.0 |
+| intact, g 0.9e-11 (step 43, seeds 124–127) | 4.2–5.4 | 4.6–5.4 |
+
+- Gate-off runs have 0 cast spikes, so the background noise alone never casts.
+- At 180°, casting pulls PDM-DN down: a sweep that rises suppresses it to about 0.9 Hz.
+- At 0°, intact PDM-DN sits at its up-run level, yet the larva casts 74–122 spikes per run.
+
+**2. Brain-only replays rule out the stop-go stride and the head's retreat** (`probe_pdm_transfer` setup, train seeds 0–3, 60 s, no cast noise; upward crossings per minute at g 0.9 / 1.0e-11):
+
+| input | PDM-DN (Hz) | crossings/min, g 0.9 | g 1.0 |
+|---|---|---|---|
+| flat | 7.1–9.7 | 0 / 8 / 1 / 0 | 2 / 12 / 5 / 1 |
+| smooth climb at the closed-loop speed (6e-4 /s) | 6.1–7.3 | 0 / 1 / 0 / 0 | 0 / 4 / 0 / 0 |
+| stop-go climb, same mean (rising in 25% of each 5 s) | 6.1–7.4 | 0 / 2 / 0 / 0 | 0 / 3 / 0 / 0 |
+| real head trace up (v2 crawl, retreats about 11 µm per wave) | 4.8–6.1 | 1 / 1 / 1 / 0 | 2 / 2 / 1 / 0 |
+| same trace without retreats (running max) | 4.8–6.2 | 0 / 0 / 1 / 0 | 0 / 0 / 1 / 0 |
+| real head trace down | 7.3–9.4 | 0 / 3 / 0 / 1 | 3 / 10 / 1 / 1 |
+
+- **The model head retreats in every wave:** about 11 µm per 85 µm stride, and it is moving backwards 42% of the time. Heckscher 2012 (L1) has the head anchored during the wave phase, so this is a body artefact. But removing it changes the open-loop crossings by at most 1 per minute, so it is not the source of the up-gradient casts.
+- **Brain-only crossings going up are 0–2 per minute,** against tens of cast bouts per minute in the closed loop (step 39 seed 123: 43 bouts in 120 s).
+- The excess must come from what the replay lacks: the cast neurons' background noise or a cascade of casts triggering casts through the head sweep. Next is a closed-loop log at 0° (seed 124, g 0.9e-11, 60 s, every 10 ms), with background noise on and off.
