@@ -2638,7 +2638,7 @@ Body-only decomposition (forward µm per cycle; same body parameters as BODY; op
 | drive | µm per cycle |
 |---|---|
 | step-23 test wave: Greaney onsets and duty, A6–A1, square target, rise τ × 0.5 | 157 (reproduced on current code) |
-| same, rise τ × 1.0 (the neural model's own rise τ, 0.65–0.72 s) | 130 |
+| same, rise τ × 1.0 (sensitivity only) | 130 |
 | same, rise τ × 1.5 | 109 |
 | neural crawl's recorded fiber activations, re-shaped as square + rise × 0.5 | 106 |
 | same, re-shaped with rise × 1.0 | 82 |
@@ -2646,12 +2646,7 @@ Body-only decomposition (forward µm per cycle; same body parameters as BODY; op
 | neural activations thresholded to 0/1 (instant rise) | 140 |
 | closed loop (brain-free crawl, 10–30 s) | 53 |
 
-**Three losses, roughly multiplicative:**
-1. **Rise τ.** The body was calibrated with twice as fast a muscle rise as the neural model produces (`calibrate_mujoco_v12/13/15`: `tau = rise[s] * 0.5`). That costs 17–25%.
-2. **Timing.** Neural onsets lag Greaney at A5–A4 (onset phase 0.27 / 0.40 against 0.19 / 0.31, with a uniform 0.59 s delay against Greaney's non-uniform one), duty at A5–A4 is shorter (41–42% against 46–48%), and T2/T3 are in the wave (about −10%, step 28). That costs about 33%.
-3. **Closed loop vs replay** (53 against 73). The replay starts from rest, so part of this may be state. It is not yet explained.
-
-The neural muscle drive is fine in amplitude (peak 0.97, duty 34–42% as Greaney). Its rise is slow and its A6→A4 timing is late.
+*(An earlier reading here, 'rise τ mismatch and late A6→A4 timing', is refuted below: the rise ×0.5 is applied to the neural drive, and with the calibrated waveform the neural timing gives 149 µm.)*
 
 **Correction: the 'timing' row was mostly a missing muscle.** The segment-mean replay (106 µm per cycle) drove every live fiber of a segment. The exact replay (73) left 16 live fibers at zero: **M12 / VL1 in every segment T2–A6 is never driven by the neural model.**
 - **Exact replay with VL1 driven like its neighbour VL2: 104 µm per cycle**, +42%, which recovers the whole gap.
@@ -2693,7 +2688,7 @@ The neural muscle drive is fine in amplitude (peak 0.97, duty 34–42% as Greane
 2. **Activation waveform:** ×1.5–1.6. The event-driven muscle activation rises fast to about 0.4 and then creeps to 0.97 over about 2 s. The body was calibrated with first-order kinetics (rise τ × 0.5 ≈ 0.33–0.39 s) that reach about 0.9 within about 0.8 s. The event model (`muscle_event_excitation` 1500, excitation τ 0.25 s, motor-neuron spike rate) does not reproduce the kinetics the body was fitted with.
 3. **Thorax in the wave:** ×1.1–1.2, as step 28 found (157 → 146).
 
-Factors 1 and 2 together bring the neural stride from about 46 to about 136–149 µm (Greaney 140–179). They are both drive-side and connectome- or kinetics-grounded, with no body change.
+Factors 1 and 2 together bring the neural stride from about 46 to about 136 µm (149 µm with the thorax also off; Greaney 140–179). The scorecard's stride should be the steady 46 µm, not 83 µm (that figure included the start-up waves). Whether factor 2 is real — i.e. whether the neural crawl's segment shortening is outside the step-7 Greaney bands — is still to check. They are both drive-side and connectome- or kinetics-grounded, with no body change.
 
 **Plan, step 41 (to pre-register):**
 - **41a.** Type-Is motor neurons drive their Table 1 targets, at minimum RP5 → VL1.
