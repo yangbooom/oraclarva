@@ -2866,3 +2866,15 @@ touch_v9 (touch_v6 protocol, seeds 110–119, identity v2):
 - Pre-touch forward displacement rises from 71.5 to 93.3 µm per 5 s, consistent with the longer stride.
 - **C1–C4 all PASS, so per the pre-registered rule identity v2 becomes the MuJoCo default** (`steering.py`).
 - The touch shuffles (fits 1–3, v2) are running as the step's control.
+
+**Step 41 shuffle controls** (touch_v9, v2, seeds 110–119; touch shuffles are MDN-lesion-free, so the criteria checked are head-touch backups, forward resumes and spontaneous backups):
+
+| connectome | head-touch backups | forward resumes | spontaneous backups | pre-touch forward (µm / 5 s) |
+|---|---|---|---|---|
+| intact | 8/10 | 6/10 | **0/10** | 93.3 |
+| shuffle 1 | 5/10 | **4/10** ✗ | 1/10 | 26.2 |
+| shuffle 2 | 7/10 | 6/10 | **3/10** ✗ | 66.3 |
+| shuffle 3 | **4/10** ✗ | **3/10** ✗ | 2/10 | 51.8 |
+
+- **No shuffle meets all touch_v5 criteria; the intact connectome does.** The pattern is the same as touch_v6: the backup is partly nerve-cord driven, while the intact brain adds faster crawling (1.4–3.6× the shuffles) and no spontaneous reversals.
+- **Step 41 is complete:** C1–C4 PASS, the shuffle control behaves as before, and v2 is the default.
