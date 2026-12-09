@@ -2603,10 +2603,11 @@ Stride is centroid displacement between successive wave onsets, in segments (108
 - **Both routes work:**
   - **Shift 1 at the current stride:** 37–41°, but slowly; the bend needs about 6 waves (32 s) to leave.
   - **Shift 2 at a stride of about 1.5 segments per wave:** 42–45° within 3–4 waves (about 18 s after the cast).
-- **The second route reproduces the L1/L2 picture:**
+- **Correction (retention fraction, not 'completes'):** the cast is larger at delay 0.3 (+89° against +58°), and the head first falls from +89° to +48° in the first wave before the rear comes up to it. Retention of the cast angle is about 50% at delay 0.3 / shift 2, about 67% at shift 1 and about 28% at the current setting. Single-cast numbers are from one cast phase (5.00 s, wave 1 at A1); other phases are running.
+- **The second route resembles the L1/L2 picture:**
   - **Stride:** 12–15% of body length per wave, the sourced 10–15% (Heckscher L1 derived, Greaney L1, Lahiri L2).
   - **Turn completion:** "the entire larva has made its way around the bend" in 3–6 waves (Lahiri 2011), as here at 3–4 waves.
-  - **Body following the head:** the head-to-rear difference closes by the rear rotating to the head (+41 / +41°), not the head swinging back.
+  - **Body following the head:** after the first wave the head-to-rear difference closes by the rear rotating to the head (+41 / +41°).
 - **Without the hold the bend is lost at any stride** (3°). The hold is necessary, and the stride makes it sufficient.
 
 **Caveat: `intersegmental_delay_s` 0.3 is a diagnostic proxy, not a candidate.**
@@ -2614,3 +2615,42 @@ Stride is centroid displacement between successive wave onsets, in segments (108
 - **The real defect is the stride at the correct timing:** 83 µm in the free crawl against about 153 µm (Greaney), with the body-only test wave reaching about 151–157 µm.
 
 Next, before any pre-registration: find why the neural crawl strides half as far as the body-only test wave at the same body, e.g. by comparing segment contraction amplitude, duty and the number of segments moving at once (Heckscher: up to three).
+
+**Repeated casts at the matched stride** (prep 5 assay, same-side cast every 20 or 25 s, i.e. 3 or 2.4 per minute, inside the L1 turn-rate band):
+
+| condition | rotation at 30 / 60 / 100 s | at 105 s |
+|---|---|---|
+| delay 0.3, hold 0.5 shift 2, every 20 s | 40 / 100 / 149° | 162° |
+| delay 0.3, hold 0.5 shift 2, every 25 s | 41 / 85 / 142° | 142° |
+| delay 0.3, hold 0.75 shift 2, every 20 s | 41 / 65 / 87° | 104° |
+| delay 0.59, hold 0.5 shift 1, every 20 s | 16 / 62 / 104° | 116° |
+| delay 0.59, hold 0.5 shift 1, every 25 s | 22 / 51 / 100° | 110° |
+| (prep 5) current, every 10 s | 16 / 48 / 85° | 95° |
+
+- **At the matched stride, perfect decisions at 2.4–3 casts per minute clear 135° by 100 s** (142–149°), but with a margin of only about 10°. Closed-loop decisions were same-side only 11–20 of about 27, so L1 would still likely fail on this alone.
+- **Casting every 10 s plateaued** (95°) because each bend needs about 18 s to leave.
+- Shift 1 at the current stride stays below the bar (100–104°). Fraction 0.75 is worse than 0.5.
+
+### Why the neural crawl strides half as far as the calibration wave
+
+Body-only decomposition (forward µm per cycle; same body parameters as BODY; open-loop replays start from rest):
+
+| drive | µm per cycle |
+|---|---|
+| step-23 test wave: Greaney onsets and duty, A6–A1, square target, rise τ × 0.5 | 157 (reproduced on current code) |
+| same, rise τ × 1.0 (the neural model's own rise τ, 0.65–0.72 s) | 130 |
+| same, rise τ × 1.5 | 109 |
+| neural crawl's recorded fiber activations, re-shaped as square + rise × 0.5 | 106 |
+| same, re-shaped with rise × 1.0 | 82 |
+| neural activations exactly as recorded | 73 |
+| neural activations thresholded to 0/1 (instant rise) | 140 |
+| closed loop (brain-free crawl, 10–30 s) | 53 |
+
+**Three losses, roughly multiplicative:**
+1. **Rise τ.** The body was calibrated with twice as fast a muscle rise as the neural model produces (`calibrate_mujoco_v12/13/15`: `tau = rise[s] * 0.5`). That costs 17–25%.
+2. **Timing.** Neural onsets lag Greaney at A5–A4 (onset phase 0.27 / 0.40 against 0.19 / 0.31, with a uniform 0.59 s delay against Greaney's non-uniform one), duty at A5–A4 is shorter (41–42% against 46–48%), and T2/T3 are in the wave (about −10%, step 28). That costs about 33%.
+3. **Closed loop vs replay** (53 against 73). The replay starts from rest, so part of this may be state. It is not yet explained.
+
+The neural muscle drive is fine in amplitude (peak 0.97, duty 34–42% as Greaney). Its rise is slow and its A6→A4 timing is late.
+
+**Candidate (to pre-register, not run):** set the neural muscle rise τ to the value the body was calibrated with, i.e. close the rise ×0.5 mismatch in one place. Prediction: stride about +25%. It would not reach Greaney by itself, and the timing loss is the larger part.
