@@ -3129,3 +3129,24 @@ Script: `chemo_v18/run.sh`.
 **Expected from the pilot (a prediction, not a bar):** H1 and P1 likely pass. L1 is borderline: 90° and 270° pass, 180° does not turn around, so at most about 8–9 of 12.
 
 **A pass licenses** confirmation seeds, then the shuffle control and the touch re-score (touch with `--cast-background-balanced`), then adoption.
+
+### Body-creep candidate check: `compression_relaxation=False`, 120 s brain-free v2 crawl (diagnostic, not an adoption)
+
+Body length (head–tail, µm) and centroid advance per 10 s window:
+
+| window | default: length min–max | default: advance | relaxation off in compression: length min–max | relaxation off: advance |
+|---|---|---|---|---|
+| 0–10 s | 1040–1290 | 214 | 1048–1290 | 213 |
+| 10–20 s | 1071–1137 | 189 | 1094–1158 | 185 |
+| 30–40 s | 1042–1095 | 169 | 1099–1149 | 172 |
+| 50–60 s | 1016–1069 | 116 | 1099–1149 | 171 |
+| 70–80 s | 999–1047 | 46 (run ends at 75 s) | 1099–1150 | 170 |
+| 110–120 s | — | — | 1098–1149 | 172 |
+
+- **With relaxation off in compression, body length is stationary from 20 s to 120 s:** min 1098–1099 µm and max 1149–1150 µm in every window. That is no creep, and no drift in the other direction.
+- **The advance holds at 170–174 µm per 10 s,** i.e. about 86 µm per wave, through 120 s.
+- **The body still settles about 11–15% shorter than rest in the first 20 s** (1290 → about 1100–1150 µm). This is the k1 equilibrium under the mean crawl load, and it is reported, not yet judged against L1 data.
+- **The candidate for the body step after step 44 is `compression_relaxation=False`.**
+  - The bar, to be pre-registered there: min and max length stationary within ±2% between 20–40 s and 100–120 s;
+  - the stride stays in its early-run range;
+  - touch (touch_v6 criteria) and step 42's T3′ are re-scored on the new body.
