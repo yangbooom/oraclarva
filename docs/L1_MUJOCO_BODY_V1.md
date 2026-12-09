@@ -3291,3 +3291,20 @@ With the balanced background, all 6 runs have NI 0.17–0.42, and both 180° run
 - **PASS = H1 and P1 and L1.**
 
 **A pass licenses** confirmation seeds, the shuffle control and the touch re-score with these flags, then adoption.
+
+### Step 47 result: FAIL (L1 7/12); H1 passes for the first time
+
+| | step 47 | step 39 (best g) | step 44 (best g) |
+|---|---|---|---|
+| H1 mean NI (> 0.15) | **0.227 ✓** | 0.135 | 0.142 |
+| P1 (≥ 5/6) | **6/6 ✓** | 6/6 | 6/6 |
+| L1 (≥ 9/12) | 7/12 ✗ | 6/12 | 2/12 |
+| NI 0° / 90° / 180° / 270° | 0.229 / 0.257 / 0.225 / 0.198 | 0.157 / 0.166 / 0.020 / 0.139 | |
+| 180° runs: late \|b\| | 49 / 60 / 60 / 22° | mostly > 115° | |
+| cast spikes per run, 0° vs 180° (mean) | 62 vs 46 | 111 vs 152 | |
+
+**Conclusion:**
+- **Every 180° run now turns substantially** (late |b| 22–60°, NI 0.15–0.28), where before almost none did.
+- **H1 and P1 pass. L1 misses by 2 runs.** Five runs end at 48–63°, just outside the 45° bar.
+- **There is no up/down cast contrast:** 0° runs cast as much as 180° runs. Steering works through the side of the casts, not their rate, and 0° NI (0.03–0.56) still loses to casting.
+- **Step 39's FAIL stands, and step 47 is FAIL by the pre-registered rule. Nothing is adopted.**
