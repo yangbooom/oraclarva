@@ -2878,3 +2878,10 @@ touch_v9 (touch_v6 protocol, seeds 110–119, identity v2):
 
 - **No shuffle meets all touch_v5 criteria; the intact connectome does.** The pattern is the same as touch_v6: the backup is partly nerve-cord driven, while the intact brain adds faster crawling (1.4–3.6× the shuffles) and no spontaneous reversals.
 - **Step 41 is complete:** C1–C4 PASS, the shuffle control behaves as before, and v2 is the default.
+
+### Scorecard S3 (reverse crawl), first measurement (touch_v9 intact, v2, 8 backup runs)
+
+- **Each touch-evoked backup is 2 backward waves** (A18b:A1 and A18b:A6 fire twice in every run). Displacement over 0–5 s is −36 to −160 µm (median −101), i.e. about 18–80 µm per backward wave.
+- **Mean reverse speed over 0–5 s:** 7–32 µm/s (median 20). This is a lower bound, because the backup ends before 5 s in some runs. The peak-speed readout (55–261 µm/s) is a transient of head swing and back-slip and is not a crawl speed.
+- **Heckscher 2012 L1 reverse:** 21.2–88.0 µm/s (62.3 ± 21.3), with stride period 1.2–3.3 s and reverse slower than forward.
+- **S3: below or at the lower edge of the band (lower bound), so FAIL / unresolved.** A proper reading needs backward-wave timing (period) and per-wave stride from a time series. The reverse/forward ratio cannot be judged: forward is 18.7 µm/s pre-touch, so reverse ≈ forward here, whereas L1 reverse ≈ 0.7 × forward.
