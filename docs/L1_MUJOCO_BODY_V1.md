@@ -3266,3 +3266,28 @@ Settings: tonic f 1, τ 20 s, init gate 8.4, balanced background.
 - **The creep caused the v2 deficit.** Without creep, shift 1 reaches the about 135° the L1 criterion needs from 180°. Shift 2 does not.
 - **The turn-mechanics cap on L1 is lifted for shift 1** (upper bound: isolated assay, perfect decisions).
 - **Next:** a closed-loop check on train seeds 0–1 (120 s, bearings 0/90/180, shift 1, step-45 body), with two gate settings (step-39 excitatory background, and balanced), g 1.0e-11. Not a test.
+
+### Step 47 pilot (train seeds 0–1, 120 s; step-45 body, shift 1, g 1.0e-11; not a test)
+
+| background | 0° NI | 90° late \|b\| | 180° late \|b\| | cast spikes per run |
+|---|---|---|---|---|
+| excitatory (step 39) | 0.141 / 0.090 | 36 / 6° | 100 / 130° | 127–362 |
+| **balanced** | 0.356 / 0.301 | **21 / 5°** | **43 / 59°** | 17–65 |
+
+With the balanced background, all 6 runs have NI 0.17–0.42, and both 180° runs turn around.
+
+## Step 47 (pre-registered 2026-12-10, before any run of chemo_v19)
+
+**Setup:**
+- step-39 BODY with `--turn-hold-shift 1` and `--cast-background-balanced`, g 1.0e-11 (a single cell);
+- the step-45 body and identity v2, both defaults;
+- **fresh seeds 132–135:** 4 bearings × 120 s;
+- gate-off pairs on seeds 132–133; hash seed pinned.
+
+**Criteria, unchanged from step 39:**
+- H1: mean NI > 0.15;
+- P1: NI above the gate-off pair in at least 5 of 6 non-0° pairs;
+- L1: late |bearing| < 45° in at least 9 of 12 non-0° runs.
+- **PASS = H1 and P1 and L1.**
+
+**A pass licenses** confirmation seeds, the shuffle control and the touch re-score with these flags, then adoption.
