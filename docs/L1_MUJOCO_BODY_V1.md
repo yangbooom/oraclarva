@@ -2718,3 +2718,21 @@ Readouts:
 **Step 41 is narrowed to 41a:** type-Is motor neurons (RP5 → VL1 and its other Table 1 targets), connectome-grounded.
 - Expected stride from the replay: about 87 µm per wave against 46, still below Greaney. That is reported, not a pass bar.
 - A closed-loop diagnostic (VL1 copied from VL2 via the activation hook) runs first, to see period, cast and hold behaviour with VL1.
+
+**RP5's inputs in the L1 EM connectome** (`data/local/.../l1em_connectome_v0.json`, A1 left):
+- **76 input contacts.** Top inputs: A06l (14), A02e (12), A03a5 (7), A27h (7), A03a6 (7), A03EGB (4), …
+- **Input-vector cosine similarity to other A1-left motor neurons:**
+
+  | neuron | similarity |
+  |---|---|
+  | MN12-III | 0.89 |
+  | MN30 RP4 | 0.71 |
+  | MN6/7 RP3 | 0.63 |
+  | MN14 RP1 | 0.47 |
+  | all others | ≤ 0.19 |
+  | MN13 (VL2) | **0.01** |
+
+- **So the replay's 'VL1 = VL2' copy is a poor proxy for RP5's drive.** The connectome-grounded choices, best first:
+  1. wire RP5 from its own premotor inputs where those neurons are modelled;
+  2. failing that, give it the drive of the most similar Ib neuron (MN30 RP4 or MN6/7 RP3), marked MODEL_ASSUMPTION.
+- The +42% stride from driving VL1 is an estimate under the VL2-timing proxy. Ventral MNs in one segment share the segment's wave timing in this model, so the timing error is probably small, but the gain is unknown.
