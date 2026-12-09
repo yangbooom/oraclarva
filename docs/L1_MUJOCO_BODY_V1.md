@@ -2585,3 +2585,32 @@ This item changes S1/S2 from "matches Greaney" to "stride and speed about half o
 - **The body follows the head through forward peristalsis** (all three turning papers).
 
 The model's stride is 6.4% in the free crawl and about 2–5% in the turn assay. The stride, not the gate, the hold or the friction law, is the sourced defect that blocks turn completion. **The L1 turn-angle distribution and turnaround time remain unsourced** (both turning papers are L3), so the step-39 L1 bar stays our own bar.
+
+### Step 40 prep 8: matching hand-back to stride completes the turn (single cast, 90 s, node log)
+
+Stride is centroid displacement between successive wave onsets, in segments (108 µm); 12 segments = 1290 µm.
+
+| condition | stride per wave | cast peak (head) | head / rear at 30 s | settled rotation (head = rear) | bend gone by |
+|---|---|---|---|---|---|
+| delay 0.59, hold 0.5 shift 2 (current) | 0.4–0.7 | +58° | — | 16–17° (prep 7) | 19 s |
+| delay 0.59, hold 0.5 shift 1 | 0.42–0.74 | +55° | +40 / +22° | **36–37°** | 37 s |
+| delay 0.59, hold 0.75 shift 1 | 0.43–0.84 | +56° | +46 / +24° | **40–41°** | 38 s |
+| delay 0.3, hold 0.5 shift 2 | 1.5–1.9 (12–15% BL) | +89° | +41 / +41° | **42–45°** | 23 s (3–4 waves) |
+| delay 0.3, hold 0.75 shift 2 | 1.5–1.9 | +91° | +40 / +40° | **42–44°** | 23 s |
+| delay 0.3, no hold | 1.5–1.8 | +83° | +3 / +3° | 3° | 8 s |
+
+- **When the hand-back matches the stride, the body comes round the bend** and keeps 36–45° of one cast, against 16° now.
+- **Both routes work:**
+  - **Shift 1 at the current stride:** 37–41°, but slowly; the bend needs about 6 waves (32 s) to leave.
+  - **Shift 2 at a stride of about 1.5 segments per wave:** 42–45° within 3–4 waves (about 18 s after the cast).
+- **The second route reproduces the L1/L2 picture:**
+  - **Stride:** 12–15% of body length per wave, the sourced 10–15% (Heckscher L1 derived, Greaney L1, Lahiri L2).
+  - **Turn completion:** "the entire larva has made its way around the bend" in 3–6 waves (Lahiri 2011), as here at 3–4 waves.
+  - **Body following the head:** the head-to-rear difference closes by the rear rotating to the head (+41 / +41°), not the head swinging back.
+- **Without the hold the bend is lost at any stride** (3°). The hold is necessary, and the stride makes it sufficient.
+
+**Caveat: `intersegmental_delay_s` 0.3 is a diagnostic proxy, not a candidate.**
+- **It breaks the wave timing.** At the model's 5 s period it gives a 6% phase lag per segment, against Heckscher's 12 ± 0.2%, and an A6–A1 wave speed of about 3.3 segment intervals/s, against Greaney's 1.47–2.12.
+- **The real defect is the stride at the correct timing:** 83 µm in the free crawl against about 153 µm (Greaney), with the body-only test wave reaching about 151–157 µm.
+
+Next, before any pre-registration: find why the neural crawl strides half as far as the body-only test wave at the same body, e.g. by comparing segment contraction amplitude, duty and the number of segments moving at once (Heckscher: up to three).
