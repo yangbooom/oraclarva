@@ -1863,7 +1863,7 @@ Brain-free crawl (30b control body, posterior touch, 20 s, hash seed 0):
 | | Greaney L1 calibration (12 animals; `l1_repeat_crawl_v0.json`) | model (0.5 mm body) | Heckscher 2012 L1 |
 |---|---|---|---|
 | cycle period | 3.75–6.12 s (median 5.04) | 5.07 s ✓ | 0.6–2.1 s ✗ |
-| stride | 140–179 µm (median 153), about 15% of a ~1 mm body | about 83 µm, about 17% of body length ✓ | not given |
+| stride | 140–179 µm (median 153), about 15% of a ~1 mm body | about 83 µm. The '17% of body length ✓' used a 0.5 mm body; the MuJoCo body is 1.29 mm (node length), so it is about 6.4% — **about half of Greaney ✗** (correction, step 40 prep 7) | not given |
 | A6–A1 wave speed | 1.47–2.12 segment intervals/s | 5 / 3.24 ≈ 1.54 ✓ | — |
 | speed | about 30 µm/s ≈ 0.03 BL/s | 16 µm/s ≈ 0.033 BL/s ✓ | 39.5–126.5 µm/s |
 
@@ -2163,3 +2163,512 @@ Two more logged re-runs (hold on, g 0.9e-11, logged every 50 ms):
 - **The spread between individuals is not removed:** about 4–16 crossings per minute at flat (seed 1 high, seeds 0 and 2 low). Mean subtraction cancels the baseline, not the size of the fluctuations; p99 excess is 4.7–8.2 gate units.
 - **Start transient:** τ 10 s converges within the pre-roll. At τ 60 s seed 1 still carries +0.86 units of mis-initialization after 100 s.
 - Candidate for the brain-gate assay once turn mechanics work: τ 10–30 s, g about 2.5e-11, adapted start. Not yet tested in closed loop, where body sway pulls the PDM-DN mean down.
+
+## Step 40 prep: turn mechanics under the oracle gate (train seeds, diagnostic)
+
+**Setup:**
+- Oracle gate K 300, f 1.0, g 3.6e-11, cast background, LIF hold (the step-36 cell).
+- Seeds 4 and 5 from 180°, and seed 4 from 90°; 120 s each.
+- Logged every 50 ms: cast spikes, A27h spikes per segment, held segments, all 13 body nodes.
+- Bouts = cast events at least 10 spikes long, with gaps of 1 s or less.
+
+| run | NI | net µm | late \|b\| | bouts | time in bouts | A1 wave arrivals per min, in bouts vs outside (misleading; see finding 1) | net heading change (mid→tail axis) |
+|---|---|---|---|---|---|---|---|
+| seed 4, 180° | 0.002 | 278 | 149° | 15 | 19% | 10.8 vs 4.9 | −32° |
+| seed 5, 180° | 0.027 | 803 | 100° | 14 | 17% | 23.4 vs 9.6 | −90° |
+| seed 4, 90° | −0.030 | 158 | 91° | 14 | 20% | 0 vs 3.8 (6 waves in 120 s) | 0° |
+
+**Mean |joint angle| head→tail** (seed 4, 180°):
+- in bouts: 0.1, 0.1, 6.6, 6.7, 5.6, 5.8, 5.9, 11.2, 4.7, 3.9, 0.9;
+- outside bouts: 0.1, 0.1, 11.5, 11.8, 11.9, 11.3, 9.7, 9.1, 5.9, 4.0, 0.9.
+
+The other runs look the same.
+
+**Findings (corrected after re-analysis; the first draft counted wave arrivals at A1, which mark waves that started about 3 s before):**
+1. **Crawling runs independently of casting.** Wave onsets at the origin (A5) come at the same rate in bouts as overall: 5.4 vs 6.0, 11.6 vs 12.0 and 2.4 vs 3.5 per minute. Crawling neither pauses nor speeds up during a cast. In L1, peristalsis stops while the head sweeps (Lahiri 2011).
+   - The oracle runs make only 6–24 waves per 120 s, against 19–24 under the brain gate in step 39. The oracle also drives SEZ-DN1, which may suppress wave initiation; the step-36 stop-relay entry applies.
+   - The run that made the fewest waves (seed 4, 90°: 7 onsets) turned 0° net.
+2. **The head joints never bend.** Joints at nodes 1–2 stay at 0.1°, while every other joint moves.
+   - The body does have passive yaw hinges at nodes 1–11 (`mujoco_body.py`), so the front is not rigid by construction.
+   - Nothing drives it: cast output goes to A1–A3 only (`steering_segments`, `l1_axial_steering_v1.json`), and thoracic homolog muscles exist only in T2–T3 (`--thoracic-homolog T2 T3`).
+   - The cast bend and the held bend therefore sit at joints 3–8. L1 casts are anterior bends of the head and thorax.
+3. **Casts rotate the body, and the gaps undo it.** Heading here is the rear axis (nodes 9→12), which the hold does not bend:
+
+   | run | summed in bouts | summed in gaps | net |
+   |---|---|---|---|
+   | seed 4, 180° | −60° | +43° | −17° |
+   | seed 5, 180° | −118° | +13° | −91° |
+   | seed 4, 90° | −117° | +105° | −1° |
+
+   The mid→tail axis, which the hold bends, had hidden this. Centroid track direction over 10 s windows swings by up to ±180°: the larva wanders without progressing.
+4. **The body is more bent between bouts than during them** (the hold's S-shapes).
+
+**Reading:** each cast rotates the body, and the following gap largely reverses it. This is the step-36 observation "casts swing to the rejected side, the hold turns back", now measured on an axis the hold does not bend. The candidate changes are:
+- **(a)** pause waves during casts;
+- **(b)** an anterior cast bend, which would need T1 and thoracic steering drive, a body/neural change that triggers re-scoring of crawl and touch.
+
+Neither is chosen yet. Next: the isolated cast-then-crawl assay (step 26 / 30b tools). Script one calibrated 1.65 s sweep with the hold on and off, and read where the bend forms, its peak angle, and the heading after each following wave, against the 30° calibration. Change one thing at a time.
+
+### Step 40 prep 2: isolated sweep assay (brain-free; diagnostic)
+
+**Setup:**
+- Harness and body as `calibrate_neural_turn_v19.py`, with the LIF hold at the step-30b pick (2e-10 A, fraction 0.5, shift 2).
+- Posterior touch at 2 s starts forward waves; 30 s runs.
+- The cast neuron is driven by 3e-10 A for the given time (231 spikes in 1.65 s).
+- Heading is the rear axis at the end, which the hold does not bend; run heading is the centroid direction over 20–30 s.
+
+| run | cast spikes L/R | head peak vs body | head at sweep end | rear axis at end | run heading 20–30 s | net µm | A27h:A1 |
+|---|---|---|---|---|---|---|---|
+| control | 0/0 | 0° | – | 0° | 0° | 403 | 5 |
+| left 1.65 s at 0.5 s, hold | 231/0 | 85° | 82° | 28° | 29° | 310 | 5 |
+| same, no hold | 231/0 | 85° | 82° | 7° | 8° | 313 | 5 |
+| left 0.3 s, hold | 57/0 | 84° | 30° | 34° | 34° | 338 | 5 |
+| left 1.65 s then right 1.65 s, hold | 231/229 | 82° | −76° | 30° | 14° | 48 | 1 |
+| left 1.65 s at 10 s (while crawling), hold | 231/0 | 86° | 81° | 20° | 53° | 324 | 5 |
+| same, no hold | 231/0 | 86° | 81° | 3° | 3° | 373 | 5 |
+
+Joint angles at the sweep peak: 0, 0.1, −22.7, −22.1, −21.9, −21.6, −21.2, 2.4, … The bend is spread evenly over joints 3–7, and the two front joints stay straight.
+
+**Findings:**
+1. **The body does not follow the head.** A full sweep reaches 85°, about the size of an L1 head swing (well over 45°; Luo 2010), but the body turns only 20–34° with the hold and 3–8° without it.
+   - The turn is the same after a 0.3 s sweep as after a 1.65 s sweep, but both sweeps peak at about 85°. 57 spikes already produce the full bend (the cast body's muscle state latches), and the "head 30°" at the end of the short drive was a bend still growing. So this does not yet show that the turn ignores sweep size: a dose-response is running.
+   - In L1 the run direction follows the head angle at acceptance (Luo 2010; Lahiri 2011).
+2. **The step-30b calibration missed this.** It used a single register spike with no real sweep, and its T5 compared the run with the head angle at 15 s, which is itself the held bend. Its 30° target was met by the hold alone.
+3. **One run with opposite sweeps had only 1 wave in 30 s** (control 5), with net displacement 48 µm. This is confounded: the right sweep (2.15–3.8 s) overlapped the touch at 2.0 s that starts the waves. Hold state was not logged, so "the left side was kept" is not shown. Step-39 runs with alternating casts made 19–24 waves, so a general stall is unlikely. Controls are running.
+4. **The cast bend is a C-bend of joints 3–7 (T2 to about A3), with a straight head.** It is not an anterior head sweep.
+
+**Reading (provisional):**
+- A full sweep turns the body by only 20–34°.
+- Turn size is already a hold parameter: the step-30b grid reached 37° at fraction 0.75 and 78–128° at shift 1. Those settings were rejected by a T5 that compared the run with the held bend; they should be re-scored with a real sweep before any new circuit.
+- Candidates for step 40, one at a time, scored first in this isolated assay:
+- **(i)** make the hold graded by sweep amplitude, i.e. hold recruitment set by the cast neuron's activity in the last bout, so the body follows the accepted head angle;
+- **(ii)** find and fix the stall after opposite sweeps;
+- **(iii)** pause waves during casts, deferred until (i) and (ii) are settled.
+
+### Step 40 prep 3: the cast effector is all-or-none; no crawl stall
+
+**Dose-response** (brain-free, no posterior touch, hold off; brief suprathreshold pulses into cast:left at 0.5 s):
+
+| pulses (cast spikes) | head peak (time) | head angle at 1, 2, 3, 4, 8, 12 s | time over 30° |
+|---|---|---|---|
+| 1 (4) | 82.5° (2.3 s) | 62, 82, 42, 30, 21, 15 | 3.1 s |
+| 2 (6) | 82.5° | 62, 82, 43, 30, 22, 15 | 3.1 s |
+| 5 (13) | 82.6° | 62, 82, 44, 30, 21, 15 | 3.05 s |
+| 15 (36) | 82.8° | 62, 82, 49, 30, 22, 16 | 3.2 s |
+| 57 (120) | 83.5° | 62, 82, 72, 30, 22, 16 | 3.45 s |
+| 2 (6), hold on | 82.6° | 62, 82, 76, 74, 69, 67 | 11.3 s |
+
+**Where it saturates** (trace of the 1-pulse run):
+- 4 cast spikes → 7 relay (`field_sensory:left`) spikes → 8 spikes in each steering premotor (A1–A3) → 4 spikes in each of 48 motor neurons. All of this happens by 0.7 s, and no neuron fires after that.
+- The bend keeps growing to 82° at 2.3 s (muscle activation rise τ about 0.6 s), then relaxes over about 10 s.
+- The joint bending damping τ is 0.2 s, so the slow tail is most likely lateral ground drag: a bent body that is not propelled cannot straighten without sliding sideways.
+- So the brain-gate blips of 1–5 spikes in step 39 each produced a full 82° head swing. That is the source of the bent fraction even with the hold off (0.17–0.24). With the hold on, the bend is kept at about 70° (S-shapes).
+
+**Stall controls** (50 s, hold on, posterior touch at 2 s; control 9 waves, net 582 µm):
+
+| run | waves (A27h:A1) | net µm | rear axis at end |
+|---|---|---|---|
+| left then right, both before the touch | 10 | 396 | −14° |
+| left then left, before the touch | 9 | 484 | +33° |
+| left at 10 s | 9 | 524 | +12° |
+| left then right at 10 s | 9 | 519 | −25° |
+
+There is no stall. The 1-wave run in prep 2 was an artifact of the sweep overlapping the touch onset. The last side wins (left then right turns right).
+
+**Reading:**
+- The decision is graded by the PDM-DN gate (how many cast spikes), but the effector throws that away: any cast event gives the same full head swing, held for seconds.
+- In L1, head sweeps differ in size and accepted sweeps are often small (Lahiri 2011: sweep sizes vary; Luo 2010).
+- Turn size per decision (12–33° here, from the hold) is not the main limit by itself. The main limit is that every blip, correct or not, costs a full swing.
+
+**Step 40 candidate (effector):** a graded cast effector. Head-swing size should scale with the cast bout's spike count, via motor-neuron recruitment that grows with relay activity (as the hold's recruitment fraction does), not one relay burst that recruits all 48 MNs.
+- Pass criteria to be set before building, in this assay: 1–2 spikes give a small bend (e.g. under 20°), a 1.65 s bout gives 52–57° (the calibrated sweep), and step-30b turn and crawl targets still hold.
+- A crawl and touch re-score follows any change.
+
+### Step 40 prep 4: exact dose-response from 1 cast spike (brain-free, no touch)
+
+**Method:** pulses of 2e-9 A into cast:left every 20 ms, from 0.5 s; one pulse gives exactly 1 cast spike. MN = steering motor-neuron spikes, A1–A3 left. Head = head vs body angle.
+
+| cast spikes | relay | premotor | MN spikes | head peak | head at 2, 4, 6, 8, 10, 12 s | time over 30° |
+|---|---|---|---|---|---|---|
+| 1 | 2 | 9 | 48 | 82.4° | 82, 30, 25, 21, 18, 15 | 3.05 s |
+| 3 | 7 | 30 | 192 | 82.6° | 82, 30, 26, 21, 18, 15 | 3.0 s |
+| 6 | 13 | 57 | 312 | 82.7° | 82, 30, 26, 22, 18, 16 | 3.05 s |
+| 16 | 33 | 147 | 624 | 83.2° | 82, 30, 26, 22, 19, 16 | 3.3 s |
+| 61 | 123 | 552 | 2040 | 85.1° | 82, 55, 28, 24, 20, 17 | 4.45 s |
+| 1, hold on | 2 | 9 | 4752 | 82.5° | 82, 74, 72, 70, 68, 67 | 11.3 s |
+| 61, hold on | 123 | 552 | 6900 | 85.1° | 82, 78, 74, 72, 70, 68 | 11.3 s |
+| hold register spike only (no effector) | 0 | 0 | 4704 | 58.9° | 47, 52, 55, 57, 58, 59 | 11.0 s |
+
+**Reading:**
+1. **One cast spike gives a full swing.** One spike in each of the 48 steering MNs saturates the bend (82°). Further spikes raise MN spikes 40-fold and the bend by 3°. The saturation is at the muscle or body. The only grading lever left is recruitment (how many MNs fire), which the hold already uses: step-30b fraction 0.25, 0.5 and 0.75 gave heads of 23–26°, 36° and 43°.
+2. **The hold is also all-or-none per spike.** One register spike holds 59° at rest (fraction 0.5; without waves the bend is never shifted out). With the effector it holds 67–74°. A graded effector alone would therefore not stop blips from causing large held bends.
+3. **The capacity reference** (53–57°, L2 first head sweeps, Lahiri 2011; used since step 11) is exceeded by a single spike. The L1 scorecard target for posture is bent ≥ 30° in 22.5–37.5% of frames (Almeida-Carvalho 2017). Step 39 gave 43–65%, gate-off 0%.
+
+**Step 40 direction (to pre-register before building):** grade both the cast effector and the hold by cast activity, through recruitment (size principle: steering premotor and hold neurons split into levels with staggered thresholds, each driving a share of the MNs). A blip then recruits a small share and a sustained bout recruits all. Pass criteria are curves in this assay with the hold on: head bend and turn against cast spike count, from 1 to about 60. Then a gate re-pilot on train seeds, since steering at g 0.9e-11 relied on blips setting full holds.
+
+## Step 40a (pre-registered 2026-12-09, before building): graded cast effector by recruitment
+
+**Change (neuron-based, spec §2):**
+- Each steering premotor (A1–A3, per side) is split into K = 4 levels: `premotor:steering:<seg>:<side>` is level 0, and `…:L1` to `…:L3` are levels 1–3.
+- Each level drives a disjoint quarter of that hemisegment's steering MNs (sorted order), with the same motor current as now.
+- The relay (`field_sensory:<side>`) excites level k with weight w0 · r^k, where w0 = `premotor_current_a` = 2.4e-9 A (unchanged).
+- Level 0 fires on one relay spike. Higher levels need relay spikes close together (temporal summation within τ_m 20 ms), so they fire only in sustained bouts (a size-principle recruitment).
+- K = 1 is the current model, and stays the default.
+
+**Calibration (isolated assay, brain-free, hold OFF, no touch; `dose3`-style pulses):**
+- Grid: r ∈ {0.10, 0.15, 0.20, 0.30}.
+- Doses: 1, 3, 6, 16 and 61 cast spikes (20 ms apart, as prep 4).
+
+**Targets:**
+- E1: 1 cast spike gives a head peak ≤ 30°.
+- E2: 61 spikes (a 1.2 s bout) give a head peak ≥ 53° (L2 first head sweep, Lahiri 2011).
+- E3: head peak does not decrease with dose.
+- E4: the posterior-touch crawl control (no casts, 50 s) keeps its wave count (9) and net displacement within 5%. Trivial, since the change is silent without cast activity, but checked.
+
+**Pick:** the largest r that meets E1–E4 (the smallest change from now). None eligible → negative; report which target fails.
+
+**Not adopted on its own:** the hold stays all-or-none per spike (one register spike holds 59°). Step 40b grades the hold the same way, with its own pre-registration. Then a gate re-pilot on train seeds (0–6), then a pre-registered chemotaxis assay on fresh seeds, then crawl and touch re-scores.
+
+### Step 40a result: negative (E1 fails in every cell)
+
+| cell | head peak at 1 / 3 / 6 / 16 / 61 cast spikes | crawl waves / net µm | E1 | E2 | E3 | E4 |
+|---|---|---|---|---|---|---|
+| K 1 (current) | 82.4 / 82.6 / 82.7 / 83.3 / 85.1 | 9 / 582 | ✗ | ✓ | ✓ | ✓ |
+| K 4, r 0.10 | 37.8 / 38.0 / 38.1 / 38.7 / 41.2 | 9 / 582 | ✗ | ✗ | ✓ | ✓ |
+| K 4, r 0.15 | 37.8 / 59.3 / 59.3 / 59.3 / 59.3 | 9 / 582 | ✗ | ✓ | ✓ | ✓ |
+| K 4, r 0.20 | 37.8 / 64.4 / 64.6 / 65.3 / 67.3 | 9 / 582 | ✗ | ✓ | ✓ | ✓ |
+| K 4, r 0.30 | 37.8 / 64.5 / 64.6 / 65.3 / 67.6 | 9 / 582 | ✗ | ✓ | ✓ | ✓ |
+
+No pick.
+
+**Reading:**
+1. **Bend vs recruitment is steeply nonlinear:** a quarter of the steering MNs (level 0 alone) bends the head 38°, and all of them bend it 82°. With K 4, a single spike still swings the head 38°.
+2. **The grading follows firing rate, not bout length.** Higher levels need relay spikes within about τ_m (20 ms) of each other. At r ≥ 0.15, 3 cast spikes 20 ms apart already recruit nearly all levels; at r 0.10 no dose recruits beyond level 0. So the effector reads the instantaneous cast rate (the relay bursts about 2 spikes per cast spike), not how many spikes the bout has.
+3. **The crawl is unchanged (E4)** in every cell, as expected.
+
+**What a graded effector would need (not tested):**
+- finer shares (K 8 or more) for E1;
+- an integrator with a slow time constant (about the 1–1.5 s bout) between the relay and the levels, so that recruitment grows with bout length.
+
+The current LIF network has a single 5 ms excitatory synaptic τ. A slow integrator would be a new neuron type (e.g. a self-exciting accumulator with leak), which is a larger hypothesis. Both go to a new pre-registration if pursued.
+
+### Step 40 prep 5: the body's turning ceiling is below the L1 criterion
+
+**Isolated assay** (brain-free; posterior touch at 2 s; about 20 waves per 105 s, i.e. one wave per 5.25 s):
+- One cast spike on the left every 10 s (about every 2 waves) from 5 s, effector plus LIF hold, so every decision is correct and on the same side.
+- Rear-axis rotation (nodes 9→12; the hold does not bend this axis).
+
+| hold fraction | shift | rotation at 30 / 60 / 100 s (repeated) | net µm | one cast only: rotation at 45 s |
+|---|---|---|---|---|
+| 0.25 | 1 | 23 / 70 / 114° (120° at 105 s) | 586 | 27° |
+| 0.25 | 2 | 16 / 45 / 75° | 794 | 13° |
+| 0.5 | 1 | 16 / 56 / 93° | 417 | 35° |
+| 0.5 | 2 (current) | 16 / 48 / 85° | 599 | 16° |
+| 0.75 | 1 | 5 / 31 / 65° | 348 | 38° |
+| 0.75 | 2 | 5 / 29 / 56° | 483 | 18° |
+| no hold | – | 7 / 13 / 14° | 1185 | – |
+
+**Decision consistency in the oracle runs** (held side after each cast event):
+- seed 4 at 180°: same as the previous event 20/30;
+- seed 5 at 180°: 11/27;
+- seed 4 at 90°: 20/25, mostly right, yet the net rotation was 0°.
+
+**Reading:**
+- **At this one cadence, the body turns too slowly for L1.** With a perfect same-side decision every 2 waves, the best tested setting turns 114° in 100 s and the current one 85°. L1 from 180° needs about 135° by about 100 s (late |bearing| is the median over the last 30 s).
+- **This is not yet a ceiling:**
+  - the best cell is at the corner of the grid (lowest fraction, lowest shift);
+  - repeats are sub-additive (one cast settles at 16°, ten give 85–95°);
+  - each cast first swings the rear 2–6° the wrong way;
+  - oracle seed 5 turned 91° in 120 s with only 11/27 same-side decisions, so this assay does not capture all of the closed-loop turning.
+
+  A scan of cadence (every wave, 2, 4 waves), fraction 0.125, and register-only vs cast spike follows.
+- **Rotation comes only through crawling:** about 5° per wave at the current setting, 6° at best. The rate is set by degrees per wave × waves per second.
+- **Smaller held bends turn more** (fraction 0.25 > 0.5 > 0.75 when repeated): a strongly bent body converts waves into rotation poorly. Shift 1, where the bend stays anterior longer, turns more than shift 2.
+- **The single-cast turn at the current setting is 16°,** not the 30° of step 30b. That was the centroid run heading over 15–25 s; here it is the rear axis at 45 s.
+
+**Levers, all affecting other scorecard items:**
+1. **Wave rate.** The model's 5.25 s wave period matches the Greaney calibration, but Heckscher 2012 L1 has a 0.6–2.1 s period. If rotation per wave were unchanged, Heckscher's rate would rotate 2.5–9× faster. That is untested: muscle rise τ is 0.6 s, so faster waves may not give the same rotation per wave.
+2. **Degrees per wave:** hold fraction and shift (the step-30b grid). Shift 1 conflicts with Lahiri's 2 segments per wave.
+3. **Turning without waves.** In L1, a large head cast reorients the anterior body while peristalsis pauses, and the body follows on the next waves (Lahiri 2011). Here a cast does not rotate the rear: rear-axis change after one cast is about 0° without crawling (dose runs).
+
+**Criterion and calibration:**
+- **The L1 bar stays as pre-registered** (step 39 remains FAIL). A sourced bar (L1 degrees per turn, turnaround time) would be written before any new run and reported alongside the old one.
+- **Step 30b needs reconciling.** Its 30.5° turn was a centroid direction at 15–25 s, with the bend still in the body, from a register spike alone. Here one cast settles at 16° on the rear axis. If 16° stands, step 30b's T3 (≥ 30°) pass needs re-marking.
+- **The gap is angle per turn, not turn rate:** the 10 s cadence is 6 decisions/min, above the L1 band of 2.4–4.75 turns/min.
+
+### Step 40 prep 6: turning-ceiling scan (brackets the maximum)
+
+Same assay as prep 5: rear-axis rotation at 100 s, one same-side event per period, 20 waves per 105 s.
+
+| setting | cast every wave (5.25 s) | cast every 10 s | cast every 21 s | hold-register spike only, every 10 s |
+|---|---|---|---|---|
+| fraction 0.125, shift 1 | 55° | 71° | 45° | 51° |
+| fraction 0.25, shift 1 | 62° | 114° | 93° | 121° |
+| fraction 0.5, shift 2 (current) | 37° | 85° | 86° | 85° |
+
+**Reading:**
+- **The maximum is bracketed.** Fraction 0.25 with shift 1 at one event per 2 waves gives 114–121° at 100 s. A smaller fraction (0.125) is worse, and so are faster (every wave) and slower (every 4 waves) cadences. No hold setting in reach clears 135° by 100 s with margin, and closed-loop decisions are same-side only 11–20 of about 27.
+- **Casting every wave is worse than every 2 waves** (37–62° against 85–114°): a cast during the next wave undoes part of the turn.
+- **Hold-register spikes alone turn as much as casts** (121° vs 114°, 85° vs 85°). The cast's own head swing adds nothing to the turn: the turn comes from the hold carried back by waves.
+- **Turning is about 1°/s.** Gomez-Marin, Stephens and Louis 2011 (Nat Commun 2:441) define a larval turn as reorientation faster than 12°/s, the crossover in the reorientation-speed distribution; the stage is still to check. The model's rear axis never reaches that rate. A larval turn is a fast reorientation by a head cast that the body follows. The model turns only by slow drift, wave by wave.
+
+**Conclusion (per the decision rule written before this scan):** no in-model hold setting clears the 120 s L1 bar. Passing needs either:
+- **(a)** a faster crawl rhythm (the Greaney vs Heckscher conflict), or
+- **(b)** turning without waves: a cast that reorients the body itself (head and anterior body sweep, then the body follows within a stride), as larval turns at > 12°/s require.
+
+That choice rests on a paper, not on more runs:
+- L1 free-crawl stride period on agar;
+- L1 turn angle and reorientation speed;
+- how the posterior body follows an accepted cast.
+
+Step 39 stays FAIL against the pre-registered bar.
+
+### Literature: how the body follows a head sweep (Lahiri et al. 2011, PLoS ONE 6:e23180; second instar, agar)
+
+Quoted from the article text:
+- **Head sweeps:** a sweep is flagged when the body bend exceeds 40°. Sweeps are split into small (< 90°) and large (> 90°). A sweep's onset "occurs after the end of the previous peristalsis cycle".
+- **Small sweeps:** the region of asymmetric contraction moves posteriorly about 2 segments per wave, and "after 3–4 peristalsis wave[s], the entire larva has made its way around the bend".
+- **Large sweeps:** "after 4–6 peristalsis cycles, the entire larva makes its way around the original pivot point".
+- **Per wave:** each wave gives about 0.13 body lengths of forward displacement.
+- **Not reported in the text:** run speed, stride period, turn angle statistics, and reorientation speed.
+
+**Against the model:**
+- **The mechanism is the same:** the bend is handed back about 2 segments per wave, as in the hold with shift 2.
+- **The outcome is not.** In the larva the whole body comes around the bend, so the heading change is about the accepted head angle (≥ 40°, often > 90°), completed within 3–6 waves.
+- **In the model,** an 82° head swing leaves 13–18° of rear-axis rotation (prep 5, single cast), nearly independent of hold fraction (0.25 / 0.5 / 0.75 → 13 / 16 / 18°). The bend is lost while it is handed back.
+- **Arithmetic:** if each accepted sweep turned the body by its head angle, two decisions of about 80° would turn a larva around from 180° in about 40 s at the model's current wave rate. The wave rate is not the binding limit; the loss of the bend is.
+
+**Next diagnostic:** after one cast with the hold on, log the joint angles at every wave, to see where the bend is lost. Candidates:
+- the head straightens when the cast effector releases (about 3 s), while the hold covers only T2–A2;
+- unilateral hold contraction is overridden by the bilateral wave contraction;
+- the held bend is too small to begin with (fraction 0.5 holds 59° at rest).
+
+**Diagnostic: shorter intersegmental delay** (`--axial-param intersegmental_delay_s` 0.3 or 0.2, against 0.59; isolated assay; not a model change, crawl and touch not re-scored):
+- **The wave count is unchanged** (21 per 105 s). The interval between waves is set elsewhere (recovery and pair-1 gate), not by the transit delay.
+- **No-cast net displacement triples** (3700 / 3300 µm, against about 1185 µm).
+- **The rotation ceiling is not raised:** 129° (0.3 s) and 101° (0.2 s) at 105 s with fraction 0.25, shift 1, cast every 10 s; 95° and 88° at 0.5 / shift 2.
+- **Correction:** turning is faster early but not at the end. At fraction 0.5 / shift 2, delay 0.3 s gives 39° at 30 s against 16°, but the total plateaus near 95°. Shift 1 barely changes.
+  - The larger stride (net ×3) is the likely reason; see the stride-vs-shift check.
+  - The plateau is unexplained.
+
+### Step 40 prep 7: where the bend is lost (one cast at 5 s, then crawling; logged every 0.25 s)
+
+| time (A1 waves) | head direction (world), hold on | rear direction, hold on | sum of joint angles | head direction, hold off |
+|---|---|---|---|---|
+| 6.5 s (cast peak) | +58° | −6° | −63° | +58° |
+| 10.3 s (wave 2) | +32° | −2° | −37° | +16° |
+| 15.3 s (wave 3) | +22° | +1° | −27° | +8° |
+| 20.3 s (wave 4) | +20° | +13° | −8° | +6° |
+| 25 s onwards | +16–17° | +16° | 0 | +6° |
+
+- **The register hands back about 2 segments per wave:** T2–A2 → A1–A2 → A3–A4 → A5–A6 → none. The joints follow it (full trace below), but the bend shrinks at the first hand-over.
+- **But the head direction does not stay.** It returns from +58° to +16° while the rear rotates only from −6° to +16°. The bend straightens mostly by the head swinging back, not by the body coming around it.
+- **In the larva the accepted head direction is the pivot,** and "the entire larva has made its way around the bend" (Lahiri 2011). Without the hold the head returns to +6°.
+- **This repeats the step-26 trace** ("the head swings back … the body settles near the mean of its bent shape"). The hold has reduced the loss, not removed it.
+
+**Candidate cause, the body's ground interaction (not the circuit):**
+- drag is isotropic in this body (forward = backward = lateral = 1.0 N·s/m);
+- the two head nodes have no lateral friction (`free_lateral_head_nodes` 2);
+- the mouth-hook anchor is off.
+
+Following one's own track (a pivot) needs lateral resistance well above axial resistance, which is the role of the denticle belts. Step 26 found that more lateral friction shrank the cast itself, but that was before the hold existed.
+
+**Diagnostic running:** lateral drag ×1 / ×3 / ×10 × free head nodes 2 / 0, hold on, one cast. Readout: head-direction retention and final rotation.
+
+**Diagnostic result: ground friction does not keep the head direction, with the hold on either.** One cast with hold 0.5 / shift 2. Values are head / rear world direction:
+
+| lateral drag | free head nodes | 6.5 s | 20 s | 60 s |
+|---|---|---|---|---|
+| 1 | 2 | +58 / −6° | +20 / +13° | +17 / +17° |
+| 3 | 2 | +58 / −4° | +20 / +12° | +17 / +17° |
+| 10 | 2 | +58 / −4° | +20 / +12° | +17 / +17° |
+| 1 | 0 | +27 / −10° | +15 / +4° | +10 / +10° |
+| 10 | 0 | +26 / −10° | +20 / +2° | +18 / +12° |
+
+- **Raising the drag coefficient changes nothing.** BODY caps all ground force at the stick force (`ground_stick_force_n` 7 µN, lateral scale 1), so above the cap the coefficient is irrelevant. Step 25 already scanned that cap ×1–32: the turn stayed flat.
+- **Pinning the head laterally** halves the cast (+27° against +58°) and ends at 10–18°: no better.
+- **This repeats steps 13, 25 and 26 with the hold in place:** a chain on a uniform substrate changes heading only if the friction differs between bending and unbending (step 25). Here every node is in stance while the anterior straightens: T2/T3 straighten from −20° to 0° within about 2 s of the cast, before the next wave, because the hold covers A1–A2 at that point. The body therefore relaxes about its middle.
+
+**What is left: the timing of unbending, not friction magnitude.** In the larva, the anterior is anchored (mouth hooks, Heckscher 2012) while the posterior moves, so straightening carries the rear round to the head. In the model:
+- straightening happens mostly between waves, with no anchor;
+- the mouth-hook channel is driven only during the wave's head phase.
+
+Untested candidates:
+1. the hold covers T2–T3 until the next wave, so the anterior does not straighten before an anchor exists;
+2. the anchor (mouth-hook lateral scale, step 26) is coupled to the post-cast resumption of the wave, so the anterior's straightening happens against a pinned head.
+
+Both need care with spec §2 (neuron-driven).
+
+**Full joint trace, hold on.** Joints are numbered 1–11 from the head; the bend is negative:
+
+| time | wave | head / rear direction | bend location (joints) | joint sum |
+|---|---|---|---|---|
+| 7.0 s | 1 | +55 / −6° | 5–7 at −21° each | −62° |
+| 9.5 s | 1 | +40 / −7° | 5–6 at −19° | −43° |
+| 11.0 s | 2, hand-over | +22 / 0° | 8 at −11° | −13° |
+| 12.0–13.0 s | 2 | +25 / −4° | 7–8 at −16° | −30° |
+| 15.5–17.0 s | 3 | +19 / −4° | 9–10 at −16° | −30° |
+| 18–20 s | 3, released | +21 / +13° | none | −8° → 0 |
+
+- **The loss is not T2/T3 straightening.** That happens at 7 s with the head barely moving (+58 → +55°).
+- **The loss is at the first hand-over.** The cast leaves a bend of about −62° over three joints; the register carries about −30° (two joints at −16°). The excess, about 30°, relaxes in place between 7.5 and 11 s, mostly by the head swinging back (+55 → +22°) while the rear stays near 0°.
+- **The held −30° is then carried back faithfully** through two more hand-overs, and on release the rear comes round (−4 → +14°) while the head stays (+19 → +20°). In this last step the body does follow the head.
+- **Correction (see the node-position log):** this is not a capacity cap. The same fraction 0.5 carries about 43° at shift 1. The first hand-over loss and the backward drag of the bend are one event: at shift 2 the bend is moved back faster than the body crawls through it.
+
+**Stride vs shift:**
+- Lahiri's 0.13 body lengths per wave is about 1.6 of 12 segments, which matches a shift of 2 segments per wave.
+- In this assay the net is about 1185 µm per 20 waves without the hold (about 59 µm per wave) and about 30 µm per wave with it, i.e. about 0.4–0.8 segments per wave. The register moves the bend back 2.5–5× faster than the body crawls through it.
+- This fits shift 1 keeping twice the single-cast turn, and the shorter delay (larger stride) turning faster early at shift 2.
+- A node-position log (bend apex in world coordinates per wave) is next to confirm.
+
+**Node-position log: does the bend stay put in the world?** One cast at 5 s, 30 s run. Body length is 1290 µm along the nodes (108 µm per segment). Stride is head-node displacement per wave after the first.
+
+| hold | stride per wave (waves 3–5) | bend apex in world, 7 → 18 s | head direction at 11 / 17 / 24 s | rear at 24 s |
+|---|---|---|---|---|
+| 0.5, shift 2 | 0.45–0.70 segment | moves back about 300 µm (2.8 segments) | +22 / +19 / +17° | +15° |
+| 0.75, shift 2 | 0.47–0.86 | moves back about 280 µm | +20 / +22 / +19° | +16° |
+| 0.5, shift 1 | 0.68–0.71 | about 0.9 segment back per wave (between-wave apex x 393 → 462 → 553 → 658 µm at 10/15/19/24 s) | +29 / +43 / +44° | +9° |
+| 0.75, shift 1 | 0.63–0.86 | similar | +28 / +53 / +53° | +2° |
+| none | 0.41–0.73 | released by 9 s | +13 / +7 / +6° | +6° |
+
+- **Shift 2 drags the bend backward through the ground.** The register moves it 2 segments per wave while the body advances 0.5–0.9 segment, so the apex travels about 2.8 segments back in the world and the head direction is lost (+55 → +20°).
+- **Shift 1 is closer to the stride but not matched:** about 0.9 segment back per wave, against about 1.4 at shift 2. The 'apex wandering' in an earlier draft was the argmax jumping to a transient three joints back during each wave.
+- **Head direction kept at 24 s only says the bend is still in the body** (apex at joint 7, rear +2 to +9°). The settled rear rotation after the bend exits is what counts; a 90 s run follows.
+- Stride per wave is measured here as head-node displacement, which includes head swing (wave 2 reads 3 segments). The centroid or tail at a fixed wave phase is better.
+- **The model's stride is short.** It is 0.04–0.07 body lengths per wave against Lahiri's 0.13 (L2), so the larva's 2-segment hand-back per wave, finishing a turn in 3–6 waves, is not available here. The L1 stride per wave is the number to source (Heckscher 2012 or Gomez-Marin 2011; the user was asked for the text).
+
+**Reading:** retention works when the hand-back speed equals the stride. The two consistent fixes are:
+1. a hand-back matched to the model's own stride (shift 1, or a shift every 2 waves), which keeps the turn but completes it slowly;
+2. a stride raised to the L1 value with shift 2 kept. That is a crawl change, re-scored against crawl data.
+
+Which one depends on the sourced L1 stride.
+
+**Correction to scorecard v1 (stride and speed), found while measuring turning:**
+- The MuJoCo body is 1.29 mm along its nodes (line 5 of this doc: "the L1 used for behaviour (1.29 mm)"), not the 0.5 mm used in the scorecard normalization.
+- In the brain-free crawl the stride is about 83 µm per wave (6.4% of body length) and the speed is 16 µm/s (0.013 BL/s). Greaney L1 is 153 µm (about 15%) and about 0.03 BL/s.
+- **The model therefore under-crawls its calibration dataset by about 2×** in stride and speed. Only the period (5.07 s) matches.
+- The body-only test wave reaches about +151–157 µm per cycle (steps 17 and 25), so the shortfall is in the neural drive of the full crawl, not in the ground law.
+- The turn assay strides even less (about 59 µm per wave without hold, about 30 with it).
+
+This item changes S1/S2 from "matches Greaney" to "stride and speed about half of Greaney". It is also the most likely reason a turn cannot be completed. Turn retention needs the bend to be handed back at the stride, and Lahiri's 2 segments per wave assumes a larval stride of about 15% of body length.
+
+### Literature read from user-supplied PDFs (local `data/articles/`, git-ignored)
+
+**Heckscher, Lockery & Doe 2012** (J Neurosci 32:12460, "Characterization of Drosophila larval crawling…")
+- **Animals:** first instar, "newly hatched larvae <1000 µm in average length", in 200 × 200 µm agarose channels, imaged at 4 Hz.
+- **Forward:** stride period "ranged from 0.6 to 2.1 s"; speed "39.5–126.5 µm/s [n = 14]", 88.7 ± 28.8 µm/s; intersegmental phase lag "12 ± 0.2% of the stride cycle/segment".
+- **Reverse:** period 1.2–3.3 s; speed 21.2–88.0 µm/s.
+- **Stride length** is defined as the centroid's net displacement per stride, but no value is reported. Speed × period gives about 90–120 µm, roughly 10–13% of a sub-mm larva.
+- **Speed regulation:** speed is regulated mainly by stride period: speed vs period has slope −71, R² 0.87.
+- **Anchors:** "the head and tail anchor while a body wall wave moves each abdominal segment", and the mouth hooks plant "into the substrate".
+- **Wave order:** each stride starts with a visceral-piston phase (head, gut and tail together, 0–25% of the cycle), then a posterior-to-anterior wave.
+- **Turning is not studied** (channels).
+
+**Gomez-Marin, Stephens & Louis 2011** (Nat Commun 2:441): **third instar** foraging larvae, so not an L1 benchmark.
+- **Turns:** a turn is |dα/dt| > 12° s⁻¹ lasting ≥ 1 s; a head cast is a peak with |θ| > 37°.
+- **Casts per turn** fall off exponentially; > 3 is rare.
+- **Before a turn,** forward locomotion is reduced for 1–3 s.
+- **"Because the body follows the head during forward peristalsis, the last head cast determines the direction of the turn."**
+- **Turn decisions:**
+  - 81.6% of turns start down-gradient (|β| > 90°);
+  - 73.9% reorient toward higher concentration;
+  - about 70% are preceded by a first cast toward high.
+- **Not reported:** turn-angle statistics, run speed and stride.
+
+**Wystrach, Lagogiannis & Webb 2016** (eLife 5:e15504): reanalyses the Gomez-Marin **third-instar** tracks.
+- Peristalsis is about 1.1 Hz; lateral oscillation is about 0.3 Hz and "seems decoupled from the peristalsis motion".
+- "The simultaneous forward peristalsis motion bring[s] the posterior part of the body towards the axis of the anterior part."
+- The model is a kinematic point agent, so it says nothing about body mechanics.
+
+**What converges for L1:**
+- **Stride per wave is about 10–15% of body length:** Heckscher L1 about 10–13% (derived), Greaney L1 153 µm about 15%, Lahiri L2 0.13.
+- **The body follows the head through forward peristalsis** (all three turning papers).
+
+The model's stride is 6.4% in the free crawl and about 2–5% in the turn assay. The stride, not the gate, the hold or the friction law, is the sourced defect that blocks turn completion. **The L1 turn-angle distribution and turnaround time remain unsourced** (both turning papers are L3), so the step-39 L1 bar stays our own bar.
+
+### Step 40 prep 8: matching hand-back to stride completes the turn (single cast, 90 s, node log)
+
+Stride is centroid displacement between successive wave onsets, in segments (108 µm); 12 segments = 1290 µm.
+
+| condition | stride per wave | cast peak (head) | head / rear at 30 s | settled rotation (head = rear) | bend gone by |
+|---|---|---|---|---|---|
+| delay 0.59, hold 0.5 shift 2 (current) | 0.4–0.7 | +58° | — | 16–17° (prep 7) | 19 s |
+| delay 0.59, hold 0.5 shift 1 | 0.42–0.74 | +55° | +40 / +22° | **36–37°** | 37 s |
+| delay 0.59, hold 0.75 shift 1 | 0.43–0.84 | +56° | +46 / +24° | **40–41°** | 38 s |
+| delay 0.3, hold 0.5 shift 2 | 1.5–1.9 (12–15% BL) | +89° | +41 / +41° | **42–45°** | 23 s (3–4 waves) |
+| delay 0.3, hold 0.75 shift 2 | 1.5–1.9 | +91° | +40 / +40° | **42–44°** | 23 s |
+| delay 0.3, no hold | 1.5–1.8 | +83° | +3 / +3° | 3° | 8 s |
+
+- **When the hand-back matches the stride, the body comes round the bend** and keeps 36–45° of one cast, against 16° now.
+- **Both routes work:**
+  - **Shift 1 at the current stride:** 37–41°, but slowly; the bend needs about 6 waves (32 s) to leave.
+  - **Shift 2 at a stride of about 1.5 segments per wave:** 42–45° within 3–4 waves (about 18 s after the cast).
+- **Correction (retention fraction, not 'completes'):** the cast is larger at delay 0.3 (+89° against +58°), and the head first falls from +89° to +48° in the first wave before the rear comes up to it. Retention of the cast angle is about 50% at delay 0.3 / shift 2, about 67% at shift 1 and about 28% at the current setting. Single-cast numbers are from one cast phase (5.00 s, wave 1 at A1); other phases are running.
+- **The second route resembles the L1/L2 picture:**
+  - **Stride:** 12–15% of body length per wave, the sourced 10–15% (Heckscher L1 derived, Greaney L1, Lahiri L2).
+  - **Turn completion:** "the entire larva has made its way around the bend" in 3–6 waves (Lahiri 2011), as here at 3–4 waves.
+  - **Body following the head:** after the first wave the head-to-rear difference closes by the rear rotating to the head (+41 / +41°).
+- **Without the hold the bend is lost at any stride** (3°). The hold is necessary, and the stride makes it sufficient.
+
+**Caveat: `intersegmental_delay_s` 0.3 is a diagnostic proxy, not a candidate.**
+- **It breaks the wave timing.** At the model's 5 s period it gives a 6% phase lag per segment, against Heckscher's 12 ± 0.2%, and an A6–A1 wave speed of about 3.3 segment intervals/s, against Greaney's 1.47–2.12.
+- **The real defect is the stride at the correct timing:** 83 µm in the free crawl against about 153 µm (Greaney), with the body-only test wave reaching about 151–157 µm.
+
+Next, before any pre-registration: find why the neural crawl strides half as far as the body-only test wave at the same body, e.g. by comparing segment contraction amplitude, duty and the number of segments moving at once (Heckscher: up to three).
+
+**Repeated casts at the matched stride** (prep 5 assay, same-side cast every 20 or 25 s, i.e. 3 or 2.4 per minute, inside the L1 turn-rate band):
+
+| condition | rotation at 30 / 60 / 100 s | at 105 s |
+|---|---|---|
+| delay 0.3, hold 0.5 shift 2, every 20 s | 40 / 100 / 149° | 162° |
+| delay 0.3, hold 0.5 shift 2, every 25 s | 41 / 85 / 142° | 142° |
+| delay 0.3, hold 0.75 shift 2, every 20 s | 41 / 65 / 87° | 104° |
+| delay 0.59, hold 0.5 shift 1, every 20 s | 16 / 62 / 104° | 116° |
+| delay 0.59, hold 0.5 shift 1, every 25 s | 22 / 51 / 100° | 110° |
+| (prep 5) current, every 10 s | 16 / 48 / 85° | 95° |
+
+- **At the matched stride, perfect decisions at 2.4–3 casts per minute clear 135° by 100 s** (142–149°), but with a margin of only about 10°. Closed-loop decisions were same-side only 11–20 of about 27, so L1 would still likely fail on this alone.
+- **Casting every 10 s plateaued** (95°) because each bend needs about 18 s to leave.
+- Shift 1 at the current stride stays below the bar (100–104°). Fraction 0.75 is worse than 0.5.
+
+### Why the neural crawl strides half as far as the calibration wave
+
+Body-only decomposition (forward µm per cycle; same body parameters as BODY; open-loop replays start from rest):
+
+| drive | µm per cycle |
+|---|---|
+| step-23 test wave: Greaney onsets and duty, A6–A1, square target, rise τ × 0.5 | 157 (reproduced on current code) |
+| same, rise τ × 1.0 (the neural model's own rise τ, 0.65–0.72 s) | 130 |
+| same, rise τ × 1.5 | 109 |
+| neural crawl's recorded fiber activations, re-shaped as square + rise × 0.5 | 106 |
+| same, re-shaped with rise × 1.0 | 82 |
+| neural activations exactly as recorded | 73 |
+| neural activations thresholded to 0/1 (instant rise) | 140 |
+| closed loop (brain-free crawl, 10–30 s) | 53 |
+
+**Three losses, roughly multiplicative:**
+1. **Rise τ.** The body was calibrated with twice as fast a muscle rise as the neural model produces (`calibrate_mujoco_v12/13/15`: `tau = rise[s] * 0.5`). That costs 17–25%.
+2. **Timing.** Neural onsets lag Greaney at A5–A4 (onset phase 0.27 / 0.40 against 0.19 / 0.31, with a uniform 0.59 s delay against Greaney's non-uniform one), duty at A5–A4 is shorter (41–42% against 46–48%), and T2/T3 are in the wave (about −10%, step 28). That costs about 33%.
+3. **Closed loop vs replay** (53 against 73). The replay starts from rest, so part of this may be state. It is not yet explained.
+
+The neural muscle drive is fine in amplitude (peak 0.97, duty 34–42% as Greaney). Its rise is slow and its A6→A4 timing is late.
+
+**Correction: the 'timing' row was mostly a missing muscle.** The segment-mean replay (106 µm per cycle) drove every live fiber of a segment. The exact replay (73) left 16 live fibers at zero: **M12 / VL1 in every segment T2–A6 is never driven by the neural model.**
+- **Exact replay with VL1 driven like its neighbour VL2: 104 µm per cycle**, +42%, which recovers the whole gap.
+- The re-filtered rows (106 / 82) threshold an already-risen activation and filter it again, so they are not a clean timing test.
+
+**Why VL1 is undriven.** `l1_neural_muscle_identity_v1` maps Ib motor neurons only: "M12 (VL1) has no Ib class in Table 1 … unmapped".
+- Zarin 2019 Table 1 lists VL1's inputs as MN12 (type III, peptidergic) and **MNISNb/d-Is (type Is, glutamatergic)**, which also targets VL2–VL4 and VO1/2/4/5.
+- The Is neuron (RP5, `MNISNb/d-Is RP5_a1l/r`) is reconstructed in the L1 EM motor map, as is the dorsal Is neuron (RP2).
+- So the model omits the type-Is innervation, and for VL1, a large ventral longitudinal muscle, that means no excitation at all.
+
+**Still to settle before pre-registering:**
+- **Stride halves within the closed-loop run:** 191 µm in 0–10 s (under two waves), then 53 µm per cycle in 10–30 s. Validate the replay from t = 0 against the recorded centroid, and check per-wave drive against per-wave stride.
+- **The calibration's rise × 0.5** (since step 17/20, `cd3d683`/`fc9a80b`): find whether the per-segment rise τ was fitted to Greaney shortening before treating it as a mismatch.
+- **142–149° is an upper bound from a proxy.** Delay 0.3 also enlarges the cast (89° against 58°) and gives a stride of 160–200 µm, at or above Greaney's 140–179 µm.
+
+**Candidate step 41 (connectome-grounded, spec §2-compatible):** add the type-Is motor neurons (RP5 ventral, RP2 dorsal) to the neural-muscle identity, driven by the same premotor pattern as their segment's Ib neurons, until per-neuron EM inputs are wired. Minimal form: RP5 → VL1 only. Pre-register with:
+- crawl stride (Greaney 140–179 µm);
+- unchanged period;
+- touch_v8 re-score;
+- single-cast retention and the repeated-cast assay (reported).

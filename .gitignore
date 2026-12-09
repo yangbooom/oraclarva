@@ -12,3 +12,4 @@ node_modules/
 # Third-party data fetched locally and never redistributed (license boundary)
 data/local/
 MUJOCO_LOG.TXT
+data/articles/
