@@ -3236,3 +3236,20 @@ Settings: tonic f 1, τ 20 s, init gate 8.4, balanced background.
 - 0° stays good at g 2.0–2.5e-11.
 - **At 90°, all six runs end up turning away or not steering** (late |b| 72–144°, NI −0.40 to +0.26). The adaptive threshold sets how often the larva casts, but not to which side.
 - **The side of a cast is the missing piece,** not the cast rate. Not pre-registered.
+
+**Step 46 pilot caveats and checks (no new runs):**
+- **Two things changed at once.** This pilot is the first chemotaxis run on the step-45 body (no creep). The 90° loss is therefore not attributable to the adaptive threshold alone.
+- **Reproducing older runs** now also needs `--mujoco-param compression_relaxation=1`, on top of `--neural-muscle-identity v1`.
+- **Turn direction at 90°/270°**, read from `turns[].bearing_improved`:
+
+| run set | turns | improved |
+|---|---|---|
+| step 39 (chemo_v16) | 20 / 24 | 75% / 71% |
+| step 43 (chemo_v17) | 11 / 14 | 82% / 79% |
+| step 44 (chemo_v18) | 16 / 19 | 69% / 74% |
+| step 46 pilot | 2–4 per cell | 0–33% (too few to judge) |
+
+- **Step 44's L1 loss is rate and retention, not side:** its turns still go the right way 69–74% of the time, but they are few and small.
+- **Why the side needs bouts:** since step 35, the cast direction comes from temporal acceptance within a bout. Sweeps keep alternating while the odour falls, and the gate closes on the sweep that rises. Isolated 1–2-spike events, the aim of steps 44 and 46, leave nothing to accept.
+- **The L1 cap:** almost no 180° run turns around (1 of 8 in step 43, none under the oracle), which caps L1 at about 8/12. Four-bearing fresh-seed assays are held until train seeds show 180° turnarounds.
+- **Next:** the repeated-cast ceiling on the step-45 body, shift 1 and shift 2. The v2 gap (71° vs v1's 104°) was attributed to creep, which is now gone, but this was never tested.
