@@ -3210,3 +3210,14 @@ touch_v10 (seeds 110–119): head-touch backups **8/10**, resumes **7/10**, spon
 - **B1–B3 all pass, so `compression_relaxation=False` is now the `MujocoBodyParameters` default.**
 - The full suite passes (pytest exit 0, checked directly).
 - The touch shuffle controls are running.
+
+**Step 45 shuffle controls (touch_v10):**
+
+| | backups | resumes | spontaneous | pre-touch µm / 5 s |
+|---|---|---|---|---|
+| intact | 8 | 7 | 0 | 94.6 |
+| shuffle 1 | 5 | 5 | **3** ✗ | 22.9 |
+| shuffle 2 | 8 | 7 | **3** ✗ | 62.3 |
+| shuffle 3 | **3** ✗ | **2** ✗ | 2 | 45.0 |
+
+None of the shuffles meets all the touch criteria; the intact connectome does. **Step 45 is complete.**
