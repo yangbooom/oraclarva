@@ -742,13 +742,18 @@ def neural_muscle_identity_v1_path() -> Path:
     return default_neural_muscle_identity_path().with_name("l1_neural_muscle_identity_v1.json")
 
 
+def neural_muscle_identity_v2_path() -> Path:
+    """v1 plus the type-Is RP5 -> M12/VL1 mapping (step 41)."""
+    return default_neural_muscle_identity_path().with_name("l1_neural_muscle_identity_v2.json")
+
+
 def load_neural_muscle_identity_for(parameters) -> "NeuralMuscleIdentityProjection":
     """Projection selected by parameters["neural_muscle_identity"] (v0 default)."""
     version = str(parameters.get("neural_muscle_identity", "v0"))
-    if version not in {"v0", "v1"}:
-        raise ValueError("neural_muscle_identity must be v0 or v1")
+    if version not in {"v0", "v1", "v2"}:
+        raise ValueError("neural_muscle_identity must be v0, v1 or v2")
     return load_neural_muscle_identity_projection(
-        None if version == "v0" else neural_muscle_identity_v1_path()
+        {"v0": None, "v1": neural_muscle_identity_v1_path(), "v2": neural_muscle_identity_v2_path()}[version]
     )
 
 
@@ -762,6 +767,7 @@ def load_neural_muscle_identity_projection(
     version = {
         "dmel_l1_neural_muscle_identity_v0": "v0",
         "dmel_l1_neural_muscle_identity_v1": "v1",
+        "dmel_l1_neural_muscle_identity_v2": "v2",
     }.get(str(raw.get("model_id")))
     if (
         version is None
@@ -796,7 +802,7 @@ def load_neural_muscle_identity_projection(
     fiber_ids = tuple(item.fiber_id for item in mappings)
     pairs = tuple((item.source_node_id, item.fiber_id) for item in mappings)
     if (
-        len(mappings) != (146 if version == "v0" else 336)
+        len(mappings) != {"v0": 146, "v1": 336, "v2": 348}[version]
         or len(fiber_ids) != len(set(fiber_ids))
         or len(pairs) != len(set(pairs))
         or not set(fiber_ids) <= atlas_ids
@@ -830,6 +836,21 @@ def load_neural_muscle_identity_projection(
             "blocked_segments": ["A7"],
         }
         if summary != expected_summary:
+            raise ValueError("neural-muscle mapping count contract is invalid")
+    elif version == "v2":
+        if summary != {
+            "atlas_fibers": 358,
+            "mapped_unique_fibers": 348,
+            "unmapped_fibers": 10,
+            "unmapped_muscles": ["25"],
+            "observed_identity_mappings": 58,
+            "derived_identity_mappings": 290,
+            "total_identity_mappings": 348,
+            "ib_motor_classes": 24,
+            "blocked_segments": ["A7"],
+            "is_motor_classes": 1,
+            "is_mapped_muscles": ["12"],
+        }:
             raise ValueError("neural-muscle mapping count contract is invalid")
     elif summary != {
         "atlas_fibers": 358,

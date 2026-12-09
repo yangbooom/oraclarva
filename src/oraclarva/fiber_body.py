@@ -120,8 +120,8 @@ class NamedFiberBodyCoupling:
         )
         if any(not isfinite(value) or value <= 0.0 for value in parameters):
             raise ValueError("named-fiber body coupling parameters must be positive")
-        if len(self.projection.mappings) not in (146, 336):
-            raise ValueError("body coupling requires the v0 (146) or v1 (336) fiber mapping")
+        if len(self.projection.mappings) not in (146, 336, 348):
+            raise ValueError("body coupling requires the v0 (146), v1 (336) or v2 (348) fiber mapping")
         self.geometries = self._derive_geometries()
         if self.fiber_force_scale_by_id is not None:
             unknown = set(self.fiber_force_scale_by_id) - {

@@ -2775,3 +2775,25 @@ Readouts:
 - step 23's T1 / T2 / T4 under the neural drive (forward, backward, grounding).
 
 **Shuffle control:** per finished step, the touch shuffles (fit_1–3) with v2.
+
+### Step 41 result, part 1: crawl C1–C3 PASS (`tools/calibrate_is_motor_v41.py`, hash seed 0)
+
+| | v1 (Ib only) | v2 (+ RP5 → VL1) |
+|---|---|---|
+| strides per wave (µm) | 119.9 / 75.1 / 54.4 / 48.3 / 45.9 | 136.0 / 113.9 / 93.7 / 87.3 / 86.2 |
+| **steady stride (waves 4–5)** | 47.1 | **86.8 (× 1.84; C1 ≥ 1.3 × PASS)** |
+| period (A4 onsets) | 5.02 s | **5.02 s (C2 PASS)** |
+| contacts median / lift p95 | 12 / 0.0 µm | **11 / 0.5 µm (C3 PASS)** |
+| VL1 activation peak | 0 | 0.97 |
+
+- **The closed loop matches the replay prediction** (86.8 µm against 87).
+- **The stride is still below Greaney** (140–179 µm). The scorecard's S stride item stays FAIL, now at about 55–60% of the band's lower edge instead of about 30%.
+- The per-segment amplitude readout in this tool is invalid: it uses A4 onsets for every segment. Ignore it; the replay table above is the valid kinetics check.
+
+**C4 (touch, `touch_v9` = touch_v6 protocol + `--neural-muscle-identity v2`) is running.** Criteria, from touch_v5:
+- head-touch backups ≥ 5/10;
+- forward resumes ≥ 5/10;
+- spontaneous backups ≤ 2/10;
+- MDN-lesion backups ≤ 2/10.
+
+touch_v6 scored 9 / 7 / 0 / 1.
