@@ -2810,3 +2810,44 @@ touch_v6 scored 9 / 7 / 0 / 1.
 - **The turn lever remains the hand-back rate**, now with a sourced justification: hand-back should equal stride.
   - Lahiri's "about 2 segments per wave" goes with a larval stride of about 1.6 segments; the model's stride is about 0.8.
   - So the model-consistent hand-back is about 1 segment per wave until the stride reaches the Greaney band.
+
+### Step 30b reconciliation (30° then vs 16° now)
+
+- **The two measures differ.** Step 30b's 'run heading' was the centroid trajectory direction over 15–25 s after a register spike, with the bend still in the body. Its T5 compared that with the head angle at 15 s.
+- **Both are transient readouts.** With the bend still in the body, the centroid path curves, so the 'run heading' runs ahead of the body. That is why shift 1 'overshot' (110° run against a 53° head) and was excluded by T5.
+- **Settled measure** (rear axis after the bend has left; head = rear; 60–90 s; three cast phases; prep 8 and step 41):
+
+  | | shift 2 / 0.5 (the 30b pick) | shift 1 / 0.5 |
+  |---|---|---|
+  | settled rotation | 13–33° (v1 14–31°) | 34–51° |
+  | settled head − rear | 0° | 0° (no overshoot) |
+  | T3 (≥ 30°) | met in 2/3 phases | met in 3/3 phases |
+
+- **So step 30b's T3 PASS for the pick is not robust under a settled measure, and its exclusion of shift 1 by T5 was an artefact of the transient readout.**
+- Lahiri's "about 2 segments per wave" does match the larva, whose stride is about 1.6 segments per wave. The model strides about 0.8 segment (v2), so shift 1 is the model-consistent hand-back.
+- Step 30b's status is re-marked as **PASS under a transient measure; not robust under the settled measure.** Step 42 re-selects with the settled measure, pre-registered.
+
+## Step 42 pre-registration: turn re-calibration with the settled measure (written 2026-12-09, before any run)
+
+**Setup:**
+- brain-free, step-39 body, LIF hold;
+- identity v2 if step 41 adopts it (otherwise v1);
+- one left cast spike at 6.3 / 7.6 / 8.9 s (three wave phases);
+- 75 s run; readouts from 60–75 s (rear axis, nodes 9 → 12);
+- hash seed 0.
+
+**Grid:** shift {1, 2} × fraction {0.25, 0.5, 0.75}, at the hold current 2e-10 A.
+
+**Targets:**
+1. **T3′:** settled rear-axis rotation ≥ 30° in all three phases.
+2. **T5′:** |head − rear direction| ≤ 15° at 60–75 s (the body has come round).
+3. **T6:** net displacement over 75 s ≥ 0.5 × the no-hold control.
+4. **T7:** A27h:A1 wave count within ±1 of the control.
+
+**Pick:** among eligible settings, fraction closest to 0.5, then the shift closest to the measured stride in segments per wave (no-hold control, waves 4–5), then the larger minimum rotation.
+
+**Reported, not selected on:**
+- the repeated-cast assay (same side every 20 s, 105 s) for the pick;
+- right-cast mirror.
+
+**If adopted:** touch is re-scored (touch_v6 protocol), then the chemotaxis test on fresh seeds (step 39's pre-registered criteria, unchanged).
