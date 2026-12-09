@@ -3308,3 +3308,15 @@ With the balanced background, all 6 runs have NI 0.17–0.42, and both 180° run
 - **H1 and P1 pass. L1 misses by 2 runs.** Five runs end at 48–63°, just outside the 45° bar.
 - **There is no up/down cast contrast:** 0° runs cast as much as 180° runs. Steering works through the side of the casts, not their rate, and 0° NI (0.03–0.56) still loses to casting.
 - **Step 39's FAIL stands, and step 47 is FAIL by the pre-registered rule. Nothing is adopted.**
+
+### Step 48 pilot a: adaptive threshold on the step-47 setup (train seeds 0–1, 120 s; not a test)
+
+| g (f 1, τ 20 s) | 0° NI | 90° late \|b\| | 180° late \|b\| | cast spikes per run |
+|---|---|---|---|---|
+| 2.0e-11 | 0.300 / 0.130 | 33 / 45° | 126 / 50° | 16–36 |
+| 2.5e-11 | 0.278 / 0.169 | 39 / 47° | 11 / 123° | 52–143 |
+| (balanced only, step-47 pilot) | 0.356 / 0.301 | 21 / 5° | 43 / 59° | 17–65 |
+
+**No gain over balanced alone:** 0° is not better, and one 180° run per cell fails to turn. Dropped.
+
+**Next pilot (b):** a weak bilateral bias from the steering DNs onto the cast neurons (`--cast-steering-input-a` {3e-11, 1e-10}; 0 in steps 39–47). It is tested on the step-47 setup, so that each cast leans to the up-gradient side.
