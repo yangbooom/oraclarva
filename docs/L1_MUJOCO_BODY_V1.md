@@ -2749,3 +2749,29 @@ Readouts:
 - **The cast peak depends on phase:** 58–91°. At 5.0 s the wave was at A1 and the cast was smaller.
 - **Across phases, shift 1 at the current stride keeps as much as the stride proxy at shift 2** (34–47° against 27–45°). The current setting keeps 14–31°.
 - So **the single-cast turn depends on hand-back vs stride, not on the stride per se.** Matching the shift to the current stride works as well as raising the stride. The repeated-cast ceiling still differs, though: shift 1 bends need about 6 waves to leave, and its 20 s-cadence ceiling was 104° against 149°.
+
+## Step 41 pre-registration: type-Is motor neuron RP5 drives VL1 (written 2026-12-09, before any code or run)
+
+**Change.** A new neural-muscle identity **v2** = v1 + every muscle that has no Ib class but has a type-Is class in Zarin 2019 Table 1. In practice that is M12 / VL1 ← `MNISNb/d-Is` (RP5).
+- **A1:** the reconstructed RP5 neurons (skids 14044614 left, 14199565 right; MEASURED_PUBLISHED).
+- **A2–A6:** derived nodes (segmental homology; ANATOMY_DERIVED).
+- **T2/T3:** follow through the existing thoracic homology.
+- RP5 receives the same segmental premotor drive as every other motor neuron in this reduced circuit (A27h forward, A18b backward). That is the model's existing abstraction; RP5's actual EM inputs are recorded above (MODEL_ASSUMPTION).
+- **Nothing else changes.** Selected by `--neural-muscle-identity v2`; v1 stays the default until adoption.
+
+**Tests on the step-39 / touch_v6 body, hash seed pinned:**
+1. **C1, crawl stride:** brain-free crawl (posterior touch, 30 s), steady stride (waves 4–5). PASS if it is ≥ 1.3 × v1 on the same run. Replay predicts about 87 µm against 46.
+2. **C2, period:** A4 onset interval within Greaney 3.75–6.12 s.
+3. **C3, grounding:** median contacts ≥ 8 and lift p95 ≤ 30 µm.
+4. **C4, touch:** touch_v6 protocol (seeds 110–119, 40 s, touch_v5 criteria) with v2. PASS if no regression of touch_v6's PASS, i.e. its criteria still pass.
+
+**Adopt rule.** C1–C4 all PASS → v2 becomes the MuJoCo default.
+
+**Reported, not judged:**
+- backward stride;
+- segment contraction amplitude against Greaney;
+- single-cast retention (shift 1/2, 3 phases) and the repeated-cast assay;
+- cast peak and resting hold bend;
+- step 23's T1 / T2 / T4 under the neural drive (forward, backward, grounding).
+
+**Shuffle control:** per finished step, the touch shuffles (fit_1–3) with v2.
