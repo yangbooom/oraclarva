@@ -3221,3 +3221,18 @@ touch_v10 (seeds 110–119): head-touch backups **8/10**, resumes **7/10**, spon
 | shuffle 3 | **3** ✗ | **2** ✗ | 2 | 45.0 |
 
 None of the shuffles meets all the touch criteria; the intact connectome does. **Step 45 is complete.**
+
+## Step 46 pilot: adaptive threshold + balanced background (train seeds 0–1, 60 s, not a test)
+
+Settings: tonic f 1, τ 20 s, init gate 8.4, balanced background.
+
+| g | 0° NI (s0 / s1) | 90° late \|b\| | 180° late \|b\| | cast spikes, 0° / 90° / 180° |
+|---|---|---|---|---|
+| 2.0e-11 | 0.557 / 0.708 | 100 / 112° | 169 / 145° | 14, 7 / 7, 18 / 6, 29 |
+| 2.5e-11 | 0.693 / 0.477 | 144 / 80° | 137 / 166° | 14, 22 / 20, 49 / 20, 66 |
+| 3.0e-11 | 0.183 / 0.286 | 109 / 72° | 177 / 111° | 21, 37 / 51, 58 / 40, 94 |
+
+**Conclusion:**
+- 0° stays good at g 2.0–2.5e-11.
+- **At 90°, all six runs end up turning away or not steering** (late |b| 72–144°, NI −0.40 to +0.26). The adaptive threshold sets how often the larva casts, but not to which side.
+- **The side of a cast is the missing piece,** not the cast rate. Not pre-registered.
