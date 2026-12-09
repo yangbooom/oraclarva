@@ -3191,3 +3191,15 @@ Body length (head–tail, µm) and centroid advance per 10 s window:
 - Casting at 180° is still only 1.5–2× casting at 0°. The pilot's 3–10× on train seeds 0–1 did not hold on fresh seeds.
 - **The cast hazard needs a larger contrast between climbing and not climbing,** not just a lower overall rate. That points back to the per-individual PDM-DN baseline, and to the adaptive threshold that was probed offline before step 40.
 - Nothing is adopted. Step 45 (body creep) runs next, as pre-registered.
+
+### Step 45 result, part 1 (B1, B2, B4)
+
+| | default | compression_relaxation=False |
+|---|---|---|
+| B1 length change, 20–40 s → 100–120 s (min / max) | −7.9% / −7.8% | **−0.02% / −0.06%** ✓ |
+| B2 stride early (waves 4–5) / late (last 5) | 87.2 / 44.3 µm | **88.1 / 86.9 µm** ✓ |
+| waves in 120 s | 23 | 23 |
+| B4 settled rotation, shift 1 / 0.5 (3 phases) | 50.5 / 48.2 / 35.7° (step 42) | 54.8 / 52.3 / 39.9° |
+| B4 settled rotation, shift 2 / 0.5 | 32.8 / 29.8 / 12.7° | 33.8 / 31.2 / 13.7° |
+
+**B1 and B2 pass.** B4 changes little (+1 to +4°). B3, touch_v10, is running.
