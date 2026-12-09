@@ -2851,3 +2851,18 @@ touch_v6 scored 9 / 7 / 0 / 1.
 - right-cast mirror.
 
 **If adopted:** touch is re-scored (touch_v6 protocol), then the chemotaxis test on fresh seeds (step 39's pre-registered criteria, unchanged).
+
+### Step 41 result, part 2: touch C4 PASS → v2 adopted
+
+touch_v9 (touch_v6 protocol, seeds 110–119, identity v2):
+
+| condition | backups | forward resumes | displacement 0–5 s | then 5–15 s |
+|---|---|---|---|---|
+| head touch | **8/10** (≥ 5) | **6/10** (≥ 5) | −73.6 µm | +153.1 µm |
+| spontaneous | **0/10** (≤ 2) | — | +126.9 µm | +128.3 µm |
+| MDN lesion | **1/10** (≤ 2) | — | +67.2 µm | +163.8 µm |
+
+- **All four criteria are met** (touch_v6: 9 / 7 / 0 / 1). MDN fires 2 spikes per touch and there are no slides.
+- Pre-touch forward displacement rises from 71.5 to 93.3 µm per 5 s, consistent with the longer stride.
+- **C1–C4 all PASS, so per the pre-registered rule identity v2 becomes the MuJoCo default** (`steering.py`).
+- The touch shuffles (fits 1–3, v2) are running as the step's control.

@@ -736,7 +736,7 @@ class AxialSteeringLarva:
         if self.config["parameters"].get("body_engine") == "mujoco":
             # the MuJoCo body has every fiber as a tendon, so every Zarin 2019
             # Ib motor neuron is mapped (336 fibers instead of 146)
-            self.axial_config["parameters"].setdefault("neural_muscle_identity", "v1")
+            self.axial_config["parameters"].setdefault("neural_muscle_identity", "v2")
             # muscle activation kinetics calibrated on this body (step 7)
             from .mujoco_body import MUSCLE_RISE_TAU_SCALE  # noqa: PLC0415
 
