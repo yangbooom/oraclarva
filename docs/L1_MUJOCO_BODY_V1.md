@@ -2700,3 +2700,21 @@ Readouts:
 - segment shortening rates (step 7 held-out bands);
 - touch_v8;
 - single-cast retention and the repeated-cast assay (reported).
+
+**Segment kinetics against Greaney held-out bands** (replays on the current body; metrics from waves 3–5, step-7 definitions):
+
+| drive | stride per wave | contraction amplitude A6–A1 | shortening rate | half-max duration |
+|---|---|---|---|---|
+| Greaney held-out band | 140–179 (calibration) | 39–54% | 48–86 µm/s | 1.50–2.65 s |
+| step-23 test wave (rise × 0.5) | 165–168 | 33–39% ✗ | 22–47 ✗ | 1.24–2.09 (3/6 inside) |
+| neural, exact | 46 | 30–35% ✗ | 21–28 ✗ | 1.41–1.72 ✗ |
+| neural + VL1 | 87 | 31–37% ✗ | 23–29 ✗ | 1.41–1.71 ✗ |
+| neural + VL1 + calibrated waveform | 135 | 33–38% ✗ | 28–41 ✗ | 1.31–1.80 (1/6) |
+
+- **No drive meets the step-7 segment bands on the current body.** The test wave that passed step 23 (stride) gives about 35% contraction against about 50%, at half the shortening rate. The step-7 kinetics pass was on the earlier body (v1.0, viscous ground, before the step 22–23 grounding). The bands were never re-checked after the body changed.
+- **So 41b (waveform) has no data basis.** Neither waveform reproduces Greaney's segment kinetics, so there is no target to fit the waveform to; it was selected on stride alone. Dropped from step 41.
+- **The body's segment contraction (about 35%) is below L1 (about 50%):** a body item, to be recorded for the scorecard. The stride bar is absolute: Greaney's segments are 113–124 µm and the model's 108 µm, so the 140–179 µm band applies directly.
+
+**Step 41 is narrowed to 41a:** type-Is motor neurons (RP5 → VL1 and its other Table 1 targets), connectome-grounded.
+- Expected stride from the replay: about 87 µm per wave against 46, still below Greaney. That is reported, not a pass bar.
+- A closed-loop diagnostic (VL1 copied from VL2 via the activation hook) runs first, to see period, cast and hold behaviour with VL1.
