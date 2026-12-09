@@ -3174,3 +3174,20 @@ Body length (head–tail, µm) and centroid advance per 10 s window:
 **Adopt if B1, B2 and B3 all pass.**
 
 **Order:** after step 44 finishes, so the CPU budget holds.
+
+### Step 44 result: FAIL in both cells
+
+| | g 0.9e-11 | g 1.0e-11 | step 39 (0.9 / 1.0) |
+|---|---|---|---|
+| H1 mean NI (> 0.15) | 0.142 ✗ | 0.133 ✗ | 0.120 / 0.135 |
+| P1 (≥ 5/6) | 6/6 ✓ | 5/6 ✓ | 6/6 / 6/6 |
+| L1 (≥ 9/12) | **0/12** ✗ | **2/12** ✗ | 6/12 / 5/12 |
+| NI 0° / 90° / 180° / 270° | 0.497 / 0.074 / −0.092 / 0.089 | 0.346 / 0.099 / −0.119 / 0.205 | |
+| cast spikes per run, 0° vs 180° (mean) | 8 vs 12 | 13 vs 28 | 111 vs 152 / 146 vs 214 |
+
+**Conclusion:**
+- The zero-mean background removes casting going up the gradient: 0° NI is 0.35–0.50, against 0.10–0.17 before.
+- But casting becomes too rare (1–49 spikes per run) to steer: L1 falls to 0–2/12.
+- Casting at 180° is still only 1.5–2× casting at 0°. The pilot's 3–10× on train seeds 0–1 did not hold on fresh seeds.
+- **The cast hazard needs a larger contrast between climbing and not climbing,** not just a lower overall rate. That points back to the per-individual PDM-DN baseline, and to the adaptive threshold that was probed offline before step 40.
+- Nothing is adopted. Step 45 (body creep) runs next, as pre-registered.
