@@ -3055,3 +3055,16 @@ Gate-off pairs: NI 0.80 / 0.85 at 0°, never turning.
 - **The model head retreats in every wave:** about 11 µm per 85 µm stride, and it is moving backwards 42% of the time. Heckscher 2012 (L1) has the head anchored during the wave phase, so this is a body artefact. But removing it changes the open-loop crossings by at most 1 per minute, so it is not the source of the up-gradient casts.
 - **Brain-only crossings going up are 0–2 per minute,** against tens of cast bouts per minute in the closed loop (step 39 seed 123: 43 bouts in 120 s).
 - The excess must come from what the replay lacks: the cast neurons' background noise or a cascade of casts triggering casts through the head sweep. Next is a closed-loop log at 0° (seed 124, g 0.9e-11, 60 s, every 10 ms), with background noise on and off.
+
+**3. The closed-loop log names the source: the cast neurons' background noise.** Seed 124 at 0°, g 0.9e-11, step-39 body with v2 identity, 60 s, logged every 10 ms:
+
+| cast background | NI | cast spikes | bent > 30° |
+|---|---|---|---|
+| 200 Hz × 5e-11 A (steps 35–43) | 0.094 | 48 (14 bouts) | 59% |
+| 0 | **0.909** | **0** | 0% |
+
+- **With noise, a cast starts at gate values of 5.8–12.7 units** (median at a spike 9.7). Without noise the threshold would sit at 16.7 units (150 pA / g).
+- So the noise supplies 25–65% of the threshold, and the effective threshold falls inside the up-run range: the gate trace here has median 5.4 and p90 8.8.
+- The flat and down level (about 8.3 units) then sits near or above it most of the time. That fits the weak 0°/180° contrast (1.2–1.5× cast spikes).
+- **The noise was added in step 35 to break left/right lockstep,** so it cannot simply be removed. The step-44 lever is the noise level, together with g.
+- **Pilot (train seeds 0–1, not a test):** background {0, 50, 100} Hz at g 0.9e-11, bearings 0/90/180, 60 s (`bg_pilot_v44/run.sh`). Readouts are the cast bouts at 0° vs 180°, and steering at 90°.
