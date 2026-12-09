@@ -3150,3 +3150,27 @@ Body length (head–tail, µm) and centroid advance per 10 s window:
   - The bar, to be pre-registered there: min and max length stationary within ±2% between 20–40 s and 100–120 s;
   - the stride stays in its early-run range;
   - touch (touch_v6 criteria) and step 42's T3′ are re-scored on the new body.
+
+## Step 45 (pre-registered 2026-12-09, before any run of body_creep_v45 or touch_v10): no Maxwell relaxation in compression
+
+**Change tested:** `compression_relaxation=False`. The SLS Maxwell arm does not relax while a segment is shorter than rest.
+- Sun et al. measured relaxation in extension only.
+- The step-43 diagnostic showed that relaxation in compression makes the body creep about 20% shorter in 75 s.
+- Adoption would make this the `MujocoBodyParameters` default.
+
+**Criteria** (brain-free, step-39 body, identity v2; `body_creep_v45/run.sh`, `tools/check_body_creep_v45.py`):
+- **B1, stationarity:** the mean min and mean max body length over 100–120 s are each within ±2% of 20–40 s, in a 120 s crawl.
+- **B2, stride kept:**
+  - early stride (waves 4–5) is at least 0.9× the current default's;
+  - late stride (last 5 complete waves) is at least 0.9× its own early stride.
+- **B3, touch:** touch_v10 = touch_v9 plus the change, same seeds 110–119. touch_v5 criteria:
+  - head-touch backups at least 5/10;
+  - resumes at least 5/10;
+  - spontaneous backups at most 2/10;
+  - MDN-lesion backups at most 2/10.
+  - Shuffle fits 1–3 are run regardless.
+- **Reported, not a bar:** B4, step 42's settled rotation for the cells 0.5/1 and 0.5/2 on the new body (`--cells 0.5:1 0.5:2`). The step-42 pick is not re-made, because step 42 was not adopted.
+
+**Adopt if B1, B2 and B3 all pass.**
+
+**Order:** after step 44 finishes, so the CPU budget holds.
