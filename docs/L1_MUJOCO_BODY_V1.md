@@ -2663,8 +2663,12 @@ The neural muscle drive is fine in amplitude (peak 0.97, duty 34–42% as Greane
 - So the model omits the type-Is innervation, and for VL1, a large ventral longitudinal muscle, that means no excitation at all.
 
 **Still to settle before pre-registering:**
-- **Stride halves within the closed-loop run:** 191 µm in 0–10 s (under two waves), then 53 µm per cycle in 10–30 s. Validate the replay from t = 0 against the recorded centroid, and check per-wave drive against per-wave stride.
-- **The calibration's rise × 0.5** (since step 17/20, `cd3d683`/`fc9a80b`): find whether the per-segment rise τ was fitted to Greaney shortening before treating it as a mismatch.
+- **The replay is validated.** An open-loop replay of the recorded fiber activations from t = 0 reproduces the closed-loop centroid wave by wave (120.8 / 75.0 / 54.3 / 48.3 / 45.8 µm, against 120.1 / 74.9 / 54.4 / 48.3 / 45.9 µm).
+- **The decay is a start-up transient, not adaptation.** The drive is identical from wave 2 on: onsets 0.6 s apart, duty 1.7–2.1 s, peak 0.97. The body starts stretched from rest and settles to about 46 µm per wave by wave 4.
+  - The step-23 test wave also starts from rest, but holds about 165 µm per cycle over 8 cycles (125.6, then 168.5 → 164.0) with similar body shortening (head–tail 1156 → 1112 µm).
+  - So the steady neural stride is about 46 µm against the test wave's 165.
+- **VL1 driven (replay from 0): 136 / 112 / 93 / 88 / 86 µm per wave.** The steady stride nearly doubles (46 → 86) but stays about half of the test wave. The rest of the gap, which differs between the neural drive and the test wave (thorax, per-segment timing, fiber set), is still to locate.
+- **Rise × 0.5 is not a mismatch (resolved).** `steering.py` applies `MUSCLE_RISE_TAU_SCALE` = 0.5 to the neural drive on the MuJoCo body (step 7). The 'rise τ × 1.0 / × 1.5' test-wave rows above are sensitivity only, not the neural τ.
 - **142–149° is an upper bound from a proxy.** Delay 0.3 also enlarges the cast (89° against 58°) and gives a stride of 160–200 µm, at or above Greaney's 140–179 µm.
 
 **Candidate step 41 (connectome-grounded, spec §2-compatible):** add the type-Is motor neurons (RP5 ventral, RP2 dorsal) to the neural-muscle identity, driven by the same premotor pattern as their segment's Ib neurons, until per-neuron EM inputs are wired. Minimal form: RP5 → VL1 only. Pre-register with:
