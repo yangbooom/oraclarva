@@ -3203,3 +3203,10 @@ Body length (head–tail, µm) and centroid advance per 10 s window:
 | B4 settled rotation, shift 2 / 0.5 | 32.8 / 29.8 / 12.7° | 33.8 / 31.2 / 13.7° |
 
 **B1 and B2 pass.** B4 changes little (+1 to +4°). B3, touch_v10, is running.
+
+### Step 45 result, part 2: B3 PASS → adopted
+
+touch_v10 (seeds 110–119): head-touch backups **8/10**, resumes **7/10**, spontaneous **0/10**, MDN lesion **1/10** (touch_v9: 8 / 6 / 0 / 1). Pre-touch forward 94.6 µm per 5 s.
+- **B1–B3 all pass, so `compression_relaxation=False` is now the `MujocoBodyParameters` default.**
+- The full suite passes (pytest exit 0, checked directly).
+- The touch shuffle controls are running.

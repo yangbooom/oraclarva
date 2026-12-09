@@ -91,7 +91,7 @@ class MujocoBodyParameters:
     # rest. Sun et al. measured relaxation (tau = c/k2 ~ 45 s) only in
     # extension; with relaxation in compression, cyclic crawling contractions
     # make the body creep shorter (~20% over 75 s; step 43 diagnostic).
-    compression_relaxation: bool = True
+    compression_relaxation: bool = False  # step 45 adopted (B1-B3 PASS)
     # extra axial damping on the slide joint (N s/m), numerical floor
     axial_damping_n_s_per_m: float = 0.01
     # bending: torque stiffness = bend_stiffness_scale * k1 * r^2 (N m/rad).
