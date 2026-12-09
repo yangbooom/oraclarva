@@ -2970,3 +2970,18 @@ Script: `chemo_v17/run.sh`.
 - **Step 43 is unaffected** as a test: it runs this body as it is, with its criteria unchanged.
 
 **Next (after step 43, to be pre-registered separately):** make the body length stationary. Candidates are the compression-side relaxation and a restoring term, constrained by Greaney's L1 segment kinematics.
+
+**Creep test (diagnostic only, not an adoption):** the same 75 s brain-free v2 crawl, but with `c_n_s_per_m = 1e9`, so the Maxwell arm never relaxes.
+
+| | wave strides 1–13 (µm) | net in 75 s |
+|---|---|---|
+| default (c = 973, τ ≈ 45 s) | 72, 93, 89, 86, 86, 93, 84, 81, 59, 58, 55, 51, 48 | 1049 µm |
+| c = 1e9 (no relaxation) | 72, 95, 90, 88, 85, 94, 85, 88, 86, 85, 86, 86, 85 | 1261 µm |
+
+- **The decline disappears** when the Maxwell arm cannot relax: the stride holds at 85–88 µm through all 13 waves.
+- **The early waves are unchanged** (72–95 µm in both runs), because τ ≈ 45 s is far longer than a 5 s wave, so the arm is already effectively rigid within a wave.
+- **So the late decline is the SLS Maxwell arm relaxing under cyclic compression.**
+- **Fix candidates for the body step after step 43** (to be pre-registered there; Greaney L1 kinematics as the bar):
+  - no Maxwell relaxation while a segment is compressed;
+  - a larger c;
+  - a slow restoring term that leaves per-wave contraction free (the hydrostatic term was dropped because it opposes contraction itself).
