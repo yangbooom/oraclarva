@@ -2987,3 +2987,23 @@ Script: `chemo_v17/run.sh`.
   - a slow restoring term that leaves per-wave contraction free (the hydrostatic term was dropped because it opposes contraction itself).
 
 **Correction (step 41 adoption):** the claim "full test suite passes" in commit d193884 was not verified. The suite's exit code was hidden by a pipe into `tail`, and `test_mujoco_engine_uses_v1_map_and_mujoco_proprioception` still expected the 336 v1 mappings. The test is now `..._uses_v2_map_...` and expects 348. With that change the full suite passes (pytest exit 0, checked directly).
+
+### Step 43 result: FAIL in both cells; worse than step 39 on H1
+
+| | g 0.9e-11 | g 1.0e-11 | step 39 (0.9 / 1.0) |
+|---|---|---|---|
+| H1 mean NI (need > 0.15) | 0.091 ✗ | 0.090 ✗ | 0.120 / 0.135 |
+| P1 intact > gate-off (need ≥ 5/6) | 5/6 ✓ | 5/6 ✓ | 6/6 / 6/6 |
+| L1 late \|bearing\| < 45° (need ≥ 9/12) | 4/12 ✗ | 6/12 ✗ | 6/12 / 5/12 |
+| NI 0° / 90° / 180° / 270° | 0.145 / 0.072 / 0.059 / 0.088 | 0.104 / 0.108 / 0.050 / 0.098 | 0.157 / 0.166 / 0.020 / 0.139 (0.9) |
+| 180° runs reaching late \|b\| < 45° | 0/4 | 1/4 (seed 124, 40°) | — |
+| cast spikes per run, 0° vs 180° | 74 vs 109 | 122 vs 150 | 111 vs 152 / 146 vs 214 |
+
+Gate-off pairs: NI 0.80 / 0.85 at 0°, never turning.
+
+**Reading:**
+- **Step 43 does not rescue chemotaxis.** Shift 1 + v2 does not raise the 180° rate (0/4 and 1/4 runs turn around), and H1 drops by about 0.03–0.04.
+- **The NI loss is broad, not only at 180°:** 0° NI is 0.10–0.15 against a gate-off 0.80–0.85. Every cast costs forward progress, and a stronger retained turn makes each cast cost more heading, also when going up the gradient.
+- **Turn suppression going up the gradient is still weak:** 180° runs carry only 1.2–1.5× the cast spikes of 0° runs.
+- **Seed 126** drives MDN about 3× the other seeds (550–1160 spikes per 30 s) in every bearing and both cells. This is a per-seed brain state; it is noted here, not excluded.
+- **Step 39 stays FAIL and step 43 is FAIL.** Per the pre-registration, nothing is adopted. Shift 1 remains only the step-42 brain-free pick.
