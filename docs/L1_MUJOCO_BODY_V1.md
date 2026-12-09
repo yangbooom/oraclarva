@@ -3093,3 +3093,39 @@ Gate-off pairs: NI 0.80 / 0.85 at 0°, never turning.
 
 - **The balanced background keeps the climbing level silent and breaks the lockstep.** The unit test is `test_balanced_background_keeps_climbing_silent_and_breaks_lockstep`.
 - **Pilot b (train seeds 0–1, not a test):** balanced at g {0.9, 1.0, 1.1}e-11, bearings 0/90/180, 60 s (`bg_pilot_v44b`).
+
+**6. Pilot b (train seeds 0–1, balanced background 200 Hz × 5e-11 A, 60 s; `bg_pilot_v44b`; not a test):**
+
+| g | 0° NI1s (seed 0 / 1) | 90° late \|b\| | 180° late \|b\| | cast spikes, 0° vs 180° |
+|---|---|---|---|---|
+| 0.9e-11 | 0.744 / 0.328 | 48.7 / 98.9° | 166.0 / 140.0° | 3 / 12 vs 12 / 16 |
+| 1.0e-11 | 0.591 / 0.608 | 23.8 / 28.6° | 150.3 / 134.0° | 3 / 12 vs 30 / 40 |
+| 1.1e-11 | 0.427 / 0.260 | 74.8 / 78.7° | 141.8 / 172.1° | 20 / 26 vs 42 / 52 |
+
+- **At g 1.0e-11:** 0° NI is about 0.6 (step 43: 0.10–0.15). Both 90° runs steer to below 30°, and casting is 3–10× higher at 180° than at 0° (step 43: 1.2–1.5×).
+- **180° still does not turn around** (late |b| 134–166°), which is the known turn-mechanics bound on L1.
+
+## Step 44 (pre-registered 2026-12-09, before any run of chemo_v18): chemotaxis with a zero-mean cast background
+
+Script: `chemo_v18/run.sh`.
+
+**Setup:**
+- Exactly step 39's chemo_v16 BODY (LIF hold, shift 2, fraction 0.5), with identity v2 (now the default) and `--cast-background-balanced` (200 Hz × 5e-11 A, zero mean).
+- g ∈ {0.9e-11, 1.0e-11}, both from the pilot.
+- **Fresh seeds 128–131:** 4 bearings × 120 s per g.
+- Gate-off pairs on seeds 128–129, with the balanced background. Hash seed pinned.
+
+**Criteria per g, unchanged from step 39:**
+- H1: mean NI > 0.15;
+- P1: NI above the gate-off pair in at least 5 of 6 non-0° pairs;
+- L1: late |bearing| < 45° in at least 9 of 12 non-0° runs.
+- **PASS = H1 and P1 and L1.** A pass in one cell goes to confirmation seeds first.
+
+**Also reported:**
+- NI by bearing;
+- cast spikes at 0° vs 180°;
+- the fraction bent at 0°.
+
+**Expected from the pilot (a prediction, not a bar):** H1 and P1 likely pass. L1 is borderline: 90° and 270° pass, 180° does not turn around, so at most about 8–9 of 12.
+
+**A pass licenses** confirmation seeds, then the shuffle control and the touch re-score (touch with `--cast-background-balanced`), then adoption.
