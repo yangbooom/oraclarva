@@ -2930,3 +2930,14 @@ Script: `chemo_v17/run.sh`.
 - the repeated-cast assay for the pick.
 
 **Order:** touch is re-scored on this body afterwards (touch_v10, chemo body with shift 1, touch_v6 protocol), because two runs at once would exceed the CPU budget. The order does not affect either result.
+
+**Reported, step 43: repeated-cast assay for the step-42 pick** (v2, fraction 0.5, shift 1; same-side cast every 20 or 25 s; isolated, perfect decisions):
+
+| cadence | rotation at 30 / 60 / 100 s | at 105 s | net µm |
+|---|---|---|---|
+| every 20 s | 15 / 53 / 71° | 80° | 529 |
+| every 25 s | 24 / 43 / 71° | 80° | 744 |
+| (v1, shift 1, every 20 s, prep) | 16 / 62 / 104° | 116° | 555 |
+
+- **Even with perfect same-side decisions, the pick turns only about 71° by 100 s,** below the about 135° the L1 criterion needs from 180°. It is lower than v1 at shift 1 (104°). The cause is not yet known; candidates are the late-run stride decline and overlapping bends (a shift-1 bend takes about 6 waves to leave).
+- **Prediction for step 43:** L1 likely fails on the 180° runs. The isolated assay has under-represented closed-loop turning before (seed 5 turned 91° with 11/27 consistent decisions), so the result decides.
