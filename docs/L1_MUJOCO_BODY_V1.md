@@ -3068,3 +3068,28 @@ Gate-off pairs: NI 0.80 / 0.85 at 0°, never turning.
 - The flat and down level (about 8.3 units) then sits near or above it most of the time. That fits the weak 0°/180° contrast (1.2–1.5× cast spikes).
 - **The noise was added in step 35 to break left/right lockstep,** so it cannot simply be removed. The step-44 lever is the noise level, together with g.
 - **Pilot (train seeds 0–1, not a test):** background {0, 50, 100} Hz at g 0.9e-11, bearings 0/90/180, 60 s (`bg_pilot_v44/run.sh`). Readouts are the cast bouts at 0° vs 180°, and steering at 90°.
+
+**4. Pilot a (train seeds 0–1, background excitatory-only, g 0.9e-11, 60 s; `bg_pilot_v44`):**
+
+| background | 0° casts, seed 0 / 1 | 90° late \|b\| | 180° late \|b\| |
+|---|---|---|---|
+| 0 Hz | 0 / 0 | 90 / 90° (no bend; cast spikes L = R, lockstep) | 180 / 180° |
+| 50 Hz | 0 / 12 | 82 / 57° | 156 / 142° |
+| 100 Hz | 0 / 17 | 35 / 76° | 174 / 165° |
+
+- **Without noise the cast neurons fire in lockstep:** the left and right counts are identical, nothing bends and there is no steering (as in step 35).
+- **Lower excitatory noise spares only seed 0;** seed 1, with the higher PDM-DN baseline, still casts at 0°.
+
+**5. Zero-mean background (`--cast-background-balanced`, new, default off):**
+- An independent inhibitory Poisson stream at the same rate, with the same charge per event (the amplitude is scaled by τ_exc/τ_inh).
+- Circuit alone, g 0.9e-11, 200 Hz × 5e-11 A, 20 s, cast spikes at a given PDM-DN gate rate:
+
+| gate input (Hz, about the closed-loop level) | excitatory-only | balanced | no noise |
+|---|---|---|---|
+| 10 (climbing) | 13 | **0** | 0 |
+| 17 (flat) | 62 | 9 | 0 |
+| 25 | 146 (2 lockstep) | 47 (0 lockstep) | 12 (all lockstep) |
+| 35 | 270 | 149 (0 lockstep) | 110 (all lockstep) |
+
+- **The balanced background keeps the climbing level silent and breaks the lockstep.** The unit test is `test_balanced_background_keeps_climbing_silent_and_breaks_lockstep`.
+- **Pilot b (train seeds 0–1, not a test):** balanced at g {0.9, 1.0, 1.1}e-11, bearings 0/90/180, 60 s (`bg_pilot_v44b`).
