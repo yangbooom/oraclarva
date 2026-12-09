@@ -2653,4 +2653,22 @@ Body-only decomposition (forward µm per cycle; same body parameters as BODY; op
 
 The neural muscle drive is fine in amplitude (peak 0.97, duty 34–42% as Greaney). Its rise is slow and its A6→A4 timing is late.
 
-**Candidate (to pre-register, not run):** set the neural muscle rise τ to the value the body was calibrated with, i.e. close the rise ×0.5 mismatch in one place. Prediction: stride about +25%. It would not reach Greaney by itself, and the timing loss is the larger part.
+**Correction: the 'timing' row was mostly a missing muscle.** The segment-mean replay (106 µm per cycle) drove every live fiber of a segment. The exact replay (73) left 16 live fibers at zero: **M12 / VL1 in every segment T2–A6 is never driven by the neural model.**
+- **Exact replay with VL1 driven like its neighbour VL2: 104 µm per cycle**, +42%, which recovers the whole gap.
+- The re-filtered rows (106 / 82) threshold an already-risen activation and filter it again, so they are not a clean timing test.
+
+**Why VL1 is undriven.** `l1_neural_muscle_identity_v1` maps Ib motor neurons only: "M12 (VL1) has no Ib class in Table 1 … unmapped".
+- Zarin 2019 Table 1 lists VL1's inputs as MN12 (type III, peptidergic) and **MNISNb/d-Is (type Is, glutamatergic)**, which also targets VL2–VL4 and VO1/2/4/5.
+- The Is neuron (RP5, `MNISNb/d-Is RP5_a1l/r`) is reconstructed in the L1 EM motor map, as is the dorsal Is neuron (RP2).
+- So the model omits the type-Is innervation, and for VL1, a large ventral longitudinal muscle, that means no excitation at all.
+
+**Still to settle before pre-registering:**
+- **Stride halves within the closed-loop run:** 191 µm in 0–10 s (under two waves), then 53 µm per cycle in 10–30 s. Validate the replay from t = 0 against the recorded centroid, and check per-wave drive against per-wave stride.
+- **The calibration's rise × 0.5** (since step 17/20, `cd3d683`/`fc9a80b`): find whether the per-segment rise τ was fitted to Greaney shortening before treating it as a mismatch.
+- **142–149° is an upper bound from a proxy.** Delay 0.3 also enlarges the cast (89° against 58°) and gives a stride of 160–200 µm, at or above Greaney's 140–179 µm.
+
+**Candidate step 41 (connectome-grounded, spec §2-compatible):** add the type-Is motor neurons (RP5 ventral, RP2 dorsal) to the neural-muscle identity, driven by the same premotor pattern as their segment's Ib neurons, until per-neuron EM inputs are wired. Minimal form: RP5 → VL1 only. Pre-register with:
+- crawl stride (Greaney 140–179 µm);
+- unchanged period;
+- touch_v8 re-score;
+- single-cast retention and the repeated-cast assay (reported).
