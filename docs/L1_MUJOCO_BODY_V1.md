@@ -3027,3 +3027,197 @@ Gate-off pairs: NI 0.80 / 0.85 at 0°, never turning.
 - The two factors multiply out to the observed NI: about 0.33 × (1.2 / 3–10) × 0.85 ≈ 0.03–0.11 (observed 0.05–0.30).
 - **The binding lever for H1 is the cast rate going up-gradient,** i.e. turn suppression while the odour rises. Real L1/L3 larvae suppress turning up-gradient (Gomez-Marin 2011: 81.6% of turns start down-gradient). Here, 180° runs carry only 1.2–1.5× the cast spikes of 0° runs.
 - **Turn mechanics (steps 40–43) cannot raise H1.** That line is closed for chemotaxis. Shift and fraction variants are not run again for H1.
+
+## Step 44 prep: where do the up-gradient casts come from? (diagnostics, no model change)
+
+**1. Gate-off runs carry the direction signal; casting erases it.** PDM-DN mean (Hz), from the existing JSON:
+
+| | 0° | 180° |
+|---|---|---|
+| gate off, straight crawl (seeds 120, 121, 124, 125) | 3.5–5.7 | 6.4–9.0 |
+| intact, g 0.9e-11 (step 43, seeds 124–127) | 4.2–5.4 | 4.6–5.4 |
+
+- Gate-off runs have 0 cast spikes, so the background noise alone never casts.
+- At 180°, casting pulls PDM-DN down: a sweep that rises suppresses it to about 0.9 Hz.
+- At 0°, intact PDM-DN sits at its up-run level, yet the larva casts 74–122 spikes per run.
+
+**2. Brain-only replays rule out the stop-go stride and the head's retreat** (`probe_pdm_transfer` setup, train seeds 0–3, 60 s, no cast noise; upward crossings per minute at g 0.9 / 1.0e-11):
+
+| input | PDM-DN (Hz) | crossings/min, g 0.9 | g 1.0 |
+|---|---|---|---|
+| flat | 7.1–9.7 | 0 / 8 / 1 / 0 | 2 / 12 / 5 / 1 |
+| smooth climb at the closed-loop speed (6e-4 /s) | 6.1–7.3 | 0 / 1 / 0 / 0 | 0 / 4 / 0 / 0 |
+| stop-go climb, same mean (rising in 25% of each 5 s) | 6.1–7.4 | 0 / 2 / 0 / 0 | 0 / 3 / 0 / 0 |
+| real head trace up (v2 crawl, retreats about 11 µm per wave) | 4.8–6.1 | 1 / 1 / 1 / 0 | 2 / 2 / 1 / 0 |
+| same trace without retreats (running max) | 4.8–6.2 | 0 / 0 / 1 / 0 | 0 / 0 / 1 / 0 |
+| real head trace down | 7.3–9.4 | 0 / 3 / 0 / 1 | 3 / 10 / 1 / 1 |
+
+- **The model head retreats in every wave:** about 11 µm per 85 µm stride, and it is moving backwards 42% of the time. Heckscher 2012 (L1) has the head anchored during the wave phase, so this is a body artefact. But removing it changes the open-loop crossings by at most 1 per minute, so it is not the source of the up-gradient casts.
+- **Brain-only crossings going up are 0–2 per minute,** against tens of cast bouts per minute in the closed loop (step 39 seed 123: 43 bouts in 120 s).
+- The excess must come from what the replay lacks: the cast neurons' background noise or a cascade of casts triggering casts through the head sweep. Next is a closed-loop log at 0° (seed 124, g 0.9e-11, 60 s, every 10 ms), with background noise on and off.
+
+**3. The closed-loop log names the source: the cast neurons' background noise.** Seed 124 at 0°, g 0.9e-11, step-39 body with v2 identity, 60 s, logged every 10 ms:
+
+| cast background | NI | cast spikes | bent > 30° |
+|---|---|---|---|
+| 200 Hz × 5e-11 A (steps 35–43) | 0.094 | 48 (14 bouts) | 59% |
+| 0 | **0.909** | **0** | 0% |
+
+- **With noise, a cast starts at gate values of 5.8–12.7 units** (median at a spike 9.7). Without noise the threshold would sit at 16.7 units (150 pA / g).
+- So the noise supplies 25–65% of the threshold, and the effective threshold falls inside the up-run range: the gate trace here has median 5.4 and p90 8.8.
+- The flat and down level (about 8.3 units) then sits near or above it most of the time. That fits the weak 0°/180° contrast (1.2–1.5× cast spikes).
+- **The noise was added in step 35 to break left/right lockstep,** so it cannot simply be removed. The step-44 lever is the noise level, together with g.
+- **Pilot (train seeds 0–1, not a test):** background {0, 50, 100} Hz at g 0.9e-11, bearings 0/90/180, 60 s (`bg_pilot_v44/run.sh`). Readouts are the cast bouts at 0° vs 180°, and steering at 90°.
+
+**4. Pilot a (train seeds 0–1, background excitatory-only, g 0.9e-11, 60 s; `bg_pilot_v44`):**
+
+| background | 0° casts, seed 0 / 1 | 90° late \|b\| | 180° late \|b\| |
+|---|---|---|---|
+| 0 Hz | 0 / 0 | 90 / 90° (no bend; cast spikes L = R, lockstep) | 180 / 180° |
+| 50 Hz | 0 / 12 | 82 / 57° | 156 / 142° |
+| 100 Hz | 0 / 17 | 35 / 76° | 174 / 165° |
+
+- **Without noise the cast neurons fire in lockstep:** the left and right counts are identical, nothing bends and there is no steering (as in step 35).
+- **Lower excitatory noise spares only seed 0;** seed 1, with the higher PDM-DN baseline, still casts at 0°.
+
+**5. Zero-mean background (`--cast-background-balanced`, new, default off):**
+- An independent inhibitory Poisson stream at the same rate, with the same charge per event (the amplitude is scaled by τ_exc/τ_inh).
+- Circuit alone, g 0.9e-11, 200 Hz × 5e-11 A, 20 s, cast spikes at a given PDM-DN gate rate:
+
+| gate input (Hz, about the closed-loop level) | excitatory-only | balanced | no noise |
+|---|---|---|---|
+| 10 (climbing) | 13 | **0** | 0 |
+| 17 (flat) | 62 | 9 | 0 |
+| 25 | 146 (2 lockstep) | 47 (0 lockstep) | 12 (all lockstep) |
+| 35 | 270 | 149 (0 lockstep) | 110 (all lockstep) |
+
+- **The balanced background keeps the climbing level silent and breaks the lockstep.** The unit test is `test_balanced_background_keeps_climbing_silent_and_breaks_lockstep`.
+- **Pilot b (train seeds 0–1, not a test):** balanced at g {0.9, 1.0, 1.1}e-11, bearings 0/90/180, 60 s (`bg_pilot_v44b`).
+
+**6. Pilot b (train seeds 0–1, balanced background 200 Hz × 5e-11 A, 60 s; `bg_pilot_v44b`; not a test):**
+
+| g | 0° NI1s (seed 0 / 1) | 90° late \|b\| | 180° late \|b\| | cast spikes, 0° vs 180° |
+|---|---|---|---|---|
+| 0.9e-11 | 0.744 / 0.328 | 48.7 / 98.9° | 166.0 / 140.0° | 3 / 12 vs 12 / 16 |
+| 1.0e-11 | 0.591 / 0.608 | 23.8 / 28.6° | 150.3 / 134.0° | 3 / 12 vs 30 / 40 |
+| 1.1e-11 | 0.427 / 0.260 | 74.8 / 78.7° | 141.8 / 172.1° | 20 / 26 vs 42 / 52 |
+
+- **At g 1.0e-11:** 0° NI is about 0.6 (step 43: 0.10–0.15). Both 90° runs steer to below 30°, and casting is 3–10× higher at 180° than at 0° (step 43: 1.2–1.5×).
+- **180° still does not turn around** (late |b| 134–166°), which is the known turn-mechanics bound on L1.
+
+## Step 44 (pre-registered 2026-12-09, before any run of chemo_v18): chemotaxis with a zero-mean cast background
+
+Script: `chemo_v18/run.sh`.
+
+**Setup:**
+- Exactly step 39's chemo_v16 BODY (LIF hold, shift 2, fraction 0.5), with identity v2 (now the default) and `--cast-background-balanced` (200 Hz × 5e-11 A, zero mean).
+- g ∈ {0.9e-11, 1.0e-11}, both from the pilot.
+- **Fresh seeds 128–131:** 4 bearings × 120 s per g.
+- Gate-off pairs on seeds 128–129, with the balanced background. Hash seed pinned.
+
+**Criteria per g, unchanged from step 39:**
+- H1: mean NI > 0.15;
+- P1: NI above the gate-off pair in at least 5 of 6 non-0° pairs;
+- L1: late |bearing| < 45° in at least 9 of 12 non-0° runs.
+- **PASS = H1 and P1 and L1.** A pass in one cell goes to confirmation seeds first.
+
+**Also reported:**
+- NI by bearing;
+- cast spikes at 0° vs 180°;
+- the fraction bent at 0°.
+
+**Expected from the pilot (a prediction, not a bar):** H1 and P1 likely pass. L1 is borderline: 90° and 270° pass, 180° does not turn around, so at most about 8–9 of 12.
+
+**A pass licenses** confirmation seeds, then the shuffle control and the touch re-score (touch with `--cast-background-balanced`), then adoption.
+
+### Body-creep candidate check: `compression_relaxation=False`, 120 s brain-free v2 crawl (diagnostic, not an adoption)
+
+Body length (head–tail, µm) and centroid advance per 10 s window:
+
+| window | default: length min–max | default: advance | relaxation off in compression: length min–max | relaxation off: advance |
+|---|---|---|---|---|
+| 0–10 s | 1040–1290 | 214 | 1048–1290 | 213 |
+| 10–20 s | 1071–1137 | 189 | 1094–1158 | 185 |
+| 30–40 s | 1042–1095 | 169 | 1099–1149 | 172 |
+| 50–60 s | 1016–1069 | 116 | 1099–1149 | 171 |
+| 70–80 s | 999–1047 | 46 (run ends at 75 s) | 1099–1150 | 170 |
+| 110–120 s | — | — | 1098–1149 | 172 |
+
+- **With relaxation off in compression, body length is stationary from 20 s to 120 s:** min 1098–1099 µm and max 1149–1150 µm in every window. That is no creep, and no drift in the other direction.
+- **The advance holds at 170–174 µm per 10 s,** i.e. about 86 µm per wave, through 120 s.
+- **The body still settles about 11–15% shorter than rest in the first 20 s** (1290 → about 1100–1150 µm). This is the k1 equilibrium under the mean crawl load, and it is reported, not yet judged against L1 data.
+- **The candidate for the body step after step 44 is `compression_relaxation=False`.**
+  - The bar, to be pre-registered there: min and max length stationary within ±2% between 20–40 s and 100–120 s;
+  - the stride stays in its early-run range;
+  - touch (touch_v6 criteria) and step 42's T3′ are re-scored on the new body.
+
+## Step 45 (pre-registered 2026-12-09, before any run of body_creep_v45 or touch_v10): no Maxwell relaxation in compression
+
+**Change tested:** `compression_relaxation=False`. The SLS Maxwell arm does not relax while a segment is shorter than rest.
+- Sun et al. measured relaxation in extension only.
+- The step-43 diagnostic showed that relaxation in compression makes the body creep about 20% shorter in 75 s.
+- Adoption would make this the `MujocoBodyParameters` default.
+
+**Criteria** (brain-free, step-39 body, identity v2; `body_creep_v45/run.sh`, `tools/check_body_creep_v45.py`):
+- **B1, stationarity:** the mean min and mean max body length over 100–120 s are each within ±2% of 20–40 s, in a 120 s crawl.
+- **B2, stride kept:**
+  - early stride (waves 4–5) is at least 0.9× the current default's;
+  - late stride (last 5 complete waves) is at least 0.9× its own early stride.
+- **B3, touch:** touch_v10 = touch_v9 plus the change, same seeds 110–119. touch_v5 criteria:
+  - head-touch backups at least 5/10;
+  - resumes at least 5/10;
+  - spontaneous backups at most 2/10;
+  - MDN-lesion backups at most 2/10.
+  - Shuffle fits 1–3 are run regardless.
+- **Reported, not a bar:** B4, step 42's settled rotation for the cells 0.5/1 and 0.5/2 on the new body (`--cells 0.5:1 0.5:2`). The step-42 pick is not re-made, because step 42 was not adopted.
+
+**Adopt if B1, B2 and B3 all pass.**
+
+**Order:** after step 44 finishes, so the CPU budget holds.
+
+### Step 44 result: FAIL in both cells
+
+| | g 0.9e-11 | g 1.0e-11 | step 39 (0.9 / 1.0) |
+|---|---|---|---|
+| H1 mean NI (> 0.15) | 0.142 ✗ | 0.133 ✗ | 0.120 / 0.135 |
+| P1 (≥ 5/6) | 6/6 ✓ | 5/6 ✓ | 6/6 / 6/6 |
+| L1 (≥ 9/12) | **0/12** ✗ | **2/12** ✗ | 6/12 / 5/12 |
+| NI 0° / 90° / 180° / 270° | 0.497 / 0.074 / −0.092 / 0.089 | 0.346 / 0.099 / −0.119 / 0.205 | |
+| cast spikes per run, 0° vs 180° (mean) | 8 vs 12 | 13 vs 28 | 111 vs 152 / 146 vs 214 |
+
+**Conclusion:**
+- The zero-mean background removes casting going up the gradient: 0° NI is 0.35–0.50, against 0.10–0.17 before.
+- But casting becomes too rare (1–49 spikes per run) to steer: L1 falls to 0–2/12.
+- Casting at 180° is still only 1.5–2× casting at 0°. The pilot's 3–10× on train seeds 0–1 did not hold on fresh seeds.
+- **The cast hazard needs a larger contrast between climbing and not climbing,** not just a lower overall rate. That points back to the per-individual PDM-DN baseline, and to the adaptive threshold that was probed offline before step 40.
+- Nothing is adopted. Step 45 (body creep) runs next, as pre-registered.
+
+### Step 45 result, part 1 (B1, B2, B4)
+
+| | default | compression_relaxation=False |
+|---|---|---|
+| B1 length change, 20–40 s → 100–120 s (min / max) | −7.9% / −7.8% | **−0.02% / −0.06%** ✓ |
+| B2 stride early (waves 4–5) / late (last 5) | 87.2 / 44.3 µm | **88.1 / 86.9 µm** ✓ |
+| waves in 120 s | 23 | 23 |
+| B4 settled rotation, shift 1 / 0.5 (3 phases) | 50.5 / 48.2 / 35.7° (step 42) | 54.8 / 52.3 / 39.9° |
+| B4 settled rotation, shift 2 / 0.5 | 32.8 / 29.8 / 12.7° | 33.8 / 31.2 / 13.7° |
+
+**B1 and B2 pass.** B4 changes little (+1 to +4°). B3, touch_v10, is running.
+
+### Step 45 result, part 2: B3 PASS → adopted
+
+touch_v10 (seeds 110–119): head-touch backups **8/10**, resumes **7/10**, spontaneous **0/10**, MDN lesion **1/10** (touch_v9: 8 / 6 / 0 / 1). Pre-touch forward 94.6 µm per 5 s.
+- **B1–B3 all pass, so `compression_relaxation=False` is now the `MujocoBodyParameters` default.**
+- The full suite passes (pytest exit 0, checked directly).
+- The touch shuffle controls are running.
+
+**Step 45 shuffle controls (touch_v10):**
+
+| | backups | resumes | spontaneous | pre-touch µm / 5 s |
+|---|---|---|---|---|
+| intact | 8 | 7 | 0 | 94.6 |
+| shuffle 1 | 5 | 5 | **3** ✗ | 22.9 |
+| shuffle 2 | 8 | 7 | **3** ✗ | 62.3 |
+| shuffle 3 | **3** ✗ | **2** ✗ | 2 | 45.0 |
+
+None of the shuffles meets all the touch criteria; the intact connectome does. **Step 45 is complete.**

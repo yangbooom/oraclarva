@@ -34,13 +34,13 @@ def _wrap(a: float) -> float:
 
 
 def run(job):
-    hold, frac, shift, cast_s, identity = job
+    hold, frac, shift, cast_s, identity, *extra = job
     sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tools")]
     import calibrate_neural_turn_v19 as v19  # noqa: PLC0415
     import run_brain_odor_navigation as nav  # noqa: PLC0415
     from oraclarva.steering import PlanarLinearField  # noqa: PLC0415
 
-    argv = v19.BODY.split() + ["--turn-hold-model", "lif", "--neural-muscle-identity", identity]
+    argv = v19.BODY.split() + ["--turn-hold-model", "lif", "--neural-muscle-identity", identity] + (list(extra[0]) if extra else [])
     if hold:
         argv += ["--turn-hold-current-a", "2e-10", "--turn-hold-fraction", str(frac), "--turn-hold-shift", str(shift)]
     parser = argparse.ArgumentParser()
@@ -95,9 +95,14 @@ def main(argv=None) -> int:
     parser.add_argument("--identity", choices=("v1", "v2"), required=True)
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--body-extra", default="", help="extra body flags appended to every run, one quoted string (step 45 re-score)")
+    parser.add_argument("--cells", nargs="*", default=None, help="restrict the grid to fraction:shift cells, e.g. 0.5:1 0.5:2")
     args = parser.parse_args(argv)
     grid = [(f, s) for s in (1, 2) for f in (0.25, 0.5, 0.75)]
-    jobs = [(False, 0.0, 2, PHASES[0], args.identity)] + [(True, f, s, p, args.identity) for f, s in grid for p in PHASES]
+    if args.cells:
+        grid = [tuple((float(c.split(":")[0]), int(c.split(":")[1]))) for c in args.cells]
+    extra = tuple(args.body_extra.split())
+    jobs = [(False, 0.0, 2, PHASES[0], args.identity, extra)] + [(True, f, s, p, args.identity, extra) for f, s in grid for p in PHASES]
     with ProcessPoolExecutor(args.workers) as pool:
         results = list(pool.map(run, jobs))
     control, runs = results[0], results[1:]

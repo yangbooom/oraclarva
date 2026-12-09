@@ -222,6 +222,7 @@ def add_body_args(parser):
     parser.add_argument("--thoracic-homolog", nargs="*", default=[], help="mujoco body: thoracic segments given A1-homolog muscles and motor neurons, e.g. T2 T3 (derived)")
     parser.add_argument("--cast-background-hz", type=float, default=0.0, help="cast body: independent Poisson background events per cast neuron (Hz; 0 = off; step 35)")
     parser.add_argument("--cast-background-current-a", type=float, default=2e-11, help="cast body: current per background event")
+    parser.add_argument("--cast-background-balanced", action="store_true", help="cast body: add inhibitory Poisson events at the same rate and current, so the background is zero-mean (step 44)")
     parser.add_argument("--cast-tonic-fraction", type=float, default=None, help="tonic-subtraction fraction onto the cast neurons (default: --pdm-tonic-fraction; 0 = SEZ-DN1 only)")
     parser.add_argument("--premotor-levels", type=int, default=1, help="cast body: steering premotor recruitment levels (step 40a; 1 = off)")
     parser.add_argument("--premotor-level-weight-ratio", type=float, default=1.0, help="relay -> premotor level k weight = premotor_current_a * ratio**k")
@@ -277,6 +278,8 @@ def body_params(args):
     if getattr(args, "cast_background_hz", 0.0) > 0.0:
         cast["background_hz"] = args.cast_background_hz
         cast["background_current_a"] = args.cast_background_current_a
+        if getattr(args, "cast_background_balanced", False):
+            cast["background_balanced"] = True
     if cast:
         out["cast_overrides"] = {"cast_generator": cast}
     if getattr(args, "premotor_levels", 1) > 1:

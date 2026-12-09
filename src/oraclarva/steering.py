@@ -585,6 +585,18 @@ class BilateralSteeringCircuit:
                     n = int(self._cast_rng.poisson(rate_dt))
                     if n:
                         self.network.excitatory_current_a[self.index_by_id[f"cast:{side}"]] += n * float(c["background_current_a"])
+                    if c.get("background_balanced"):
+                        # Zero-mean background (step 44): an independent
+                        # inhibitory Poisson stream at the same rate, sized so
+                        # its charge equals the excitatory stream's (the
+                        # inhibitory synapse decays tau_inh / tau_exc slower),
+                        # breaks the left-right lockstep without the mean
+                        # depolarization that lowers the effective threshold.
+                        m = int(self._cast_rng.poisson(rate_dt))
+                        if m:
+                            cfg = self.network.config
+                            self.network.inhibitory_current_a[self.index_by_id[f"cast:{side}"]] += (
+                                m * float(c["background_current_a"]) * cfg.tau_exc_s / cfg.tau_inh_s)
             for side in SIDES:
                 self.cast_adaptation[side] *= exp(
                     -dt / float(c["adaptation_tau_s"])

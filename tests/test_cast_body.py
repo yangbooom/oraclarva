@@ -145,3 +145,33 @@ def test_cast_tonic_subtraction_follows_pdm_rises_not_its_level():
     # interneuron; with it, casting stops once the new level is tonic
     assert tonic[0] > 0 and plain[0] > 0
     assert tonic[-1] <= 0.1 * plain[-1]
+
+
+def _bg_counts(balanced, gate_hz, background_hz=200.0, seconds=20.0):
+    overrides = {"gate_current_a": 0.9e-11, "background_hz": background_hz, "background_current_a": 5e-11, "background_seed": 3}
+    if balanced:
+        overrides["background_balanced"] = True
+    circuit = _circuit(cast_body_config({"cast_generator": overrides}))
+    rng = np.random.default_rng(0)
+    v = Vec3(0.0, 0.0, 0.0)
+    total = lockstep = 0
+    for i in range(int(seconds * 1000)):
+        before = (circuit.spike_counts["cast:left"], circuit.spike_counts["cast:right"])
+        circuit.step(BilateralFieldSample(i / 1000, v, v, 0.5, 0.5), {"left": 0, "right": 0, "gate": int(rng.poisson(gate_hz / 1000))})
+        dl = circuit.spike_counts["cast:left"] - before[0]
+        dr = circuit.spike_counts["cast:right"] - before[1]
+        total += dl + dr
+        lockstep += int(bool(dl and dr))
+    return total, lockstep
+
+
+def test_balanced_background_keeps_climbing_silent_and_breaks_lockstep():
+    """Step 44: excitatory-only background lowers the effective threshold so
+    the up-run PDM-DN level (~10 Hz) casts; a zero-mean background does not,
+    yet still breaks the left-right lockstep that a noise-free gate gives."""
+    assert _bg_counts(False, 10.0)[0] > 5
+    assert _bg_counts(True, 10.0)[0] == 0
+    total, lockstep = _bg_counts(True, 35.0)
+    assert total > 50 and lockstep <= 0.05 * total
+    noiseless, noiseless_lock = _bg_counts(False, 35.0, background_hz=0.0)
+    assert noiseless > 0 and noiseless_lock * 2 == noiseless
