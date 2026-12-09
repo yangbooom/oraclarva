@@ -2797,3 +2797,16 @@ Readouts:
 - MDN-lesion backups ≤ 2/10.
 
 touch_v6 scored 9 / 7 / 0 / 1.
+
+**Reported, step 41: single-cast retention with v2** (hold 0.5; cast at 6.3 / 7.6 / 8.9 s; settled rotation):
+
+| | v1 | v2 |
+|---|---|---|
+| shift 2 | 30 / 31 / 14° | 33 / 30 / 13° (retention 16–35%) |
+| shift 1 | 47 / 47 / 34° | 51 / 48 / 36° (retention 46–55%) |
+
+- **v2 barely changes the turn.** The stride rises from about 0.45 to about 0.8 segment per wave, still well below shift 2's 2 segments per wave.
+- **At v2's stride, shift 1 is about matched** (0.8 against 1 segment per wave). It keeps about half the cast angle, close to the stride-proxy result (27–45°).
+- **The turn lever remains the hand-back rate**, now with a sourced justification: hand-back should equal stride.
+  - Lahiri's "about 2 segments per wave" goes with a larval stride of about 1.6 segments; the model's stride is about 0.8.
+  - So the model-consistent hand-back is about 1 segment per wave until the stride reaches the Greaney band.
