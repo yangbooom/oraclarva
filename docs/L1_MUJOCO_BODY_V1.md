@@ -2885,3 +2885,48 @@ touch_v9 (touch_v6 protocol, seeds 110–119, identity v2):
 - **Mean reverse speed over 0–5 s:** 7–32 µm/s (median 20). This is a lower bound, because the backup ends before 5 s in some runs. The peak-speed readout (55–261 µm/s) is a transient of head swing and back-slip and is not a crawl speed.
 - **Heckscher 2012 L1 reverse:** 21.2–88.0 µm/s (62.3 ± 21.3), with stride period 1.2–3.3 s and reverse slower than forward.
 - **S3: below or at the lower edge of the band (lower bound), so FAIL / unresolved.** A proper reading needs backward-wave timing (period) and per-wave stride from a time series. The reverse/forward ratio cannot be judged: forward is 18.7 µm/s pre-touch, so reverse ≈ forward here, whereas L1 reverse ≈ 0.7 × forward.
+
+### Step 42 result: shift 1 eligible, shift 2 not; pick = fraction 0.5, shift 1 (`tools/calibrate_turn_settled_v42.py`, identity v2)
+
+No-hold control: net 1049 µm in 75 s, 14 waves, stride 0.8 segment per wave (waves 4–5).
+
+| shift / fraction | settled rotation at cast 6.3 / 7.6 / 8.9 s | head − rear | T3′ | eligible |
+|---|---|---|---|---|
+| 1 / 0.25 | 44.5 / 40.7 / 31.0° | ≤ 0.5° | ✓ | yes |
+| **1 / 0.5** | **50.5 / 48.2 / 35.7°** | ≤ 0.5° | ✓ | **yes (pick)** |
+| 1 / 0.75 | 47.9 / 47.0 / 37.7° | ≤ 0.5° | ✓ | yes |
+| 2 / 0.25 | 27.2 / 22.5 / 10.4° | ≤ 0.4° | ✗ | no |
+| 2 / 0.5 (the old pick) | 32.8 / 29.8 / 12.7° | ≤ 0.5° | ✗ | no |
+| 2 / 0.75 | 31.5 / 29.8 / 16.3° | ≤ 0.4° | ✗ | no |
+
+- **Every setting met T5′, T6 and T7:**
+  - T5′: the body fully comes round (head − rear ≤ 0.5°);
+  - T6: net 809–1088 µm against 525 µm needed;
+  - T7: 14 waves in every run.
+- **T3′ separates the shifts:** shift 2 fails at the late cast phase (10–16°).
+- **Pick by the rule:** fraction 0.5, shift 1, which is also the shift closest to the 0.8-segment stride. One cast keeps 36–51° of a 78–94° head sweep (retention 46–54%).
+- The control's stride declines after wave 9 (from about 86 to 48–59 µm). It is reported here, not yet explained.
+
+## Step 43 pre-registration: chemotaxis with identity v2 and the step-42 turn (written 2026-12-09, before any run)
+
+Script: `chemo_v17/run.sh`.
+
+**Setup:**
+- exactly step 39's chemo_v16 BODY, with `--turn-hold-shift 1` (fraction 0.5 unchanged; identity v2 is now the default);
+- g ∈ {0.9e-11, 1.0e-11};
+- **fresh seeds 124–127:** 4 bearings × 120 s per g;
+- gate-off pairs on seeds 124–125;
+- hash seed pinned.
+
+**Criteria per g, unchanged from step 39:**
+- H1: mean NI > 0.15;
+- P1: NI above the gate-off pair in at least 5 of 6 non-0° pairs;
+- L1: late |bearing| < 45° in at least 9 of 12 non-0° runs.
+- **PASS = H1 and P1 and L1.** A pass in one cell goes to confirmation seeds first.
+
+**Also reported:**
+- NI by bearing;
+- cast spikes at 0° vs 180°;
+- the repeated-cast assay for the pick.
+
+**Order:** touch is re-scored on this body afterwards (touch_v10, chemo body with shift 1, touch_v6 protocol), because two runs at once would exceed the CPU budget. The order does not affect either result.
