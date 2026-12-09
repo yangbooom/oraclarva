@@ -3221,3 +3221,115 @@ touch_v10 (seeds 110–119): head-touch backups **8/10**, resumes **7/10**, spon
 | shuffle 3 | **3** ✗ | **2** ✗ | 2 | 45.0 |
 
 None of the shuffles meets all the touch criteria; the intact connectome does. **Step 45 is complete.**
+
+## Step 46 pilot: adaptive threshold + balanced background (train seeds 0–1, 60 s, not a test)
+
+Settings: tonic f 1, τ 20 s, init gate 8.4, balanced background.
+
+| g | 0° NI (s0 / s1) | 90° late \|b\| | 180° late \|b\| | cast spikes, 0° / 90° / 180° |
+|---|---|---|---|---|
+| 2.0e-11 | 0.557 / 0.708 | 100 / 112° | 169 / 145° | 14, 7 / 7, 18 / 6, 29 |
+| 2.5e-11 | 0.693 / 0.477 | 144 / 80° | 137 / 166° | 14, 22 / 20, 49 / 20, 66 |
+| 3.0e-11 | 0.183 / 0.286 | 109 / 72° | 177 / 111° | 21, 37 / 51, 58 / 40, 94 |
+
+**Conclusion:**
+- 0° stays good at g 2.0–2.5e-11.
+- **At 90°, all six runs end up turning away or not steering** (late |b| 72–144°, NI −0.40 to +0.26). The adaptive threshold sets how often the larva casts, but not to which side.
+- **The side of a cast is the missing piece,** not the cast rate. Not pre-registered.
+
+**Step 46 pilot caveats and checks (no new runs):**
+- **Two things changed at once.** This pilot is the first chemotaxis run on the step-45 body (no creep). The 90° loss is therefore not attributable to the adaptive threshold alone.
+- **Reproducing older runs** now also needs `--mujoco-param compression_relaxation=1`, on top of `--neural-muscle-identity v1`.
+- **Turn direction at 90°/270°**, read from `turns[].bearing_improved`:
+
+| run set | turns | improved |
+|---|---|---|
+| step 39 (chemo_v16) | 20 / 24 | 75% / 71% |
+| step 43 (chemo_v17) | 11 / 14 | 82% / 79% |
+| step 44 (chemo_v18) | 16 / 19 | 69% / 74% |
+| step 46 pilot | 2–4 per cell | 0–33% (too few to judge) |
+
+- **Step 44's L1 loss is rate and retention, not side:** its turns still go the right way 69–74% of the time, but they are few and small.
+- **Why the side needs bouts:** since step 35, the cast direction comes from temporal acceptance within a bout. Sweeps keep alternating while the odour falls, and the gate closes on the sweep that rises. Isolated 1–2-spike events, the aim of steps 44 and 46, leave nothing to accept.
+- **The L1 cap:** almost no 180° run turns around (1 of 8 in step 43, none under the oracle), which caps L1 at about 8/12. Four-bearing fresh-seed assays are held until train seeds show 180° turnarounds.
+- **Next:** the repeated-cast ceiling on the step-45 body, shift 1 and shift 2. The v2 gap (71° vs v1's 104°) was attributed to creep, which is now gone, but this was never tested.
+
+**Repeated-cast ceiling on the step-45 body** (brain-free; same-side cast every 20 s; fraction 0.5):
+
+| shift | rotation at 30 / 60 / 100 s | at 105 s | net |
+|---|---|---|---|
+| 1 | 15 / 72 / **137°** | **149°** | 767 µm |
+| 2 | 7 / 37 / 64° | 67° | 1403 µm |
+| (shift 1, creeping body, step 43) | 15 / 53 / 71° | 80° | 529 µm |
+
+**Conclusion:**
+- **The creep caused the v2 deficit.** Without creep, shift 1 reaches the about 135° the L1 criterion needs from 180°. Shift 2 does not.
+- **The turn-mechanics cap on L1 is lifted for shift 1** (upper bound: isolated assay, perfect decisions).
+- **Next:** a closed-loop check on train seeds 0–1 (120 s, bearings 0/90/180, shift 1, step-45 body), with two gate settings (step-39 excitatory background, and balanced), g 1.0e-11. Not a test.
+
+### Step 47 pilot (train seeds 0–1, 120 s; step-45 body, shift 1, g 1.0e-11; not a test)
+
+| background | 0° NI | 90° late \|b\| | 180° late \|b\| | cast spikes per run |
+|---|---|---|---|---|
+| excitatory (step 39) | 0.141 / 0.090 | 36 / 6° | 100 / 130° | 127–362 |
+| **balanced** | 0.356 / 0.301 | **21 / 5°** | **43 / 59°** | 17–65 |
+
+With the balanced background, all 6 runs have NI 0.17–0.42, and both 180° runs turn around.
+
+## Step 47 (pre-registered 2026-12-10, before any run of chemo_v19)
+
+**Setup:**
+- step-39 BODY with `--turn-hold-shift 1` and `--cast-background-balanced`, g 1.0e-11 (a single cell);
+- the step-45 body and identity v2, both defaults;
+- **fresh seeds 132–135:** 4 bearings × 120 s;
+- gate-off pairs on seeds 132–133; hash seed pinned.
+
+**Criteria, unchanged from step 39:**
+- H1: mean NI > 0.15;
+- P1: NI above the gate-off pair in at least 5 of 6 non-0° pairs;
+- L1: late |bearing| < 45° in at least 9 of 12 non-0° runs.
+- **PASS = H1 and P1 and L1.**
+
+**A pass licenses** confirmation seeds, the shuffle control and the touch re-score with these flags, then adoption.
+
+### Step 47 result: FAIL (L1 7/12); H1 passes for the first time
+
+| | step 47 | step 39 (best g) | step 44 (best g) |
+|---|---|---|---|
+| H1 mean NI (> 0.15) | **0.227 ✓** | 0.135 | 0.142 |
+| P1 (≥ 5/6) | **6/6 ✓** | 6/6 | 6/6 |
+| L1 (≥ 9/12) | 7/12 ✗ | 6/12 | 2/12 |
+| NI 0° / 90° / 180° / 270° | 0.229 / 0.257 / 0.225 / 0.198 | 0.157 / 0.166 / 0.020 / 0.139 | |
+| 180° runs: late \|b\| | 49 / 60 / 60 / 22° | mostly > 115° | |
+| cast spikes per run, 0° vs 180° (mean) | 62 vs 46 | 111 vs 152 | |
+
+**Conclusion:**
+- **Every 180° run now turns substantially** (late |b| 22–60°, NI 0.15–0.28), where before almost none did.
+- **H1 and P1 pass. L1 misses by 2 runs.** Five runs end at 48–63°, just outside the 45° bar.
+- **There is no up/down cast contrast:** 0° runs cast as much as 180° runs. Steering works through the side of the casts, not their rate, and 0° NI (0.03–0.56) still loses to casting.
+- **Step 39's FAIL stands, and step 47 is FAIL by the pre-registered rule. Nothing is adopted.**
+
+### Step 48 pilot a: adaptive threshold on the step-47 setup (train seeds 0–1, 120 s; not a test)
+
+| g (f 1, τ 20 s) | 0° NI | 90° late \|b\| | 180° late \|b\| | cast spikes per run |
+|---|---|---|---|---|
+| 2.0e-11 | 0.300 / 0.130 | 33 / 45° | 126 / 50° | 16–36 |
+| 2.5e-11 | 0.278 / 0.169 | 39 / 47° | 11 / 123° | 52–143 |
+| (balanced only, step-47 pilot) | 0.356 / 0.301 | 21 / 5° | 43 / 59° | 17–65 |
+
+**No gain over balanced alone:** 0° is not better, and one 180° run per cell fails to turn. Dropped.
+
+**Next pilot (b):** a weak bilateral bias from the steering DNs onto the cast neurons (`--cast-steering-input-a` {3e-11, 1e-10}; 0 in steps 39–47). It is tested on the step-47 setup, so that each cast leans to the up-gradient side.
+
+### Step 48 pilot b: steering-DN bias onto the cast neurons (train seeds 0–1, 120 s; not a test)
+
+| b | 0° NI | 90° late \|b\| | 180° late \|b\| | cast spikes per run |
+|---|---|---|---|---|
+| 3e-11 | 0.316 / 0.154 | 4 / 6° | 93 / 76° | 30–97 |
+| 1e-10 | 0.129 / 0.067 | 91 / 55° | 69 / 140° | 314–695 |
+| 0 (step-47 pilot) | 0.356 / 0.301 | 21 / 5° | 43 / 59° | 17–65 |
+
+**The bias does not help.**
+- At 3e-11 it sharpens 90° but loses the 180° turnarounds.
+- At 1e-10 the steering-DN drive itself starts casts (314–695 spikes) and navigation collapses.
+- Dropped. The step-47 configuration (b 0) stays the best.
