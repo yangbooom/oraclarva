@@ -2941,3 +2941,32 @@ Script: `chemo_v17/run.sh`.
 
 - **Even with perfect same-side decisions, the pick turns only about 71° by 100 s,** below the about 135° the L1 criterion needs from 180°. It is lower than v1 at shift 1 (104°). The cause is not yet known; candidates are the late-run stride decline and overlapping bends (a shift-1 bend takes about 6 waves to leave).
 - **Prediction for step 43:** L1 likely fails on the 180° runs. The isolated assay has under-represented closed-loop turning before (seed 5 turned 91° with 11/27 consistent decisions), so the result decides.
+
+### Step 43 diagnostic: the late stride decline is body creep, not the neurons
+
+**The observation (brain-free 75 s crawl):**
+- v1 stride is 70 → 47 µm over waves 1–4, then flat at about 44 µm.
+- v2 stride is 72 → 93 µm, stays at 81–93 µm through wave 9, then falls to 48–59 µm.
+- **C1 measured only waves 4–5**, so its 87 µm is the early v2 stride, not a steady state.
+
+**Neural drive is constant.** Per 5 s window, the peak activation of A4 VL1, VL3 and DA1 is 0.968 in every window from 5 to 75 s, and the A4 contraction peak is also 0.968.
+
+**The body creeps shorter:**
+- Maximum body length per 5 s window falls steadily: 1290 → 1191 → 1137 → 1104 (25–30 s) → 1080 (40–45 s) → 1047 µm (70–75 s), about 1.5 µm/s.
+- Minimum body length falls in parallel: 1098 → 999 µm.
+- v1 creeps at the same rate (1121 vs v2 1113 µm at 20–25 s).
+- Centroid advance per 5 s in v2 falls with it: 138 → 86 → 58 → 46 µm.
+
+**Mechanism (candidate):**
+- The segment's standard linear solid (Sun et al.) has a Maxwell arm with τ = c/k2 ≈ 45 s.
+- Repeated contractions slowly relax that arm in compression, so the resting length the segment returns to drifts shorter.
+- Sun et al. measured the solid in extension only, and name the asymmetry between extension and compression as a likely error (see "Problem" above).
+- Real L1 larvae do not shorten by about 20% over a minute of crawling. The creep is a body-model defect, not a behaviour.
+
+**Consequences:**
+- **Scorecard S2:** v2's steady stride is about 50 µm late in a run, not 87. S2 stays FAIL, and the 87 µm is marked as early-run only.
+- **Step 42:** its stride-matched shift was computed from waves 4–5, i.e. 0.8 segment per wave. The late-run stride is about 0.45 segment per wave, which is closer to shift 1 than to shift 2, so the pick stands. Step 42 is not rescored.
+- **The repeated-cast deficit** (71° vs 104° in v1) occurs in the creeping part of the run; the link is not yet tested.
+- **Step 43 is unaffected** as a test: it runs this body as it is, with its criteria unchanged.
+
+**Next (after step 43, to be pre-registered separately):** make the body length stationary. Candidates are the compression-side relaxation and a restoring term, constrained by Greaney's L1 segment kinematics.
