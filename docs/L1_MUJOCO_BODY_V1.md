@@ -3002,8 +3002,28 @@ Script: `chemo_v17/run.sh`.
 Gate-off pairs: NI 0.80 / 0.85 at 0°, never turning.
 
 **Reading:**
-- **Step 43 does not rescue chemotaxis.** Shift 1 + v2 does not raise the 180° rate (0/4 and 1/4 runs turn around), and H1 drops by about 0.03–0.04.
-- **The NI loss is broad, not only at 180°:** 0° NI is 0.10–0.15 against a gate-off 0.80–0.85. Every cast costs forward progress, and a stronger retained turn makes each cast cost more heading, also when going up the gradient.
+- **Step 43 does not rescue chemotaxis.** Shift 1 + v2 does not raise the 180° rate (0/4 and 1/4 runs turn around). H1 is lower than step 39's, but on different seeds and with two factors changed (identity v1 → v2, shift 2 → 1), so the drop is not attributable to either. A paired run of the old body on seeds 124–127 would need an explicit `--neural-muscle-identity v1`: every older `run.sh` now silently runs v2, the default since d193884.
+- **The NI loss is broad, not only at 180°:** 0° NI is 0.10–0.15 against a gate-off 0.80–0.85, while late |bearing| at 0° is mostly 9–32°. That a stronger retained turn costs more heading per cast is a hypothesis, not tested here. The 0° decomposition below separates the candidates.
 - **Turn suppression going up the gradient is still weak:** 180° runs carry only 1.2–1.5× the cast spikes of 0° runs.
 - **Seed 126** drives MDN about 3× the other seeds (550–1160 spikes per 30 s) in every bearing and both cells. This is a per-seed brain state; it is noted here, not excluded.
 - **Step 39 stays FAIL and step 43 is FAIL.** Per the pre-registration, nothing is adopted. Shift 1 remains only the step-42 brain-free pick.
+
+- **Touch_v10 is not run:** nothing was adopted, so the touch re-score that step 43's pre-registration scheduled "afterwards" no longer applies.
+
+### Step 43 diagnostic: 0° runs decomposed (existing chemo_v16 and chemo_v17 JSON; no new runs)
+
+0° is the best-case bearing, but its NI (0.05–0.30) bounds H1. Per run, against the gate-off pairs:
+
+| | up-gradient displacement in 120 s | 1 s path / net | forward waves | up-gradient per wave | bent > 30° | mean \|bearing\| |
+|---|---|---|---|---|---|---|
+| gate off (4 runs) | 1937–2218 µm | 1.1–1.3 | 23–24 | 81–97 µm | 0% | 0° |
+| step 39, intact (8 runs) | 490–793 µm | 3.3–10.5 | 21–24 | 20–35 µm | 34–51% | 8–22° |
+| step 43, intact (8 runs) | 257–1215 µm | 4.2–14.1 | 17–24 | 11–53 µm | 39–62% | 11–25° |
+
+**Reading:**
+- **Heading is not the problem at 0°:** the mean |bearing| stays at 8–25°.
+- **The wave count is not the problem either:** intact runs make 17–24 waves, against 23–24 with the gate off.
+- **The loss is in what each wave buys:** each wave gains about 1/3 of the gate-off advance up the gradient, and the path is 3–10× the net. Both come from casting, because the body is bent over 30° for 34–62% of the time **while already heading up-gradient**.
+- The two factors multiply out to the observed NI: about 0.33 × (1.2 / 3–10) × 0.85 ≈ 0.03–0.11 (observed 0.05–0.30).
+- **The binding lever for H1 is the cast rate going up-gradient,** i.e. turn suppression while the odour rises. Real L1/L3 larvae suppress turning up-gradient (Gomez-Marin 2011: 81.6% of turns start down-gradient). Here, 180° runs carry only 1.2–1.5× the cast spikes of 0° runs.
+- **Turn mechanics (steps 40–43) cannot raise H1.** That line is closed for chemotaxis. Shift and fraction variants are not run again for H1.
