@@ -3253,3 +3253,16 @@ Settings: tonic f 1, τ 20 s, init gate 8.4, balanced background.
 - **Why the side needs bouts:** since step 35, the cast direction comes from temporal acceptance within a bout. Sweeps keep alternating while the odour falls, and the gate closes on the sweep that rises. Isolated 1–2-spike events, the aim of steps 44 and 46, leave nothing to accept.
 - **The L1 cap:** almost no 180° run turns around (1 of 8 in step 43, none under the oracle), which caps L1 at about 8/12. Four-bearing fresh-seed assays are held until train seeds show 180° turnarounds.
 - **Next:** the repeated-cast ceiling on the step-45 body, shift 1 and shift 2. The v2 gap (71° vs v1's 104°) was attributed to creep, which is now gone, but this was never tested.
+
+**Repeated-cast ceiling on the step-45 body** (brain-free; same-side cast every 20 s; fraction 0.5):
+
+| shift | rotation at 30 / 60 / 100 s | at 105 s | net |
+|---|---|---|---|
+| 1 | 15 / 72 / **137°** | **149°** | 767 µm |
+| 2 | 7 / 37 / 64° | 67° | 1403 µm |
+| (shift 1, creeping body, step 43) | 15 / 53 / 71° | 80° | 529 µm |
+
+**Conclusion:**
+- **The creep caused the v2 deficit.** Without creep, shift 1 reaches the about 135° the L1 criterion needs from 180°. Shift 2 does not.
+- **The turn-mechanics cap on L1 is lifted for shift 1** (upper bound: isolated assay, perfect decisions).
+- **Next:** a closed-loop check on train seeds 0–1 (120 s, bearings 0/90/180, shift 1, step-45 body), with two gate settings (step-39 excitatory background, and balanced), g 1.0e-11. Not a test.
