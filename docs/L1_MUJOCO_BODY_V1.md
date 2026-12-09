@@ -3320,3 +3320,16 @@ With the balanced background, all 6 runs have NI 0.17–0.42, and both 180° run
 **No gain over balanced alone:** 0° is not better, and one 180° run per cell fails to turn. Dropped.
 
 **Next pilot (b):** a weak bilateral bias from the steering DNs onto the cast neurons (`--cast-steering-input-a` {3e-11, 1e-10}; 0 in steps 39–47). It is tested on the step-47 setup, so that each cast leans to the up-gradient side.
+
+### Step 48 pilot b: steering-DN bias onto the cast neurons (train seeds 0–1, 120 s; not a test)
+
+| b | 0° NI | 90° late \|b\| | 180° late \|b\| | cast spikes per run |
+|---|---|---|---|---|
+| 3e-11 | 0.316 / 0.154 | 4 / 6° | 93 / 76° | 30–97 |
+| 1e-10 | 0.129 / 0.067 | 91 / 55° | 69 / 140° | 314–695 |
+| 0 (step-47 pilot) | 0.356 / 0.301 | 21 / 5° | 43 / 59° | 17–65 |
+
+**The bias does not help.**
+- At 3e-11 it sharpens 90° but loses the 180° turnarounds.
+- At 1e-10 the steering-DN drive itself starts casts (314–695 spikes) and navigation collapses.
+- Dropped. The step-47 configuration (b 0) stays the best.
