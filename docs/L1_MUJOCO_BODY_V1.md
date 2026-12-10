@@ -3363,3 +3363,19 @@ With the balanced background, all 6 runs have NI 0.17–0.42, and both 180° run
 - **A divisive gain-normalisation edit was benched and reverted** without being committed: on burst input it inverted the order (13.6 Hz baseline: 44 → 4 casts).
 - **Pilot (not a test):** subtractive threshold f 1, τ 20 s, init 5.5 (the closed-loop median), g 1.6e-11. That keeps the median seed's excess threshold (about 9.5 gate units). Seeds 0, 1, 4–7 at 90° and 180°, compared with the same seeds' step-47 runs.
 - **Bar for a fresh-seed test:** pooled train-seed rates of about 90% at 90°/270° and about 55% at 180°.
+
+### Step 50 pilot: subtractive offset (f 1, τ 20 s, init 5.5, g 1.6e-11; train seeds 0, 1, 4–7; 90°/180°; not a test)
+
+| | 90° < 45° | 180° < 45° | seed 4 casts (90° / 180°) |
+|---|---|---|---|
+| offset | 1/6 | 2/6 | 4 / 3 |
+| step-47 setup, same seeds | 4/6 | 3/6 | 11 / 8 |
+
+**The offset is worse.**
+- It does not equalise: the low-baseline seed casts even less.
+- Several runs turn away (NI −0.13 to −0.60).
+- Removing the mean also removes the level difference that carries "not climbing" in a sustained run.
+
+**Cast gating on the step-47 setup has reached a plateau** (expected L1 about 7/12). Five gating variants in steps 44–50 did not lift it.
+
+**Plan revision:** the 180° condition is time-capped by the turn speed, which scales with stride. The model's stride (about 87 µm) is about half of Greaney's L1 stride (140–179 µm), and segment contraction is about 35% against about 50%. The next step is therefore the crawl itself (scorecard S2). It is a primary-data target, and it also speeds up turning.
