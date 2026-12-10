@@ -3333,3 +3333,49 @@ With the balanced background, all 6 runs have NI 0.17–0.42, and both 180° run
 - At 3e-11 it sharpens 90° but loses the 180° turnarounds.
 - At 1e-10 the steering-DN drive itself starts casts (314–695 spikes) and navigation collapses.
 - Dropped. The step-47 configuration (b 0) stays the best.
+
+### Step 49 pilot: hold fraction on the step-47 setup (train seeds 4–7, bearings 90/180, 120 s; not a test)
+
+| fraction | 90° late \|b\| (seeds 4–7) | 180° late \|b\| | < 45° | mean NI | cast spikes per run |
+|---|---|---|---|---|---|
+| 0.25 | 164 / 15 / 9 / 18 | 157 / 60 / 138 / 100 | 3/8 | 0.074 | 8–122 |
+| 0.5 (step 47) | 145 / 106 / 41 / 13 | 67 / 18 / 42 / 130 | 4/8 | 0.108 | 8–122 |
+| 0.75 | 127 / 14 / 10 / 7 | 91 / 9 / 170 / 95 | 4/8 | 0.180 | 8–92 |
+
+**Conclusion:**
+- **The hold fraction is not the lever:** every fraction gives 3–4 of 8.
+- **The seed decides more than the fraction does.** Seed 4 casts only 8–13 times per run and fails at 90° in every cell. Cast counts span 8–122 by seed.
+- **The per-individual PDM-DN baseline (sign realizations) again sets the cast rate.** With the balanced background, low-baseline seeds cast too rarely to steer.
+- Step 47's 7/12 on seeds 132–135 is therefore partly a property of those seeds.
+- **Next lever:** the per-individual cast rate. Tonic subtraction (step 48a) cancels the mean but did not help. A gain on the cast drive that scales with the individual's PDM-DN level is untested.
+
+### Step 50 prep: what limits L1 on the step-47 setup (existing runs)
+
+- **Pooled step-47 configuration, non-0° runs** (turn_pilot_v47 balanced, chemo_v19, frac_pilot f 0.5):
+  - 90°/270°: 10/14 runs end under 45°;
+  - 180°: 4/10;
+  - **expected L1 ≈ 7.3/12.** Step 47's 7/12 is what this configuration scores. Step 49's per-seed counts included 0° runs.
+- **180° is near the ceiling:** `late_abs_bearing_deg` is the median over 90–120 s, and the perfect-decision assay reaches 116° at 90 s and 137° at 100 s. A 180° start therefore ends around 45° even with perfect turning.
+- **Direction contrast is the same across individuals; the level is not.** Falling − rising PDM-DN is 2.2–3.1 Hz for every seed. But seeds 4 and 132 sit low (falling 5.4 Hz) and cast 9–12 times per run, against seed 7 (8.0 Hz) at 92.
+  - An individual offset (subtractive), not a gain, equalises the drive.
+  - The earlier subtractive pilots (46, 48a) started the tonic trace at 8.4 gate units, while closed-loop means are 4.2–6.9, so they over-subtracted for about 40 s.
+  - **48a and 48b are relabelled "no gain seen, underpowered"** (one run per seed and bearing).
+- **A divisive gain-normalisation edit was benched and reverted** without being committed: on burst input it inverted the order (13.6 Hz baseline: 44 → 4 casts).
+- **Pilot (not a test):** subtractive threshold f 1, τ 20 s, init 5.5 (the closed-loop median), g 1.6e-11. That keeps the median seed's excess threshold (about 9.5 gate units). Seeds 0, 1, 4–7 at 90° and 180°, compared with the same seeds' step-47 runs.
+- **Bar for a fresh-seed test:** pooled train-seed rates of about 90% at 90°/270° and about 55% at 180°.
+
+### Step 50 pilot: subtractive offset (f 1, τ 20 s, init 5.5, g 1.6e-11; train seeds 0, 1, 4–7; 90°/180°; not a test)
+
+| | 90° < 45° | 180° < 45° | seed 4 casts (90° / 180°) |
+|---|---|---|---|
+| offset | 1/6 | 2/6 | 4 / 3 |
+| step-47 setup, same seeds | 4/6 | 3/6 | 11 / 8 |
+
+**The offset is worse.**
+- It does not equalise: the low-baseline seed casts even less.
+- Several runs turn away (NI −0.13 to −0.60).
+- Removing the mean also removes the level difference that carries "not climbing" in a sustained run.
+
+**Cast gating on the step-47 setup has reached a plateau** (expected L1 about 7/12). Five gating variants in steps 44–50 did not lift it.
+
+**Plan revision:** the 180° condition is time-capped by the turn speed, which scales with stride. The model's stride (about 87 µm) is about half of Greaney's L1 stride (140–179 µm), and segment contraction is about 35% against about 50%. The next step is therefore the crawl itself (scorecard S2). It is a primary-data target, and it also speeds up turning.
