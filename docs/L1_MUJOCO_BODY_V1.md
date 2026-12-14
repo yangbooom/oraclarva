@@ -3540,3 +3540,19 @@ Rule, written before the run: longest delay with median stride ≥ 145 µm, ever
 - 0.47 s is the best crawl so far: period, stride and contraction medians are all in band, and all six runs have every segment in the contraction band. (The 0.51 s cell with the 2e-10 bridge also had all medians in band, but only 3/6 runs on contraction.)
 - **It is a fit with a known cost.** The wave runs at 1.84–2.00 seg/s against about 1.53 in Greaney. By link lag alone (Greaney 0.57–0.80 s; the model adds 0.05–0.08 s to the delay) the delay belongs near 0.55–0.59 s. The same objection was used above to drop 0.44 s. The short delay stands in for something missing, and back-slip is the suspect.
 - Seed 1 casts most (63 cast spikes, 6.5 bouts per min) and is the outlier in every cell, at 97–127 µm.
+
+### Touch on the last candidate, and back-slip under brain drive
+
+**Touch** (bridge 1.5e-10, delay 0.47 s, Pair1 τ 2 s, seeds 0–5, 40 s): backups 5/6, resumes **2/6**, spontaneous 0/6, MDN lesion 0/6. With bridge 2e-10 and delay 0.53 s it was 4/6 resumes. Both settings changed, so the cause is not isolated. **No tested setup meets crawl and touch together.**
+
+**Back-slip** had only been measured brain-free. Same measure under brain drive (mean over nodes 3–10, cycles without a cast; delay 0.50 s, seeds 3 and 4, 60 s):
+
+| forward bridge (A) | seed | straight cycles | stride (µm) | boundary back-slip per cycle (µm) |
+|---|---|---|---|---|
+| 2e-10 | 3 / 4 | 9 / 7 | 161 / 171 | 23 / 23 |
+| 1.5e-10 | 3 / 4 | 5 / 7 | 160 / 88 | 21 / **56** |
+| 1.25e-10 | 3 / 4 | 0 / 6 | — / 80 | — / **58** |
+
+- Back-slip is above Greaney's 5.5 µm in every run, and the two runs that lost their stride have the most. The diagnosis carries over to brain drive.
+- It does not settle whether extra A6 firing resists back-slip: seed 4 fits; seed 3 does not at 1.5e-10 and completes no cycle at 1.25e-10.
+- The centre of the body moves back only 2–5 µm per straight cycle, so the centre is not a usable back-slip measure. `run_brain_crawl.py --save-traces` now stores all nodes.

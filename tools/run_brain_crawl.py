@@ -64,7 +64,7 @@ def run_one(job):
     loop = nav.BrainLoop(_C["ctx"], seed, _C["steer"], a["orn_max_hz"], bridges, a.get("transducer_hz"), a.get("transducer_kw"))
     mj = larva.body.mujoco
     step0 = mj.step
-    lengths, nodes, heading, spikes, casts = [], [], [], {s: [] for s in SEGS}, []
+    lengths, nodes, all_nodes, heading, spikes, casts = [], [], [], [], {s: [] for s in SEGS}, []
 
     def step(dt):
         step0(dt)
@@ -72,6 +72,8 @@ def run_one(job):
         lengths.append(mj.segment_lengths_m() * 1e6)
         xy = mj.node_positions_m()[:, :2] * 1e6
         nodes.append(xy.mean(0))
+        if len(nodes) % 10 == 1:
+            all_nodes.append(xy.astype(np.float32))
         axis = xy[len(xy) // 2] - xy[-1]  # tail -> midpoint, as in run_brain_chemotaxis.py
         heading.append(float(np.arctan2(axis[1], axis[0])))
         for label in larva.protocol.last_spiked_labels:
@@ -86,7 +88,7 @@ def run_one(job):
     lengths, nodes = np.array(lengths), np.array(nodes)
     heading = np.degrees(np.unwrap(heading))
     if a.get("trace_dir"):
-        np.savez_compressed(Path(a["trace_dir"]) / f"seed{seed}.npz", lengths_um=lengths[::10].astype(np.float32), center_um=nodes[::10].astype(np.float32), heading_deg=heading[::10].astype(np.float32),
+        np.savez_compressed(Path(a["trace_dir"]) / f"seed{seed}.npz", lengths_um=lengths[::10].astype(np.float32), center_um=nodes[::10].astype(np.float32), heading_deg=heading[::10].astype(np.float32), nodes_um=np.array(all_nodes),
                             casts=casts, **{f"spikes_{s}": v for s, v in spikes.items()})
     cycles, rejected = forward_cycles(spikes)
     has_cast = [any(i <= t < j for t in casts) for i, j in cycles]
