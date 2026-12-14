@@ -3475,3 +3475,39 @@ Hold settings on the seeds that cast (0, 1, 2, 5; gate 0.7e-11):
 **Half the hold strength keeps the turn and returns most of the stride.** Step 49 saw no L1 gain from 0.25; it was judged on L1 only.
 
 **Next pilot.** Hold 0.25, shift 1. Gate 0.8e-11 or 0.7e-11, picked on cast bouts per minute (L1 turns: 2.4–4.75). Forward delay 0.53 s. **The delay is calibrated on stride inside the measured wave-speed band (p10–p90 1.47–2.12 seg/s), so an in-band stride is a fit, not a prediction.** Fresh seeds test only that it holds across individuals and over 120 s.
+
+### One setup for crawl, touch and chemotaxis (train seeds; pilots, not tests)
+
+Candidate = step-47 setup with hold fraction 0.25, gate 0.8e-11 and a shorter forward delay.
+
+**Gate** (delay 0.53 s, seeds 0–5, 120 s), picked on cast bouts per minute (L1 2.4–4.75): 0.8e-11 gives 4.0 (picked), 0.7e-11 gives 2.0. The stride was better at 0.7e-11 (144 against 138 µm) and was not used for the pick.
+
+**Delay** (gate 0.8e-11, seeds 0–5, 120 s). Rule, written before the 0.51 and 0.50 runs: longest delay with median stride ≥ 145 µm, every run ≤ 179.5 µm, contraction medians in band.
+
+| delay (s) | stride, median (µm) | runs in stride band | A6 contraction, median | A5–A1 contraction, medians |
+|---|---|---|---|---|
+| 0.53 | 137.6 | 3/6 | 40.4% | 43–49% |
+| 0.51 | 143.4 | 3/6 | 40.1% | 43–48% |
+| 0.50 | 146.0 | 4/6 | 39.0% | 43–49% |
+
+0.50 s is the pick, but A6 sits on the 39% floor. That is about an even chance on fresh seeds, so no test was registered at this point.
+
+**Chemotaxis** (delay 0.53 s, seeds 0, 1, 4–7, 120 s). Bar set before the run: mean NI at least 0.15, and no fewer L1 passes than the step-47 setup on the same seeds.
+
+| | step-47 setup | candidate |
+|---|---|---|
+| L1 on the 12 shared runs (90° and 180°) | 7/12 | **6/12** |
+| mean NI, same runs | 0.163 | 0.121 |
+| net speed, median (µm/s) | 7.6 | 17.2 |
+
+- **Rejected: "longer strides make up for fewer casts".** 6 against 7 is within chance; there is no sign of improvement.
+- Over all 24 runs the mean NI is 0.296 (above the H1 bar of 0.15) and L1 is 8/18 (the bar is 75%). 180° starts pass 2/6.
+
+**Touch** (delay 0.53 s, seeds 0–5, 40 s). The chemotaxis setup had been using the 4 s default for `pair1_gate_tau_s`; the touch setup uses the earlier-selected 2 s.
+
+| | backups | resumes | spontaneous | MDN lesion |
+|---|---|---|---|---|
+| default 4 s | 5/6 | 2/6 | 0/6 | 0/6 |
+| **2 s** | 5/6 | **4/6** | 0/6 | not run |
+
+The spontaneous runs are identical in both, so this setting does not change the crawl. The one-setup candidate uses 2 s from here on.
