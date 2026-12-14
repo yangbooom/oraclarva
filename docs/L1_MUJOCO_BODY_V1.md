@@ -3449,3 +3449,29 @@ The stride in the scorecard so far (87 µm) was brain-free. Under the brain it i
 - Casts off, by delay (seeds 0 and 5): 0.59 s 116 µm at 1.55 seg/s; **0.55 s 147 µm at 1.67**; 0.50 s 176 µm at 1.8–1.9.
 
 The first cycle readout (A6 to A6) rejected most waves because of the extra A6 spikes. Cycles now run A5 to A5. No test had been run with the old one.
+
+### Casts cost stride through the turn hold (train seeds, 60 s, uniform field, delay 0.55 s; pilots, not tests)
+
+| cast background / gate (A) | cast bouts per min | stride, median (µm) | seeds in band |
+|---|---|---|---|
+| 5e-11 / 1.0e-11 (step 47) | 7–14 | 74 | 0/6 |
+| 3.5e-11 / 1.0e-11 | 2–10 | 100 | 0/6 |
+| 5e-11 / 0.7e-11 | 0–6 | 122 | 2/6 |
+| 3.5e-11 / 0.7e-11 | 0 in five seeds, 4 in one | 145 | 5/6 |
+
+- Every run without a cast strides 144–164 µm (7 of 7).
+- Rejected (bar set before the run: 120 µm or more at 5 bouts per min or fewer): cast rate alone. Seeds with 2–6 bouts per min still stride 98–113 µm.
+- With shift 1 the held bend needs about 8 waves to leave the body, so one cast costs stride for about 40 s.
+
+Hold settings on the seeds that cast (0, 1, 2, 5; gate 0.7e-11):
+
+| hold fraction / shift | stride, median (µm) | net heading change, seeds 0 / 1 / 2 / 5 |
+|---|---|---|
+| 0.5 / 1 | 109 | −28 / 74 / −77 / 64° |
+| 0.5 / 2 | 116 | −31 / 62 / −71 / 36° |
+| **0.25 / 1** | **135** | −27 / 73 / −75 / 57° |
+| no hold | 146 | −9 / 36 / −15 / 2° |
+
+**Half the hold strength keeps the turn and returns most of the stride.** Step 49 saw no L1 gain from 0.25; it was judged on L1 only.
+
+**Next pilot.** Hold 0.25, shift 1. Gate 0.8e-11 or 0.7e-11, picked on cast bouts per minute (L1 turns: 2.4–4.75). Forward delay 0.53 s. **The delay is calibrated on stride inside the measured wave-speed band (p10–p90 1.47–2.12 seg/s), so an in-band stride is a fit, not a prediction.** Fresh seeds test only that it holds across individuals and over 120 s.

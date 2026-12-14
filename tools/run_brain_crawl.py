@@ -64,13 +64,16 @@ def run_one(job):
     loop = nav.BrainLoop(_C["ctx"], seed, _C["steer"], a["orn_max_hz"], bridges, a.get("transducer_hz"), a.get("transducer_kw"))
     mj = larva.body.mujoco
     step0 = mj.step
-    lengths, nodes, spikes, casts = [], [], {s: [] for s in SEGS}, []
+    lengths, nodes, heading, spikes, casts = [], [], [], {s: [] for s in SEGS}, []
 
     def step(dt):
         step0(dt)
         n = len(lengths)
         lengths.append(mj.segment_lengths_m() * 1e6)
-        nodes.append(mj.node_positions_m()[:, :2].mean(0) * 1e6)
+        xy = mj.node_positions_m()[:, :2] * 1e6
+        nodes.append(xy.mean(0))
+        axis = xy[len(xy) // 2] - xy[-1]  # tail -> midpoint, as in run_brain_chemotaxis.py
+        heading.append(float(np.arctan2(axis[1], axis[0])))
         for label in larva.protocol.last_spiked_labels:
             if label.startswith("premotor:A27h:"):
                 spikes[label.rsplit(":", 1)[1]].append(n)
@@ -81,8 +84,9 @@ def run_one(job):
     larva.run(PlanarLinearField(baseline=a["baseline"]), posterior_touch=False, duration_s=a["duration_s"],
               record_trajectory_interval_s=1.0, descending_spike_source=loop.descending, steering_spike_source=loop.steering)
     lengths, nodes = np.array(lengths), np.array(nodes)
+    heading = np.degrees(np.unwrap(heading))
     if a.get("trace_dir"):
-        np.savez_compressed(Path(a["trace_dir"]) / f"seed{seed}.npz", lengths_um=lengths[::10].astype(np.float32), center_um=nodes[::10].astype(np.float32),
+        np.savez_compressed(Path(a["trace_dir"]) / f"seed{seed}.npz", lengths_um=lengths[::10].astype(np.float32), center_um=nodes[::10].astype(np.float32), heading_deg=heading[::10].astype(np.float32),
                             casts=casts, **{f"spikes_{s}": v for s, v in spikes.items()})
     cycles, rejected = forward_cycles(spikes)
     has_cast = [any(i <= t < j for t in casts) for i, j in cycles]
@@ -112,6 +116,8 @@ def run_one(job):
         "cast_spikes": len(casts),
         # bouts: cast spikes less than 2 s apart are one turn (--turn-gap-s of run_brain_chemotaxis.py)
         "cast_bouts_per_min": round(60.0 / a["duration_s"] * (1 + int((np.diff(casts) > 2000).sum()) if casts else 0), 2),
+        "net_heading_change_deg": round(float(heading[-1] - heading[0]), 1),
+        "heading_path_5s_deg": round(float(np.abs(np.diff(heading[::5000])).sum()), 1),
         "net_um": round(float(np.linalg.norm(nodes[-1] - nodes[0])), 1),
         "path_1s_um": round(float(np.linalg.norm(np.diff(nodes[::1000], axis=0), axis=1).sum()), 1),
     }
