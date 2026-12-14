@@ -865,8 +865,9 @@ class AxialSteeringLarva:
         # "xpbd" (reference body) or "mujoco" (body v1: tendons in newtons,
         # fixed ground physics; docs/L1_MUJOCO_BODY_V1.md). With "mujoco" the
         # fiber activations drive the body directly and proprioception reads
-        # the MuJoCo body; the XPBD force, curvature and retention paths below
-        # still run but their outputs are ignored by MujocoSteeringBody.step.
+        # the MuJoCo body; the XPBD node forces are not computed, and the
+        # curvature and retention outputs below are ignored by
+        # MujocoSteeringBody.step.
         self.body_engine = str(self.config["parameters"].get("body_engine", "xpbd"))
         self.thoracic = None
         if self.config["parameters"].get("thoracic_homolog_segments") and self.body_engine != "mujoco":
@@ -888,6 +889,7 @@ class AxialSteeringLarva:
                 )
             mujoco_parameters = MujocoBodyParameters(**body_options)
             self.body = MujocoSteeringBody(MujocoLarvaBody(params=mujoco_parameters))
+            self.coupling.forces_on_body = False
             self.transducer = BodyStateSensoryTransducer(
                 self.body,
                 self.axial_config["body_state_transduction"],
@@ -1211,6 +1213,7 @@ class AxialSteeringLarva:
         first_sample = BilateralFieldSample.from_body(self.body, field, 0.0)
         if stride is not None:
             samples.append(trajectory_sample(0.0, first_sample, {}))
+        motor_source_ids = self.circuit.motor_source_ids
         for step in range(steps):
             time_s = step * dt
             body_state = self.transducer.sample(time_s)
@@ -1249,7 +1252,7 @@ class AxialSteeringLarva:
                     "contralateral_relaxation_tau_s"
                 ),
             )
-            for source in self.circuit.motor_source_ids.intersection(
+            for source in motor_source_ids.intersection(
                 self.protocol.last_spiked_labels
             ):
                 trace = self.protocol.pending_motor_trace.get((source, time_s))
@@ -1274,7 +1277,7 @@ class AxialSteeringLarva:
             for output in force.fibers.values():
                 if (
                     output.activation > 0.0
-                    and output.source_node_id in self.circuit.motor_source_ids
+                    and output.source_node_id in motor_source_ids
                     and output.feedback_sensor_node_id is not None
                     and output.feedback_sensor_node_id.startswith("field_sensory:")
                 ):
