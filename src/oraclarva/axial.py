@@ -38,6 +38,22 @@ MOUTH_HOOK_MOTOR_NODE = "motor:SEZ:MHD"
 MOUTH_HOOK_DRIVE_SEGMENTS = ("A4", "A3", "A2")
 
 
+def forward_intersegmental_delay_s(parameters: Mapping[str, object]) -> float:
+    """Delay per segment of the forward chain (and its thoracic relay).
+
+    Optional ``forward_intersegmental_delay_s``; without it the forward chain
+    shares ``intersegmental_delay_s`` with the backward chain.
+    """
+    value = float(
+        parameters.get(
+            "forward_intersegmental_delay_s", parameters["intersegmental_delay_s"]
+        )
+    )
+    if not isfinite(value) or value <= 0.0:
+        raise ValueError("forward intersegmental delay must be finite and positive")
+    return value
+
+
 def default_axial_locomotion_path() -> Path:
     return (
         Path(__file__).resolve().parents[2]
@@ -393,7 +409,7 @@ class AxialLocomotionProtocol:
                     self.index_by_id[f"mechanosensory:shortening:{posterior}"],
                     self.index_by_id[f"premotor:A27h:{anterior}"],
                     premotor_current,
-                    delay_steps=steps("intersegmental_delay_s"),
+                    delay_steps=round(forward_intersegmental_delay_s(p) / dt),
                 )
             )
         for anterior, posterior in zip(
@@ -1019,7 +1035,7 @@ class AxialLocomotionProtocol:
                     sensor_node_id=sensor_id,
                     sensor_spike_time_s=time_s,
                     available_time_s=(
-                        time_s + float(p["intersegmental_delay_s"])
+                        time_s + forward_intersegmental_delay_s(p)
                     ),
                     path_provenance="ANATOMY_DERIVED",
                 )

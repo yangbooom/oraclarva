@@ -25,6 +25,7 @@ from __future__ import annotations
 from math import exp
 from typing import Any, Mapping
 
+from .axial import forward_intersegmental_delay_s
 from .lif import SparseLIFNetwork, Synapse
 from .muscles import (
     NeuralMuscleActivationModel,
@@ -84,7 +85,7 @@ class ThoracicMotorPool:
         self.dt_s = float(p["dt_s"])
         synapses = []
         if self.forward_wave:
-            delay = round(float(p["intersegmental_delay_s"]) / self.dt_s)
+            delay = round(forward_intersegmental_delay_s(p) / self.dt_s)
             previous = "relay:A27h:A1"
             for segment in self.chain:
                 premotor = f"premotor:A27h:{segment}"

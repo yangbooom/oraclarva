@@ -3379,3 +3379,73 @@ With the balanced background, all 6 runs have NI 0.17–0.42, and both 180° run
 **Cast gating on the step-47 setup has reached a plateau** (expected L1 about 7/12). Five gating variants in steps 44–50 did not lift it.
 
 **Plan revision:** the 180° condition is time-capped by the turn speed, which scales with stride. The model's stride (about 87 µm) is about half of Greaney's L1 stride (140–179 µm), and segment contraction is about 35% against about 50%. The next step is therefore the crawl itself (scorecard S2). It is a primary-data target, and it also speeds up turning.
+
+## Step 51: crawl stride (2026-12-15)
+
+### Corrections to the bottleneck list (measurements, no model change)
+
+- **Segment contraction is in band; the old 31–37% is not reproduced.** 120 s brain-free crawl on the current defaults: A6–A1 46–50% (20–50 s and 90–120 s identical), period 5.02 s, stride 86–88 µm. The step-7 test wave gives 47–54% on every body from step 7 to now (`tools/diagnose_segment_contraction_v51.py`, one change at a time). The amplitude formula, applied to Greaney's own length traces, reproduces the authors' `cnAmpNorm` medians within 1 point. The script behind the old 33–39% is not in the repo, so its error is unknown.
+- So the reason for dropping 41b ("no drive meets the segment bands") was wrong. Its conclusion still holds for another reason: the calibrated square-like waveform re-extends segments too fast (20–80% re-extension 0.1–0.5 s; Greaney 0.50–0.65 s), so it buys stride against the data.
+
+### Where the stride is lost: back-slip, set by wave timing
+
+| | Greaney (12 calibration animals) | model |
+|---|---|---|
+| summed shortening T3–A7, max | 196 µm | 186 µm |
+| backward travel of segment boundaries per cycle | 5.5 µm | 56 µm (A2–A5 nodes up to 86) |
+| stride | 153 µm | 87 µm |
+| half-max contraction duration A6–A1 | 1.65 / 1.71 / 1.58 / 1.39 / 1.28 / 1.17 s | 2.12 / 2.15 / 2.17 / 2.00 / 1.91 / 1.73 s |
+
+Body-only replays of the recorded drive, one change each:
+
+| change | stride (µm) | verdict |
+|---|---|---|
+| ground: drag, stick, swing, strain gate, adhesion (9 cells) | 25–98, slip ≥ 50 | rejected (bar set before the scan: slip halved) |
+| same on a data-matched drive (12 cells) | 98–131 | ground is not the limit; lever closed |
+| contraction held 0.2–0.6 s longer | 86 → 54 | rejected |
+| contraction shortened (excitation 1500 → 150, matches Greaney durations) | 97, slip 24 | better kinematics, not enough stride |
+| wave 0.9× / 0.8× the lag | 120 / 139 at excitation 150; 183 at 1500 and 0.8× | **the effective lever** |
+| thorax at Greaney T3 lag and amplitude | 109–130 | helps, not enough |
+| A7 muscles by homology | +10 to +28 | outside the atlas scope, parked |
+
+The thoracic part of one wave overlaps the A6–A5 part of the next, and both push the middle of the body backward.
+
+### Step 51 selection rule (written 2026-12-15, before the runs it governs)
+
+- **One change:** `forward_intersegmental_delay_s`, the forward chain and thoracic relay only. The backward chain keeps 0.59 s.
+- **Pick, blind to stride:** from {0.59, 0.56, 0.53, 0.50, 0.47, 0.44}, the value whose closed-loop A6–A1 wave speed is closest to the Greaney calibration median, 1.68 segments/s.
+- **Disclosure:** strides at a shared delay of 0.59, 0.53, 0.47 and 0.41 (87, 120, 171, 186 µm) had been seen before this rule was written. The independent test is the brain-driven crawl on fresh seeds.
+- **Known weakness:** Greaney's lags differ by segment (0.35 / 0.57 / 0.80 / 0.64 / 0.59 s from A6 to A1). One shared delay can match their sum, not each one.
+
+### Step 51 selection: 0.44 s picked by the rule, then rejected under brain drive
+
+Brain-free scan (50 s, cycles after 20 s; amplitudes 45–51% in every cell):
+
+| forward delay (s) | 0.59 | 0.56 | 0.53 | 0.50 | 0.47 | 0.44 |
+|---|---|---|---|---|---|---|
+| A6–A1 wave speed (seg/s) | 1.56 | 1.53 | 1.51 | 1.49 | 1.71 | **1.69** |
+| A6→A5 lag (s); other links = delay + 0.05–0.08 | 0.64 | 0.77 | 0.94 | 1.10 | 0.78 | 0.94 |
+| stride (µm) | 87 | 101 | 118 | 130 | 169 | 176 |
+
+The rule picks 0.44 s. The pick does not hold up:
+
+- The A6–A1 speed is set partly by the A6→A5 gap. A5 waits for the A6 shortening sensor to recover from adaptation (τ 4 s, which fixes the 5.0 s period), so the gap grows as the delay shrinks.
+- Under brain drive A6 fires 4–6 times per wave and the gap has no meaning. From A5 to A1 the speed is then 2.0 seg/s, against about 1.53 in Greaney (sum of the four median lags).
+- With casts off the brain-driven stride is 201–213 µm, above the band.
+
+### Brain-driven crawl (`tools/run_brain_crawl.py`, step-47 setup, uniform field)
+
+The stride in the scorecard so far (87 µm) was brain-free. Under the brain it is lower, and the cause is casting:
+
+| setup (delay 0.44 s, 60 s) | seeds | stride, median of runs (µm) |
+|---|---|---|
+| step-47 setup | 0–5 | 92 |
+| forward bridge 1e-10 / 0 | 0–5 | 93 / 99; waves stall, A6 contraction recovers to 47% |
+| casts off | 0, 3, 5 | **210** |
+| casts and SEZ-DN1 off | 0, 3, 5 | 204 |
+
+- Rejected cause (bar set before the run: stride over 100 at bridge 0): tonic A6 drive. It does hold A6 short (contraction 35%).
+- Cause: casts. The setup casts in 9–20 bouts per minute in a uniform field; L1 larvae turn 2.4–4.75 times per minute.
+- Casts off, by delay (seeds 0 and 5): 0.59 s 116 µm at 1.55 seg/s; **0.55 s 147 µm at 1.67**; 0.50 s 176 µm at 1.8–1.9.
+
+The first cycle readout (A6 to A6) rejected most waves because of the extra A6 spikes. Cycles now run A5 to A5. No test had been run with the old one.
