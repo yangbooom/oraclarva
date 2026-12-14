@@ -3556,3 +3556,19 @@ Rule, written before the run: longest delay with median stride ≥ 145 µm, ever
 - Back-slip is above Greaney's 5.5 µm in every run, and the two runs that lost their stride have the most. The diagnosis carries over to brain drive.
 - It does not settle whether extra A6 firing resists back-slip: seed 4 fits; seed 3 does not at 1.5e-10 and completes no cycle at 1.25e-10.
 - The centre of the body moves back only 2–5 µm per straight cycle, so the centre is not a usable back-slip measure. `run_brain_crawl.py --save-traces` now stores all nodes.
+
+## Step 52 first look: shorter muscle excitation (2026-12-15, train seeds 3 and 4, 60 s; not a test)
+
+One spike sets the excitation to `muscle_event_excitation`, which then decays. The default 1500 holds contractions longer than Greaney; 150 matched the measured durations brain-free. Delay 0.57 s, which is inside the measured link lags; bridge 2e-10, hold 0.25, gate 0.8e-11, Pair1 τ 2 s. Cycles without a cast.
+
+Hypothesis: shorter contractions cut back-slip under brain drive. Falsified if it is not lower than at 1500 in both seeds.
+
+| excitation | stride, seed 3 / 4 (µm) | boundary back-slip per cycle (µm) | A6 contraction |
+|---|---|---|---|
+| 1500 (default) | 122 / 137 | 35 / 28 | 30 / 42% |
+| 300 | 111 / 114 | 24 / 26 | 41 / 44% |
+| 150 | 100 / 101 | 22 / 23 | 42 / 45% |
+
+- **Back-slip falls in both seeds, but stride falls more.** Contraction duration is not the lever for the stride gap.
+- A6 contraction recovers without weakening the brain bridge, so the value may still be worth having for its own readout (contraction duration).
+- Two seeds and 60 s: enough to drop it as a stride lever, not to adopt it.
