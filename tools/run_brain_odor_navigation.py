@@ -25,7 +25,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -325,6 +325,22 @@ def run_one(job):
     }
 
 
+def run_jobs(pool, fn, jobs, out: Path) -> list:
+    """``pool.map(fn, jobs)`` that also appends each row to ``<out>.partial.jsonl``
+    as soon as its run ends, so an interrupted batch keeps its finished runs.
+    Rows come back in job order; the first failed run is raised after the rest
+    have finished."""
+    partial = out.with_name(out.name + ".partial.jsonl")
+    partial.parent.mkdir(parents=True, exist_ok=True)
+    futures = [pool.submit(fn, job) for job in jobs]
+    with partial.open("w", encoding="utf-8") as stream:
+        for future in as_completed(futures):
+            if future.exception() is None:
+                stream.write(json.dumps(future.result()) + "\n")
+                stream.flush()
+    return [future.result() for future in futures]
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--fit", default=str(LOCAL / "runs" / "celltype_motor_fit_v3b.json"))
@@ -347,7 +363,7 @@ def main(argv=None) -> int:
     params.update(body_params(args))
     jobs = [(seed, c, params) for c in args.conditions for seed in args.seeds]
     with ProcessPoolExecutor(max_workers=args.workers, initializer=_setup, initargs=(args.fit, args.bg_hz, args.bg_mv, args.pdm_input_gain)) as pool:
-        rows = list(pool.map(run_one, jobs))
+        rows = run_jobs(pool, run_one, jobs, args.out)
     summary = {}
     for c in args.conditions:
         sel = [r for r in rows if r["condition"] == c]

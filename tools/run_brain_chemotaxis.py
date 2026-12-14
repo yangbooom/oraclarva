@@ -281,7 +281,7 @@ def main(argv=None) -> int:
     bearings = [None if b.lower() == "none" else float(b) for b in args.bearings]
     jobs = [(s, b, params) for b in bearings for s in args.seeds]
     with ProcessPoolExecutor(max_workers=args.workers, initializer=_setup, initargs=(args.fit, args.bg_hz, args.bg_mv, args.pdm_input_gain)) as pool:
-        rows = list(pool.map(run_one, jobs))
+        rows = nav.run_jobs(pool, run_one, jobs, args.out)
     report = {"fit": args.fit, "pdm_input_gain": args.pdm_input_gain, "parameters": params, "summary": summarize(rows), "runs": rows}
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

@@ -60,6 +60,25 @@ class FiberForceOutput:
     feedback_path_provenance: str | None = None
 
 
+@dataclass(slots=True)
+class FiberActivationTrace:
+    """Per-fiber output without attachment geometry (``forces_on_body=False``).
+
+    Holds only what depends on neural activation. Lengths, passive and damping
+    tensions are absent on purpose: reading one raises AttributeError instead
+    of returning a made-up value.
+    """
+
+    fiber_id: str
+    activation: float
+    active_tension_model_units: float
+    source_node_id: str | None
+    source_spike_time_s: float | None
+    feedback_sensor_node_id: str | None
+    feedback_sensor_spike_time_s: float | None
+    feedback_body_state_time_s: float | None
+
+
 @dataclass(frozen=True, slots=True)
 class NamedFiberBodyForceFrame:
     time_s: float
@@ -105,6 +124,10 @@ class NamedFiberBodyCoupling:
     damping: float
     acceleration_scale_m_s2_per_model_force: float
     fiber_force_scale_by_id: Mapping[str, float] | None = None
+    # False: the body makes its own muscle forces from the activations (MuJoCo
+    # tendons), so attachment geometry and model-unit node forces are skipped.
+    # Every spike/sensory trace check still runs.
+    forces_on_body: bool = True
     geometries: tuple[FullBodyFiberGeometry, ...] = field(init=False)
     rest_lengths_m: dict[str, float] = field(init=False)
     previous_lengths_m: dict[str, float] = field(init=False)
@@ -389,6 +412,88 @@ class NamedFiberBodyCoupling:
             net_torque_model_units_m=net_torque,
         )
 
+    @staticmethod
+    def _checked_trace(
+        time_s: float,
+        activation: float,
+        source: str | None,
+        spike_time: float | None,
+        feedback_traces: Mapping[str, Mapping[str, object]],
+    ) -> Mapping[str, object] | None:
+        """Feedback trace of a fiber; raises if an active fiber lacks its spikes."""
+        feedback_trace = None if source is None else feedback_traces.get(source)
+        if (
+            feedback_trace is not None
+            and spike_time is not None
+            and feedback_trace.get("motor_spike_time_s") != spike_time
+        ):
+            feedback_trace = None
+        if activation > 0.0:
+            if source is None or spike_time is None or not spike_time < time_s:
+                raise ValueError("active body force lacks an earlier source spike")
+            if feedback_trace is not None:
+                sensory_spike = feedback_trace.get("sensor_spike_time_s")
+                body_state_time = feedback_trace.get("body_state_time_s")
+                motor_spike = feedback_trace.get("motor_spike_time_s")
+                if not (
+                    isinstance(sensory_spike, (int, float))
+                    and isinstance(body_state_time, (int, float))
+                    and isinstance(motor_spike, (int, float))
+                    and body_state_time <= sensory_spike < motor_spike <= spike_time < time_s
+                ):
+                    raise ValueError("feedback-driven force lacks ordered body/sensory/MN trace")
+        return feedback_trace
+
+    def _activation_step(
+        self,
+        frame: NeuralMuscleActivationFrame,
+        last_source_by_fiber: Mapping[str, str | None],
+        last_spike_time_s_by_fiber: Mapping[str, float | None],
+        feedback_traces: Mapping[str, Mapping[str, object]],
+    ) -> NamedFiberBodyForceFrame:
+        outputs: dict[str, FiberActivationTrace] = {}
+        traced = 0
+        feedback_driven = 0
+        for geometry in self.geometries:
+            fiber_id = geometry.fiber_id
+            activation = float(frame.activations[fiber_id])
+            source = last_source_by_fiber.get(fiber_id)
+            spike_time = last_spike_time_s_by_fiber.get(fiber_id)
+            feedback_trace = self._checked_trace(
+                frame.time_s, activation, source, spike_time, feedback_traces
+            )
+            if activation > 0.0:
+                traced += 1
+                if feedback_trace is not None:
+                    feedback_driven += 1
+            if feedback_trace is None:
+                sensor = sensor_spike = body_state = None
+            else:
+                sensor = str(feedback_trace["sensor_node_id"])
+                sensor_spike = float(feedback_trace["sensor_spike_time_s"])
+                body_state = float(feedback_trace["body_state_time_s"])
+            outputs[fiber_id] = FiberActivationTrace(
+                fiber_id,
+                activation,
+                self.active_tension_gain * activation,
+                source,
+                spike_time,
+                sensor,
+                sensor_spike,
+                body_state,
+            )
+        self._step_index += 1
+        return NamedFiberBodyForceFrame(
+            time_s=frame.time_s,
+            fibers=outputs,
+            node_forces_model_units={},
+            node_accelerations_m_s2={},
+            active_fiber_count=traced,
+            traced_active_fiber_count=traced,
+            feedback_driven_fiber_count=feedback_driven,
+            feedback_traced_fiber_count=feedback_driven,
+        )
+
     def step(
         self,
         frame: NeuralMuscleActivationFrame,
@@ -400,6 +505,13 @@ class NamedFiberBodyCoupling:
         expected_time = self._step_index * self.dt_s
         if abs(frame.time_s - expected_time) > 1e-9:
             raise ValueError("fiber-body coupling must be stepped once per dt")
+        if not self.forces_on_body:
+            return self._activation_step(
+                frame,
+                last_source_by_fiber,
+                last_spike_time_s_by_fiber,
+                feedback_trace_by_source or {},
+            )
         node_forces = {
             index: Vec3(0.0, 0.0, 0.0)
             for index in range(len(self.body.particles))
@@ -427,31 +539,14 @@ class NamedFiberBodyCoupling:
             activation = float(frame.activations[geometry.fiber_id])
             source = last_source_by_fiber.get(geometry.fiber_id)
             spike_time = last_spike_time_s_by_fiber.get(geometry.fiber_id)
-            feedback_trace = None if source is None else feedback_traces.get(source)
-            if (
-                feedback_trace is not None
-                and spike_time is not None
-                and feedback_trace.get("motor_spike_time_s") != spike_time
-            ):
-                feedback_trace = None
+            feedback_trace = self._checked_trace(
+                frame.time_s, activation, source, spike_time, feedback_traces
+            )
             if activation > 0.0:
-                if source is None or spike_time is None or not spike_time < frame.time_s:
-                    raise ValueError("active body force lacks an earlier source spike")
                 traced += 1
                 if feedback_trace is not None:
                     feedback_driven += 1
-                    sensory_spike = feedback_trace.get("sensor_spike_time_s")
-                    body_state_time = feedback_trace.get("body_state_time_s")
-                    motor_spike = feedback_trace.get("motor_spike_time_s")
-                    if (
-                        isinstance(sensory_spike, (int, float))
-                        and isinstance(body_state_time, (int, float))
-                        and isinstance(motor_spike, (int, float))
-                        and body_state_time <= sensory_spike < motor_spike <= spike_time < frame.time_s
-                    ):
-                        feedback_traced += 1
-                    else:
-                        raise ValueError("feedback-driven force lacks ordered body/sensory/MN trace")
+                    feedback_traced += 1
             active = self.active_tension_gain * activation
             extension = max(0.0, (length - rest) / segment_length)
             passive = self.passive_stiffness * extension
