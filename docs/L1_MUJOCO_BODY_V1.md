@@ -3511,3 +3511,32 @@ Candidate = step-47 setup with hold fraction 0.25, gate 0.8e-11 and a shorter fo
 | **2 s** | 5/6 | **4/6** | 0/6 | not run |
 
 The spontaneous runs are identical in both, so this setting does not change the crawl. The one-setup candidate uses 2 s from here on.
+
+### Brain drive onto A6: contraction and stride trade off (delay 0.50 s, seeds 0–5, 120 s)
+
+Bar set before the run: A6 contraction median at least 41%, median stride at least 145 µm, every run ≤ 179.5 µm, at least 12 complete cycles in every run.
+
+| forward bridge (A) | A6 spikes per cycle | A6 contraction | stride, median (µm) | runs in stride band | runs with all segments in band |
+|---|---|---|---|---|---|
+| 2e-10 | 4–6 | 39.0% | 146.0 | 4/6 | 3/6 |
+| 1.5e-10 | 1.7–2.5 | 43.6% | 130.8 | 1/6 | 6/6 |
+| 1.25e-10 | 1.1–1.6 | 43.7% | 112.9 | 0/6 | 6/6 |
+
+- **Supported:** the bridge re-fires A6 and holds it short. With fewer spikes A6 contracts 44%.
+- **The bar is missed on stride.** Stride falls on cycles without a cast too (median over runs 151 → 132 → 122 µm). The extra A6 firing therefore adds stride. A likely reason, not tested: a held tail resists back-slip.
+- At 1.25e-10 one run has only 9 complete cycles.
+- The chemotaxis and touch pilots above used 2e-10 and delay 0.53 s. They do not cover a setup with a weaker bridge.
+
+### Last pilot of step 51: weaker bridge with a shorter delay (bridge 1.5e-10, seeds 0–5, 120 s)
+
+Rule, written before the run: longest delay with median stride ≥ 145 µm, every run ≤ 179.5 µm, every contraction median ≥ 41%, wave speed inside Greaney p10–p90 (1.47–2.12 seg/s), at least 12 complete cycles in every run. A fresh-seed test also needed at least 5/6 runs in the stride band (added before the result was seen).
+
+| delay (s) | stride, median (µm) | runs in stride band | A6 / lowest other contraction median | wave speed (seg/s) | fewest cycles in a run |
+|---|---|---|---|---|---|
+| 0.47 | 151.3 | 4/6 | 43.6% / 42.1% | 1.84–2.00 | **5** (seed 1) |
+| 0.45 | 147.9 | 3/6 | 43.7% / 42.2% | 1.92–2.01 | 13 |
+
+- **No pick, no crawl test.** 0.47 s fails on seed 1's cycles and on 4/6. 0.45 s has one run at 180.3 µm and 3/6 in band.
+- 0.47 s is the best crawl so far: period, stride and contraction medians are all in band, and all six runs have every segment in the contraction band. (The 0.51 s cell with the 2e-10 bridge also had all medians in band, but only 3/6 runs on contraction.)
+- **It is a fit with a known cost.** The wave runs at 1.84–2.00 seg/s against about 1.53 in Greaney. By link lag alone (Greaney 0.57–0.80 s; the model adds 0.05–0.08 s to the delay) the delay belongs near 0.55–0.59 s. The same objection was used above to drop 0.44 s. The short delay stands in for something missing, and back-slip is the suspect.
+- Seed 1 casts most (63 cast spikes, 6.5 bouts per min) and is the outlier in every cell, at 97–127 µm.
