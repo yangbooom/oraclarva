@@ -1,0 +1,68 @@
+{
+  "status": "experimental",
+  "fit": "data/local/l1em_public_connectome/runs/control/joint_v7_orn/fit_intact.json",
+  "fit_sha256": "e2e6a1d5bfa67529fd2a51561fb01141d22a071ed5ae662afb22f5f8a1954779",
+  "parameters": {
+    "duration_s": 120.0,
+    "baseline": 0.5,
+    "orn_max_hz": 150.0,
+    "steering_current_a": 0.0,
+    "forward_current_a": 1.5e-10,
+    "mdn_current_a": 1.5e-10,
+    "body_engine": "mujoco",
+    "cast_body": true,
+    "steering_crossed_inhibition_a": 4e-10,
+    "gvli_current_a": 0.0,
+    "gvli_tau_s": 1.2,
+    "sez_current_a": 9e-10,
+    "sez_inhibition_a": 4e-09,
+    "pdm_tonic_tau_s": 2.0,
+    "thoracic_homolog": [
+      "T1",
+      "T2",
+      "T3"
+    ],
+    "thoracic_forward_wave": true,
+    "turn_hold_current_a": 2e-10,
+    "turn_hold_shift": 1,
+    "turn_hold_fraction": 0.25,
+    "turn_hold_model": "lif",
+    "neural_muscle_identity": null,
+    "axial_params": {
+      "shortening_sensor_bilateral_min": 1.0,
+      "forward_intersegmental_delay_s": 0.57,
+      "pair1_gate_tau_s": 2.0
+    },
+    "mujoco_params": {
+      "adhesion_n_per_node": 1e-05,
+      "ground_stick_force_n": 7e-06,
+      "drag_backward_n_s_per_m": 1.0,
+      "drag_forward_n_s_per_m": 1.0,
+      "drag_lateral_n_s_per_m": 1.0,
+      "swing_traction_fraction": 0.1
+    },
+    "pdm_tonic_fraction": 2.0,
+    "transducer_hz": 48000.0,
+    "transducer_kw": {
+      "beta": 1.0,
+      "tau_s": 1.0,
+      "inhibition_scale": 0.05,
+      "log_c0": null
+    },
+    "cast_overrides": {
+      "cast_generator": {
+        "gate_current_a": 8e-12,
+        "steering_input_current_a": 0.0,
+        "background_hz": 200.0,
+        "background_current_a": 5e-11,
+        "background_balanced": true
+      }
+    },
+    "sign_seed": null,
+    "bg_hz": 100.0,
+    "bg_mv": 6.0,
+    "pdm_input_gain": 12.0,
+    "posterior_calibration": true,
+    "t1_wave_only": true
+  }
+}

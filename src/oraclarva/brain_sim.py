@@ -494,6 +494,14 @@ class BrainStepper:
         self.state = _init_state(n, self.delay, params.v0_mv, n_kc, n_dan, self.bg_prob, int(seed) % (2**32))
         self.step = 0
         self.total_counts = np.zeros(n, dtype=np.int64)
+        self._retrieval_seed = int(seed) % (2**32)
+        self.indexed_retention = None
+
+    def enable_indexed_retrieval(self) -> None:
+        """Opt-in noise control for a fresh, fixed-weight probe only."""
+        if self.step or self.plasticity is not None or self.n > 4096 or self._retrieval_seed >= 2**30:
+            raise ValueError("indexed retrieval requires a fresh nonplastic probe in range")
+        self.indexed_retention = np.ones(self.n)
 
     def advance(self, duration_ms: float, rates_hz: Mapping[int, float] | None = None) -> np.ndarray:
         steps = int(round(duration_ms / self.params.dt_ms))
@@ -506,11 +514,16 @@ class BrainStepper:
         late = np.zeros(self.n, dtype=np.int64)
         per_bin = np.zeros(0, dtype=np.int64)
         learn = bool(self.plasticity.learn) if self.plasticity is not None else False
+        options = ()
+        if self.indexed_retention is not None:
+            if self.step + steps > 2**21 or np.any(idx < 0) or np.any(idx >= self.n):
+                raise ValueError("indexed retrieval outside counter domain")
+            options = ((self._retrieval_seed, self.indexed_retention),)
         _run_kernel(
             self.step, self.step + steps, self.delay, self.refractory, self.decay_g, self.k_mbr,
             self.params.v0_mv, self.params.v_th_mv, *self.csr, idx, prob, weight, start, stop,
             self.bg_prob, self.bg_weight, np.iinfo(np.int64).max, 1, *self._plastic_static, learn,
-            *self.state, counts, late, per_bin,
+            *self.state, counts, late, per_bin, *options,
         )
         self.step += steps
         self.total_counts += counts

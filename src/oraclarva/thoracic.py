@@ -47,12 +47,16 @@ class ThoracicMotorPool:
         axial_parameters: Mapping[str, Any],
         segments: tuple[str, ...] = ("T2", "T3"),
         forward_wave: bool = False,
+        wave_only: tuple[str, ...] = (),
     ) -> None:
         if not segments or any(s not in ("T1", "T2", "T3") for s in segments):
             raise ValueError("thoracic segments must be a subset of T1-T3")
         a1 = [m for m in axial_projection.mappings if m.segment_id == "A1"]
         if not a1:
             raise ValueError("thoracic homology needs A1 motor mappings")
+        self.wave_only = frozenset(wave_only)
+        if self.wave_only and (not forward_wave or not self.wave_only.issubset(segments)):
+            raise ValueError("wave-only segments require a forward wave and homolog muscles")
         self.segments = tuple(segments)
         mappings = tuple(
             NeuralMuscleIdentityMapping(
@@ -132,6 +136,8 @@ class ThoracicMotorPool:
         for source, current in a1_motor_current_by_source.items():
             if source in self.a1_sources:
                 for segment in self.segments:
+                    if segment in self.wave_only:
+                        continue
                     external[self.index[thoracic_source_id(segment, source)]] = float(current)
         for source, current in (extra_current_by_source or {}).items():
             i = self.index[source]
@@ -149,7 +155,7 @@ class ThoracicMotorPool:
         excitations = self.activation_model.excitations
         for item in self.projection.mappings:
             drive = float(a1_side_relaxation_s_1.get(item.side, 0.0))
-            if drive > 0.0:
+            if item.segment_id not in self.wave_only and drive > 0.0:
                 factor = exp(-self.dt_s * drive)
                 activations[item.fiber_id] *= factor
                 excitations[item.fiber_id] *= factor
