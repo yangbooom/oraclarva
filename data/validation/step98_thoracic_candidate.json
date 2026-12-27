@@ -1,0 +1,430 @@
+{
+  "bundle_sha256": {
+    "axial": "f8f0948f20ffc76159d22602960c13c9f8d8a26905c936e507bed45432c68b44",
+    "body.xml": "57dc9e3b5c77956a5aaa8801a37fb50bdef4f6d4e8a1196ae5a45f17ebd483f1",
+    "muscles.map": "2c6c1305a8791435646743aef35e6ed93440f0b0a34010ab97c186f4923738ff",
+    "thoracic.lif": "d1d5861dabe29c93256aae83dfa9ffe989ab40a642688b2ef74eea691e84b048"
+  },
+  "compiled_sha256": "5a6ce152975c5e872a75a6c333c05d9cd10e74c3607c8af5cc21879e0c16ce33",
+  "index_base": 0,
+  "observed_cells": {
+    "12809923": {
+      "compiled_sign": 1,
+      "derived_thoracic_copies": [],
+      "existing_axial_id": null,
+      "name": "A08e2_a1l",
+      "side": "left",
+      "sign_tier": "ANATOMY_DERIVED",
+      "transmitters": [
+        "acetylcholine"
+      ]
+    },
+    "14047945": {
+      "compiled_sign": 1,
+      "derived_thoracic_copies": [
+        {
+          "actuator": 302,
+          "fiber": "T1:right:M4:LL1",
+          "hold_target": false,
+          "id": 9,
+          "label": "derived_thoracic_motor_identity:T1:motor_identity:14047945:right",
+          "source": "DERIVED_THORACIC_HOMOLOGY"
+        },
+        {
+          "actuator": 348,
+          "fiber": "T2:right:M4:LL1",
+          "hold_target": false,
+          "id": 59,
+          "label": "derived_thoracic_motor_identity:T2:motor_identity:14047945:right",
+          "source": "DERIVED_THORACIC_HOMOLOGY"
+        },
+        {
+          "actuator": 394,
+          "fiber": "T3:right:M4:LL1",
+          "hold_target": false,
+          "id": 109,
+          "label": "derived_thoracic_motor_identity:T3:motor_identity:14047945:right",
+          "source": "DERIVED_THORACIC_HOMOLOGY"
+        }
+      ],
+      "direct_steering": true,
+      "existing_axial_id": 303,
+      "existing_axial_inputs": [
+        "premotor:A27h:A1",
+        "inhibitory:GDL:A1",
+        "premotor:A18b:A1",
+        "inhibitory:Ifb-Bwd:A1",
+        "inhibitory:Canon-A18g:A1"
+      ],
+      "existing_mapping": {
+        "actuator": 26,
+        "fiber": "A1:right:M4:LL1",
+        "hold_target": false,
+        "id": 303,
+        "label": "motor_identity:14047945:right",
+        "source": "MEASURED_PUBLISHED"
+      },
+      "name": "MN4 (ISN U5 NB7-1?)_a1r",
+      "side": "right",
+      "sign_tier": "ANATOMY_DERIVED",
+      "transmitters": [
+        "acetylcholine"
+      ]
+    },
+    "14087339": {
+      "compiled_sign": 1,
+      "derived_thoracic_copies": [
+        {
+          "actuator": 279,
+          "fiber": "T1:left:M4:LL1",
+          "hold_target": false,
+          "id": 16,
+          "label": "derived_thoracic_motor_identity:T1:motor_identity:14087339:left",
+          "source": "DERIVED_THORACIC_HOMOLOGY"
+        },
+        {
+          "actuator": 325,
+          "fiber": "T2:left:M4:LL1",
+          "hold_target": false,
+          "id": 66,
+          "label": "derived_thoracic_motor_identity:T2:motor_identity:14087339:left",
+          "source": "DERIVED_THORACIC_HOMOLOGY"
+        },
+        {
+          "actuator": 371,
+          "fiber": "T3:left:M4:LL1",
+          "hold_target": false,
+          "id": 116,
+          "label": "derived_thoracic_motor_identity:T3:motor_identity:14087339:left",
+          "source": "DERIVED_THORACIC_HOMOLOGY"
+        }
+      ],
+      "direct_steering": true,
+      "existing_axial_id": 310,
+      "existing_axial_inputs": [
+        "premotor:A27h:A1",
+        "inhibitory:GDL:A1",
+        "premotor:A18b:A1",
+        "inhibitory:Ifb-Bwd:A1",
+        "inhibitory:Canon-A18g:A1"
+      ],
+      "existing_mapping": {
+        "actuator": 3,
+        "fiber": "A1:left:M4:LL1",
+        "hold_target": false,
+        "id": 310,
+        "label": "motor_identity:14087339:left",
+        "source": "MEASURED_PUBLISHED"
+      },
+      "name": "MN4 (ISN U5 NB7-1?)_a1l",
+      "side": "left",
+      "sign_tier": "ANATOMY_DERIVED",
+      "transmitters": [
+        "acetylcholine"
+      ]
+    },
+    "14242929": {
+      "compiled_sign": 1,
+      "derived_thoracic_copies": [],
+      "existing_axial_id": null,
+      "name": "A03a3_t3l (was T03a1)",
+      "side": "left",
+      "sign_tier": "MEASURED_PUBLISHED",
+      "transmitters": [
+        "acetylcholine"
+      ]
+    },
+    "17435371": {
+      "compiled_sign": -1,
+      "derived_thoracic_copies": [],
+      "existing_axial_id": null,
+      "name": "A06l_a1r (Saaghi-1)",
+      "side": "right",
+      "sign_tier": "MEASURED_PUBLISHED",
+      "transmitters": [
+        "GABA"
+      ]
+    },
+    "18418512": {
+      "compiled_sign": -1,
+      "derived_thoracic_copies": [],
+      "existing_axial_id": null,
+      "name": "A06l_a1l (Saaghi-1)",
+      "side": "left",
+      "sign_tier": "MEASURED_PUBLISHED",
+      "transmitters": [
+        "GABA"
+      ]
+    },
+    "4538681": {
+      "compiled_sign": 1,
+      "derived_thoracic_copies": [],
+      "existing_axial_id": null,
+      "name": "A03a3_t3r (was T03a1)",
+      "side": "right",
+      "sign_tier": "MEASURED_PUBLISHED",
+      "transmitters": [
+        "acetylcholine"
+      ]
+    },
+    "4538738": {
+      "compiled_sign": -1,
+      "derived_thoracic_copies": [],
+      "existing_axial_id": null,
+      "name": "A23a_a1l",
+      "side": "left",
+      "sign_tier": "MEASURED_PUBLISHED",
+      "transmitters": [
+        "GABA"
+      ]
+    },
+    "4729046": {
+      "compiled_sign": -1,
+      "derived_thoracic_copies": [],
+      "existing_axial_id": null,
+      "name": "A23a_a1r",
+      "side": "right",
+      "sign_tier": "MEASURED_PUBLISHED",
+      "transmitters": [
+        "GABA"
+      ]
+    },
+    "8234099": {
+      "compiled_sign": 1,
+      "derived_thoracic_copies": [],
+      "existing_axial_id": null,
+      "name": "A08e2_a1r",
+      "side": "right",
+      "sign_tier": "ANATOMY_DERIVED",
+      "transmitters": [
+        "acetylcholine"
+      ]
+    }
+  },
+  "observed_edges": [
+    {
+      "contacts_by_confidence": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "post": "4538738",
+      "pre": "4538681"
+    },
+    {
+      "contacts_by_confidence": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "post": "12809923",
+      "pre": "4538681"
+    },
+    {
+      "contacts_by_confidence": [
+        0,
+        0,
+        0,
+        0,
+        8
+      ],
+      "post": "14047945",
+      "pre": "4538681"
+    },
+    {
+      "contacts_by_confidence": [
+        0,
+        0,
+        0,
+        0,
+        2
+      ],
+      "post": "17435371",
+      "pre": "4538681"
+    },
+    {
+      "contacts_by_confidence": [
+        0,
+        0,
+        0,
+        0,
+        5
+      ],
+      "post": "4538681",
+      "pre": "4538738"
+    },
+    {
+      "contacts_by_confidence": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "post": "4729046",
+      "pre": "4538738"
+    },
+    {
+      "contacts_by_confidence": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "post": "14047945",
+      "pre": "4538738"
+    },
+    {
+      "contacts_by_confidence": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "post": "12809923",
+      "pre": "4729046"
+    },
+    {
+      "contacts_by_confidence": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "post": "14047945",
+      "pre": "4729046"
+    },
+    {
+      "contacts_by_confidence": [
+        0,
+        0,
+        0,
+        0,
+        3
+      ],
+      "post": "14242929",
+      "pre": "4729046"
+    },
+    {
+      "contacts_by_confidence": [
+        0,
+        0,
+        0,
+        0,
+        4
+      ],
+      "post": "18418512",
+      "pre": "4729046"
+    },
+    {
+      "contacts_by_confidence": [
+        0,
+        0,
+        0,
+        0,
+        2
+      ],
+      "post": "14242929",
+      "pre": "8234099"
+    },
+    {
+      "contacts_by_confidence": [
+        0,
+        0,
+        0,
+        0,
+        2
+      ],
+      "post": "18418512",
+      "pre": "8234099"
+    },
+    {
+      "contacts_by_confidence": [
+        0,
+        0,
+        0,
+        0,
+        3
+      ],
+      "post": "4538681",
+      "pre": "12809923"
+    },
+    {
+      "contacts_by_confidence": [
+        0,
+        0,
+        1,
+        0,
+        6
+      ],
+      "post": "17435371",
+      "pre": "12809923"
+    },
+    {
+      "contacts_by_confidence": [
+        0,
+        0,
+        0,
+        0,
+        6
+      ],
+      "post": "14087339",
+      "pre": "14242929"
+    },
+    {
+      "contacts_by_confidence": [
+        0,
+        0,
+        0,
+        0,
+        6
+      ],
+      "post": "18418512",
+      "pre": "14242929"
+    },
+    {
+      "contacts_by_confidence": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "post": "4538738",
+      "pre": "17435371"
+    },
+    {
+      "contacts_by_confidence": [
+        0,
+        0,
+        0,
+        0,
+        9
+      ],
+      "post": "14087339",
+      "pre": "17435371"
+    },
+    {
+      "contacts_by_confidence": [
+        0,
+        0,
+        0,
+        0,
+        11
+      ],
+      "post": "14047945",
+      "pre": "18418512"
+    }
+  ],
+  "reference_sha256": "8bdd7f6bf0517a9a3d26198cf1373cabcf1be14b79d1c713ff41c3265673a2a8",
+  "runtime_enabled": false,
+  "schema": 1,
+  "scope": "observed induced subgraph only"
+}

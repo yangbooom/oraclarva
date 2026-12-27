@@ -122,9 +122,9 @@ class BrainContext:
             return idx
         return np.asarray(self.groups[key], dtype=np.int64)
 
-    def stepper(self, seed: int, plasticity=None) -> BrainStepper:
+    def stepper(self, seed: int, plasticity=None, *, sign_seed: int | None = None) -> BrainStepper:
         return BrainStepper(
-            self.network(seed),
+            self.network(seed if sign_seed is None else sign_seed),
             seed=seed,
             background_hz=self.background_hz,
             background_weight_mv=self.background_mv,
@@ -221,6 +221,9 @@ class OrnTransducer:
         # Bernoulli process is memoryless, so redrawing the next event from the
         # current step at the new probability is exact.
         self.factor = factor
+        if self.brain.indexed_retention is not None:
+            self.brain.indexed_retention[self.orns] = factor
+            return
         prob = self.base_prob * factor
         self.brain.bg_prob[self.orns] = prob
         bg_next = self.brain.state[4]

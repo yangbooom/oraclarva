@@ -60,7 +60,9 @@ def build(output: Path) -> Path:
         NATIVE / "spatial_controller.cpp",
         NATIVE / "repeat_core.cpp",
         NATIVE / "mobile_core.cpp",
+        NATIVE / "mobile_brain.cpp",
         BRIDGE,
+        BRIDGE.with_name("research_bridge.cpp"),
     )
     subprocess.run(
         [
@@ -88,7 +90,10 @@ def build(output: Path) -> Path:
     )
     classes = output / "classes"
     classes.mkdir()
-    java_files = sorted(JAVA_SOURCES.rglob("*.java"))
+    java_files = sorted(p for p in JAVA_SOURCES.rglob("*.java") if not p.name.startswith("Indexed"))
+    # Indexed probes have their own JNI library and build in check_indexed_jni_host.
+    validators = ROOT / "android/app/src/debug/java/org/oraclarva/mobile"
+    java_files.extend(validators / name for name in ("ResearchParity.java", "ResearchLearningParity.java", "LearningClock.java"))
     subprocess.run(
         [str(javac), "-d", str(classes), *(str(path) for path in java_files)],
         check=True,

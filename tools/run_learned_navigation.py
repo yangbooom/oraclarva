@@ -69,11 +69,19 @@ def run_one(job):
     ctx = _C["ctx"]
     s = cond._S
     rewarded, other = (s["odor_a"], s["odor_b"]) if group == "A+" else (s["odor_b"], s["odor_a"])
-    plasticity, stripped = cond.train(ctx.network(seed), rewarded, other, "paired", seed)
+    plasticity, stripped = cond.train(ctx.network(seed), rewarded, other, args.get("training", "paired"), seed)
+    return probe(job, plasticity, stripped)
+
+
+def probe(job, plasticity, stripped):
+    """Probe a frozen KC→MBON snapshot in a fresh, matched physical body."""
+    seed, group, condition, args = job
+    ctx = _C["ctx"]
+    s = cond._S
     trained = plasticity.bake(stripped)
     gy = args["gradient"] if condition == "plus_y" else -args["gradient"]
     field = PlanarLinearField(baseline=0.5, gradient_y_per_m=gy)
-    larva, bridges = nav.make_larva(args, ("cast:left", "cast:right") if args.get("lesion_cast") else ())
+    larva, bridges = nav.make_larva({**args, "seed": seed}, ("cast:left", "cast:right") if args.get("lesion_cast") else ())
     loop = nav.BrainLoop(ctx, seed, _C["steer"], args["orn_max_hz"], bridges, args.get("transducer_hz"), args.get("transducer_kw"))
     loop.brain = BrainStepper(
         trained, seed=seed, background_hz=ctx.background_hz, background_weight_mv=ctx.background_mv
@@ -91,8 +99,10 @@ def run_one(job):
     return {
         "seed": seed,
         "group": group,
+        "training": args.get("training", "paired"),
+        "pdm_dn_spikes": loop.totals.get("gate", 0),
         "condition": condition,
-        "displacement_y_um": round(result.displacement_y_um, 2),
+        "displacement_y_um": float(result.displacement_y_um),
         "forward_displacement_um": round(result.anatomical_forward_displacement_um, 2),
         "steering_dn_spikes_left": loop.totals["left"],
         "steering_dn_spikes_right": loop.totals["right"],
@@ -125,6 +135,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--fit", required=True)
     parser.add_argument("--seeds", type=int, nargs="+", default=list(range(100, 110)))
+    parser.add_argument("--training", choices=("paired", "learning_off", "fictive_punishment", "unpaired"), default="paired")
     parser.add_argument("--eta", type=float, default=2e-3)
     parser.add_argument("--da-threshold", type=float, default=4.0)
     parser.add_argument("--odor-a", nargs="+", default=list(cond.ODOR_A))
@@ -143,12 +154,12 @@ def main(argv=None) -> int:
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
-    params = {k: getattr(args, k) for k in ("duration_s", "gradient", "orn_max_hz", "steering_current_a", "forward_current_a", "mdn_current_a", "lesion_cast")}
+    params = {k: getattr(args, k) for k in ("training", "duration_s", "gradient", "orn_max_hz", "steering_current_a", "forward_current_a", "mdn_current_a", "lesion_cast")}
     params.update(nav.body_params(args))
     jobs = [(s, g, c, params) for s in args.seeds for g in ("A+", "B+") for c in ("plus_y", "minus_y")]
     init = (args.fit, args.bg_hz, args.bg_mv, args.eta, args.da_threshold, args.odor_a, args.odor_b, args.pdm_input_gain)
     with ProcessPoolExecutor(max_workers=args.workers, initializer=_setup, initargs=init) as pool:
-        rows = list(pool.map(run_one, jobs))
+        rows = nav.run_jobs(pool, run_one, jobs, args.out)
     report = {
         "fit": args.fit,
         "pdm_input_gain": args.pdm_input_gain,

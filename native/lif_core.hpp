@@ -43,9 +43,14 @@ class SparseLIFNetwork {
       LIFConfig config);
 
   void Lesion(std::size_t neuron_id);
+  void AddExcitatoryImpulse(std::size_t neuron_id, double current_a);
+  void AddInhibitoryImpulse(std::size_t neuron_id, double current_a);
   std::vector<std::size_t> Step(
       const std::map<std::size_t, double>& external_current_a = {});
 
+#ifdef ORACLARVA_TEST_THORACIC_LAYOUT
+  const auto& outgoing_for_test() const { return outgoing_; }
+#endif
   const std::vector<double>& voltage_v() const { return voltage_v_; }
   const std::vector<double>& excitatory_current_a() const {
     return excitatory_current_a_;

@@ -7,6 +7,43 @@ internal class NativeBridge private constructor() {
         }
 
         @JvmStatic
+        external fun nativeResearchAvailable(): Boolean
+
+        @JvmStatic
+        external fun nativeSpecializedAvailable(): Boolean
+
+        @JvmStatic
+        external fun nativeResearchCreate(path: String): Long
+
+        @JvmStatic
+        external fun nativeResearchCreateTouch(path: String, config: ByteArray): Long
+
+        @JvmStatic
+        external fun nativeResearchCreateContinuous(path: String, direction: Int): Long
+
+        @JvmStatic
+        external fun nativeResearchCreateConditioned(path: String, direction: Int, odorB: Boolean): Long
+
+        @JvmStatic
+        external fun nativeResearchAdvance(handle: Long, steps: Int, state: DoubleArray, vertices: FloatArray)
+
+        @JvmStatic
+        external fun nativeResearchDestroy(handle: Long)
+
+        @JvmStatic
+        external fun nativeBodyProbe(
+            directory: String,
+            fibers: Array<String>,
+            levels: DoubleArray,
+        ): DoubleArray
+
+        @JvmStatic
+        external fun nativeOdorProbe(graph: String, channels: String, samples: DoubleArray): IntArray
+
+        @JvmStatic
+        external fun nativeBrainProbe(graphPath: String): IntArray
+
+        @JvmStatic
         external fun nativeCreate(
             repeatFixturePath: String,
             spatialFixturePath: String,

@@ -1,0 +1,18 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity android:name=".SquareViewActivity" android:taskAffinity="org.oraclarva.mobile.square"
+            android:enabled="${squareLauncher}"
+            android:exported="true" android:screenOrientation="landscape" android:label="Oraclarva · Square">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".IndexedLiveActivity" android:exported="false"
+            android:screenOrientation="landscape" />
+        <activity android:name=".IndexedPlaybackActivity" android:exported="false"
+            android:screenOrientation="landscape" />
+    </application>
+    <instrumentation android:name="org.oraclarva.mobile.ResearchBenchmark"
+        android:targetPackage="org.oraclarva.mobile" />
+</manifest>

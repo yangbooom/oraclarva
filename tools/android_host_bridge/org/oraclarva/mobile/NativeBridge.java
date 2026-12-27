@@ -7,6 +7,17 @@ final class NativeBridge {
 
     private NativeBridge() {}
 
+    static native boolean nativeResearchAvailable();
+    static native long nativeResearchCreate(String path);
+    static native long nativeResearchCreateContinuous(String path, int direction);
+    static native void nativeResearchProfile(long handle, long[] stats);
+    static native byte[] nativeContinuousSnapshot(long handle);
+    static native long nativeResearchCreateTouch(String path, byte[] config);
+    static native long nativeResearchCreateConditioned(String path, int direction, boolean odorB);
+    static native void nativeResearchAdvance(long handle, int steps, double[] state, float[] vertices);
+    static native void nativeResearchDestroy(long handle);
+    static native int[] nativeOdorProbe(String graph, String channels, double[] samples);
+    static native int[] nativeBrainProbe(String graphPath);
     static native long nativeCreate(String repeatFixturePath, String spatialFixturePath);
     static native void nativeDestroy(long handle);
     static native void nativeReset(long handle);

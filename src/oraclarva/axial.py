@@ -338,6 +338,12 @@ class AxialLocomotionProtocol:
         self.gvli_inputs = gvli_inputs() if self.gvli_enabled else {}
         labels.extend(f"inhibitory:GVLI:{segment}" for segment in self.gvli_inputs)
         self.sez_dn1_enabled = float(config["parameters"].get("sez_dn1_inhibitory_current_a", 0.0)) > 0.0
+        shared = config["parameters"].get("shared_pair1_sez", 0)
+        if shared not in (0, 1) or (shared and not self.sez_dn1_enabled):
+            raise ValueError("shared_pair1_sez requires 0 or 1 and an enabled SEZ-DN1 when set")
+        # Preserve node indices. A18b:A1 duplicates the intact MDN input timing
+        # of the now silent Pair1 slot, without letting PDM reset the slow gate.
+        self.pair1_clock_label = "premotor:A18b:A1" if shared else "descending:Pair1"
         if self.sez_dn1_enabled:
             labels.append("descending:SEZ-DN1")
         # Mouth-hook depressor motor neuron (SEZ, maxillary nerve MHD-A/B/C,
@@ -374,7 +380,7 @@ class AxialLocomotionProtocol:
             ),
             Synapse(
                 self.index_by_id["descending:MDN"],
-                self.index_by_id["descending:Pair1"],
+                self.index_by_id["descending:SEZ-DN1" if shared else "descending:Pair1"],
                 premotor_current,
             ),
             Synapse(
@@ -555,6 +561,8 @@ class AxialLocomotionProtocol:
         lesions = tuple(lesion_node_ids)
         if len(lesions) != len(set(lesions)):
             raise ValueError("axial neural lesions must be unique")
+        if shared and set(lesions).intersection({"descending:Pair1", self.pair1_clock_label}):
+            raise ValueError("shared relay cannot isolate the dormant Pair1 slot or its surrogate clock")
         unknown = set(lesions) - set(self.labels)
         if unknown:
             raise ValueError(f"unknown axial neural lesion nodes: {sorted(unknown)}")
@@ -978,7 +986,7 @@ class AxialLocomotionProtocol:
                 **self._last_anterior_origin,
                 available_time_s=time_s,
             )
-        if "descending:Pair1" in spiked_labels:
+        if self.pair1_clock_label in spiked_labels:
             self.pair1_gate = 1.0
         for segment in self.gvli_gate:
             if f"inhibitory:GVLI:{segment}" in spiked_labels:

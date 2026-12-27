@@ -3572,3 +3572,427 @@ Hypothesis: shorter contractions cut back-slip under brain drive. Falsified if i
 - **Back-slip falls in both seeds, but stride falls more.** Contraction duration is not the lever for the stride gap.
 - A6 contraction recovers without weakening the brain bridge, so the value may still be worth having for its own readout (contraction duration).
 - Two seeds and 60 s: enough to drop it as a stride lever, not to adopt it.
+
+## Step 53 — Tail traction, 2026-12-23
+
+Training seeds 0–5, 120 s uniform field, step 51 integrated candidate with delay 0.57 s in both arms. Local crawl_v53/run.sh and pilot.py multiply node 12 axial damping for backward motion after the stick cap by 1 or 10. This scales the effective force limit too. Contact and swing gating remain active. This is a sensitivity probe, neither rigid fixation nor an A7 model.
+
+Pre-run rule required positive paired median stride gain and reduced paired median boundary slip. tools/analyze_brain_slip.py projects 10 ms samples onto each accepted A5 cycle's centroid displacement and averages cumulative backward travel over nodes 3–10 and cycles. This differs from a single whole-run axis.
+
+| seed | stride x1 / x10 µm | boundary slip x1 / x10 µm |
+|---|---|---|
+| 0 | 110.6 / 115.7 | 37.25 / 37.67 |
+| 1 | 92.8 / 95.1 | 53.64 / 58.29 |
+| 2 | 116.0 / 119.0 | 36.50 / 35.35 |
+| 3 | 111.5 / 127.8 | 33.18 / 31.22 |
+| 4 | 116.9 / 106.3 | 38.29 / 42.63 |
+| 5 | 110.4 / 106.2 | 36.08 / 40.98 |
+
+Reject. Paired median changes were +2.65 µm stride and +2.39 µm boundary slip despite median tail slip falling from 14.42 to 9.54 µm. Both arms passed period and contraction in 6/6 and stride in 0/6. No fresh seeds used. Next inspect phase relationships in saved traces before changing mechanics.
+
+SHA-256 x1.json f0567c8d18919d299a1522ebbff55ba736d1f2507f2c21744419b8452f28c857
+SHA-256 x10.json ee940afe217251d80dc246faca5b792c918ae0c1ad3a5bafa0aa58d4dd8ad8f4
+
+## Step 54 — End motion and passive coupling
+
+Step 53 x1 straight cycles: median of within-seed median retreat peaked around nodes 6/7 (47.0/47.1 µm vs tail 8.6). During the circular quarter-cycle with greatest tail advance, head/tail advance was 21.1/49.5 µm and median absolute boundary displacement was 27.5 µm. Head's own best quarter reached 135.4 µm. These exploratory windows wrap the same cycle, so they cannot establish anatomical piston timing.
+
+Brain-free feasibility probe (crawl_v54/probe.py, 35 s, after 10 s, delay 0.57 s). A fixed MuJoCo tendon summed all 12 slide coordinates with unit weights. Passive damping penalizes rate of change of total axial length, without resisting static compression. Reject unless stride reaches 140–179 µm with lower slip and 39–54% contraction.
+
+| damping N s/m | 0 | .001 | .003 | .01 | .03 | .1 |
+|---|---|---|---|---|---|---|
+| stride µm | 101.4 | 101.0 | 100.1 | 101.1 | 102.5 | 95.8 |
+| slip µm | 51.3 | 51.5 | 51.8 | 51.1 | 50.0 | 52.8 |
+
+Rejected. No brain-connected trial. SHA-256 probe.json 34426ea2259527349a02bbd58a7c828f013cda289da7d1c43434a28ba4f685dc
+
+Three steps stalled. Advisor review identified a separate missing mechanism: transverse activation may survive neural mapping while same-node attachments prevent mechanical work. Check A2–A5 timing first. Only test local transverse-to-axial coupling if each segment has higher mean activation during extension than shortening. Require improved stride, lower central slip and preserved contraction before a brain-connected pilot.
+
+## Step 55 — Transverse timing
+
+Brain-free 27 s, after 9 s, delay 0.57 s. Mean T input across both sides (14 atlas identities per segment, missing keys counted as zero), classified by length change exceeding ±1 µm over a centered 50 ms window. Mean extension/shortening activation A2 0.406/0.417, A3 0.423/0.446, A4 0.404/0.428, A5 0.410/0.442. The proposed preferential recovery drive fails in all four. No mechanical change. This does not rule out a role in co-contraction. Local crawl_v55/timing.py.
+
+## Step 56 — Thoracic overlap and ablation
+
+In step 53 x1 straight cycles, classify each 10 ms interval by T2 or T3 and A5 or A6 being below their respective cycle midranges. Mean retreat rate across nodes 6–7 was higher during overlap in all six training seeds (median rates 14.99 vs 5.88 µm/s). Overlap accounted for 24% of time and 42% of retreat. The median interaction contrast (both − anterior only − posterior only + neither) was −1.47 µm/s. Concentration does not imply synergy.
+
+Brain-free 35 s diagnostic after 10 s at delay 0.57 s. Silence thoracic fiber drive, preserve neural circuits. Control, T2 off, T3 off, both off gave stride 101.4, 103.8, 98.8, 134.2 µm and slip 51.3, 50.9, 50.1, 33.4 µm. No lesion met 140–179 µm. No selection. Local crawl_v56/ablate.json SHA-256 bef208064e4c4498fe9acad1ea0ab9d79e8363e5fe16d344fa4b0d42e3e88e11.
+
+## Step 57 — A7 is distinct from tail friction
+
+Offline only, replay 4 complete cycles of recorded brain-free muscle inputs. Add A1-derived geometry to A7. With no A7 input, simultaneous A6 copy, and A6 copy advanced by 368 ms (median calibration animal A7 adjacent onset phase difference × its period), stride was 101.4, 104.2, 129.0 µm and slip 51.3, 50.8, 35.0 µm. The advanced copy uses future recorded samples and cannot be used in a live causal model. A kinematic lead is not a measured motor delay. Insufficient even in this diagnostic. No adoption. crawl_v57/result.json SHA-256 760f030e87427c19073a5b74eb7b1ea573e373bf0379af0c6463563c1ccd6b86.
+
+## Step 58 — Separating the sign draw from noise
+
+The crawl runner now accepts --sign-seed. Without it the run seed still sets both. A sign override affects BrainContext.network only. Background spikes, sensory transducers and cast noise retain the run seed. The runner records the background and PDM input options. Existing cycle readouts are preserved. full_motion projects every 1 ms centroid increment onto the preceding tail-to-midpoint axis, including time before the first accepted interval and after the last. Coverage is accepted A5 interval time divided by total time. Rejection reason priority is missing, repeated, then out of order.
+
+Training diagnostic, not selection. Step 53 x1 vs fixed sign 0, same noise seeds, 120 s uniform field. Pre-run null: none of seeds 1–5 changes stride by ≥10 µm. Seed 0 reproduced all old run fields and every saved trace array exactly. Four of five changed by ≥10 µm. Values below use the same 10 ms archived sampling for signed speed in both arms, omitting unsaved endpoint fractions. The 1 ms speed on fixed sign runs differed by <0.02 µm/s.
+
+| noise | stride paired / fixed µm | signed speed paired / fixed µm/s | accepted time paired / fixed s |
+|---|---|---|---|
+| 0 | 110.6 / 110.6 | 10.42 / 10.42 | 60.94 / 60.94 |
+| 1 | 92.8 / 107.4 | 11.75 / 11.55 | 95.60 / 85.66 |
+| 2 | 116.0 / 112.9 | 11.43 / 13.52 | 102.40 / 113.47 |
+| 3 | 111.5 / 99.2 | 14.60 / 11.95 | 113.72 / 110.82 |
+| 4 | 116.9 / 96.9 | 15.96 / 7.59 | 109.45 / 100.34 |
+| 5 | 110.4 / 91.4 | 13.57 / 7.25 | 95.59 / 76.68 |
+
+With sign 0, stride still spans 91.4–112.9 µm. Neither arm meets the stride gate. Step 51 p7_d0.47 seed 1 has 30.05 s accepted, one missing, four repeated and four misordered intervals; signed speed 4.20 µm/s vs 18.65–23.89 in the other runs. Coverage and signed motion are diagnostic additions, not replacement criteria. Local crawl_v58/fixed0.json SHA-256 9cd2976afe5af51fbaffa00315d0ab35fb9df4b9a4039d22ae8d38f141feb98c.
+
+### Crossed brain-only diagnostic
+
+Uniform field at 0.5, the same transducers, background, gain and fitted network as fixed0. Run all 6 × 6 combinations of sign and noise seeds 0–5 for 120 s. Measure the sum of spikes delivered after the one-step bridge lag. In a balanced grid, divide the variance of row means and column means by the variance across all cells. The remainder is the interaction in this deterministic grid, with no independent replication. The pre-run hypothesis was a larger sign than noise main effect on A6 counts.
+
+| projection | sign % | noise % | interaction % |
+|---|---|---|---|
+| A6 | 68.6 | 24.9 | 6.5 |
+| MDN | 97.0 | 1.5 | 1.4 |
+| PDM-DN | 94.9 | 3.8 | 1.3 |
+| left | 96.8 | 2.7 | 0.5 |
+| right | 98.6 | 1.1 | 0.3 |
+
+The A6 count hypothesis holds on this grid only. Variance of pooled counts is not variance of movement. Local crawl_v58/counts.npy SHA-256 f2474ae59f3f00032ba4c32754356ffb2164ae58fc290ae9ced4ec10b58924c7.
+
+## Step 59 — Which descending channels carry the stride difference?
+
+Offline diagnostic only. In a uniform field the receptor input is constant at both sides irrespective of pose. Replay step 58's five recorded bridge spike counts per ms, keeping the original one-step delay, local sensory feedback and run-specific cast noise. Starting from fixed sign 0, replace only the A6 input by the matching noise seed's original diagonal (sign = noise) input. Before running, require exact seed 0 trace reproduction and a residual sum of absolute stride errors below half the original error across seeds 1–5 to support A6 as the main explanation. No force injection, new seeds or parameter changes.
+
+Seed 0 reproduced every array. Strides 110.6, 118.3, 110.1, 93.8, 107.5, 106.4 µm. Error sum fell from 69.0 to 62.5 µm (9.4% reduction). Reject sufficiency. Cast bouts/min unchanged from fixed0 in all seeds. Local crawl_v59/a6.json SHA-256 ca364abad2c47e2107837461343fa8415ba119f918fde56aee3526f090e94f5b.
+
+Repeat the same prespecified rule for PDM-DN, swapping its common spike stream to SEZ-DN1 and the cast gate together. Seed 0 reproduced exactly. Stride 110.6, 92.7, 107.7, 107.4, 108.7, 83.1 µm. Error 48.0 µm (30.4% reduction). Cast bouts/min match the diagonal in all six runs, yet stride still differs by 27.3 µm on seed 5. Reject PDM alone as sufficient. This does not separate the two PDM targets or prove that cast timing matches. Local crawl_v59/pdm.json SHA-256 2a84169304ba55d59d134726369ca3000440f68cafd631aabe2f3294f27b78bf.
+
+Follow-up array check: all six saved cast timestamp arrays match the diagonal exactly at 1 ms resolution (20, 63, 19, 7, 4, 12 events). Side identity is not encoded in these arrays. A5 counts differ in all five non-control pairs. Seed 5 changes from 20 to 16 A5 spikes despite identical cast times.
+
+## Step 60 — Matched cast phase and the calibration traces
+
+Audit correction: the original local step 59 PDM script accidentally compared the A6 file in its final seed-0 check. Corrected the file reference and independently checked the PDM and fixed0 seed-0 arrays, including key sets. They match exactly.
+
+For each cast bout onset (>2 s gap), compare the step 53 x1 and step 59 PDM runs at that timestamp. Phase proxy is elapsed time since the preceding A5 spike divided by 5 s, only if within 5 s in both arms. Compare circular phase distance with absolute difference of signed travel over the next 5 s, using 10 ms samples. Pooled Spearman rho 0.319 (22 paired events across noncontrol seeds). Only seeds 1 and 3 yield estimable within-seed correlations with at least three pairs. Seed 2 has constant phase difference, seed 4 no eligible pair and seed 5 two. Inconclusive: repeated events cannot substitute for independent seeds. On seed 5 the first A5 occurs at 10.391 vs 35.217 s; the first cast is at 25.494 s. Differences predate that cast.
+
+### What the measured boundaries do
+
+Source hash verified against tools/extract_greaney_2026_l1_kinematics.py. Calibration animals only (12), consecutive complete forward waves whose start separation equals the annotated period, 50 ms frames. Negate adjustedBoundaryPosn for forward-positive motion. For simulated straight A5 cycles, sample every fifth saved frame and project onto cycle displacement. Compare T3–A7 boundaries. Median over cycles then animals/seeds. Endpoints and measurement methods still differ; no claim of exact equivalence.
+
+| µm per cycle | net advance | gross forward | backward |
+|---|---|---|---|
+| calibration | 153.39 | 158.09 | 5.41 |
+| x1 | 110.90 | 139.72 | 31.53 |
+| fixed0 | 107.09 | 137.29 | 28.92 |
+| PDM replay | 107.96 | 138.50 | 32.17 |
+
+Separate medians need not add. Gross forward deficit 18.37 µm is below half the 42.49 µm net deficit in x1. Both directions matter. In A6 shortening (length rate magnitude >0.1 cycle-maximum lengths/s), calibration anterior/posterior mean signed speeds were +35.7/+79.6 µm/s vs −12.5/+19.5 in x1. The anterior margin retreats while the posterior advances too slowly. This argues for testing posterior geometry.
+
+A1–A6 width at minimum vs maximum length had median ratio 0.84 (below 1 in 12/12 animals), versus 1.43 expected for circular fixed-volume segments. Within each cycle, smaller width ranked the fastest quarter of anterior boundary frames with median AUC 0.99 vs 0.96 for shorter length, higher in all 12 animals. This is contemporaneous association. After binning by normalized length (0.025) and signed rate (0.05/s), wider segments had lower absolute support-boundary speed in 11/12 animals pooled over branches. Residual correlation was weak (median −0.09) and changed direction between shortening (−0.18, anterior boundary) and extension (+0.07, posterior). Boundaries checked via length-rate identity. Width is projected geometry, not a measurement of height or adhesion. No friction change. Local diagnostics in crawl_v60/{phase,kin,width,phase_width,support,anchors}.py.
+
+## Step 61 — Segment geometry at fixed total length
+
+Offline 2 × 2 sensitivity check. Rerun each step 57 arm with T3–A7 rest lengths set to the 12 calibration animal medians and preserve 1.29 mm by scaling PSC, T1, T2, A8 proportionally. The latter lengths are assumptions. This also changes derived masses and attachments, so it cannot isolate a single segment. Pre-run screen: stride 140–179 µm, A1–A6 contractions 39–54%, lower slip than matched geometry control.
+
+| A7 input | original stride / slip µm | calibrated stride / slip µm |
+|---|---|---|
+| none | 101.39 / 51.33 | 110.73 / 45.60 |
+| recorded A6 advanced 368 ms | 128.96 / 34.98 | 148.53 / 22.52 |
+
+Both original arms exactly reproduced step 57. Only the advanced replay clears the body screen, with 45.8–48.5% A1–A6 amplitudes. Four recorded cycles, no live causal inference. This uses future recorded samples and is excluded from adoption. Local crawl_v61/result.json SHA-256 8dee14cbd09557841666099d09b11c286db14859a324d5f95b2ea75ffb61b061.
+
+## Step 62 — Live causal feasibility, no brain
+
+Use the same posterior motor activation stream at A7 immediately and A6 after a fixed 368 ms history, versus simultaneous activation. This experimental filter uses only present/past values. The lead comes from kinematics, not a measured synapse. Geometry is A1-derived at A7. The first filter was applied at the actuator, leaving the A6 tension proxy undelayed. Repeat upstream so the tension gate and muscle receive the same delayed A6 activation. At 1 ms resolution, 35 s brain-free runs scored after 10 s, forward link delay unchanged at 0.57 s. Require 140–179 µm, 3.75–6.12 s, 39–54% A1–A6 and lower slip.
+
+| geometry | simultaneous stride / slip µm | aligned 368 ms stride / slip µm | period s | contraction % |
+|---|---|---|---|---|
+| original | 104.8 / 50.6 | 147.3 / 30.1 | 5.12 | 45.8–50.7 |
+| calibration | 126.1 / 36.6 | 160.5 / 21.4 | 5.11 | 45.8–48.4 |
+
+The earlier unaligned results were 146.7 and 160.4 µm. Both aligned arms qualify for further diagnosis. This is a feasibility probe: no independently reconstructed A7 motor pool, no A7 sensory channel, no delayed provenance metadata, no evidence yet that the same scheme supports reverse. Wave speed here uses A6 premotor timing, not physical A6 onset. No adoption or fresh seeds.
+
+Local crawl_v62 SHA-256 result.json d86a58ae2c0e64da286ad36f23b3da6f07e5ac960c46e61a4293204c24fb71ad and aligned.json a08568109029a4a1d587368369b39e588b4cbea168e3e4bd0602f7d7fc23f935.
+
+## Step 63 — Brain-connected posterior homology pilot
+
+Uniform field, 120 s each, training signs/noise 0–5, paired. Step 58 setup with step 62 calibrated segment lengths and aligned tension. Only A6 latency differs. Preregistered local pilot screen in crawl_v63/pilot.py: 5/6 stride medians 140–179 µm, all A1–A6 medians 41–54%, all periods 3.75–6.12 s. No adoption.
+
+| seed | stride simultaneous / delayed µm | signed speed µm/s | accepted time % | slip µm |
+|---|---|---|---|---|
+| 0 | 114.1 / 139.5 | 13.24 / 12.84 | 64.0 / 59.5 | 34.8 / 26.2 |
+| 1 | 100.4 / 112.0 | 7.03 / 18.10 | 41.9 / 84.8 | 64.2 / 46.5 |
+| 2 | 126.5 / 146.4 | 13.58 / 16.73 | 85.3 / 86.4 | 31.6 / 35.9 |
+| 3 | 125.0 / 148.5 | 16.26 / 21.57 | 94.8 / 94.0 | 28.1 / 23.7 |
+| 4 | 136.7 / 149.4 | 18.47 / 20.71 | 91.2 / 94.2 | 30.9 / 22.5 |
+| 5 | 110.9 / 142.1 | 12.08 / 19.34 | 72.0 / 80.5 | 35.7 / 22.8 |
+
+The delayed arm raises median stride 119.55 → 144.25 µm, median signed speed 13.41 → 18.72 µm/s, median coverage 78.7 → 85.6%, and reduces median slip 33.21 → 24.94 µm. Period 5.01–5.11 s and contraction 41.1–48.3% pass; stride 4/6 fails. Seed 0 misses by 0.5 µm and seed 1 by 28 µm. Straight-only stride passes 5/6 but does not replace the registered result. Seed 1 has 16 cast cycles in 20 accepted cycles, median 102.0 µm vs 136.3 µm on the other four. Seed 0 has 13 accepted cycles and first accepted interval starts at 31.7 s.
+
+Independent physical timing diagnostic: cross-correlate full A7 and A6 lengths at 50 ms resolution, lags ±1.5 s without wrap. Peak at 0 s in all simultaneous runs and A7 leading by 0.35 s in all delayed runs, within calibration animal range 0.25–0.60 s. Not a measured neural latency. This prototype duplicates A6 activations on homologous A7 fibers and delays A6 regardless of direction. It is not a reconstructed posterior circuit and does not establish backward locomotion.
+
+Local crawl_v63 SHA-256 lag0.json 3b1286f0c8de204d95aaa4b6e25d69a7d199248bc3916d4444eb6eb7015d5bcc, lag368.json 237fe7919f82a15175b2885967ebc9159b065e7d257b8358c90c266d613758bb.
+
+## Step 64 — Static widths
+
+For each calibration animal take median measured width when segment length is within 5% of its reference, then median across animals, T3–A7. Widths 206.9, 227.7, 238.1, 239.7, 230.0, 229.3, 229.8, 222.5 µm. Keep the same height-to-width ratio, which also changes mass and attachment geometry. Both controls exactly reproduced step 62. At 368 ms the static-width arm reduces stride 160.5 → 154.7 µm and increases slip 21.4 → 26.6 µm. Simultaneous stride 126.1 → 119.2 µm. Reject as a stride improvement. Projected width is not a measurement of the vertical radius. Local crawl_v64/result.json SHA-256 8310182773b6d3a4e9a825b26e00eb2a9fd5a0f920796bb212092b1f39ddd41d.
+
+## Step 65 — Separate A7 motor pool
+
+Hypothesis: copying A6 activations carries held asymmetry too far posteriorly. Duplicate the A6 motor neurons and their incoming axial synapses into a separate LIF pool, with the same muscle kinetics and segmental relaxation. No direct turn-hold or steering input to those duplicates. Keep the same geometry and effective A6 latency as step 63. This is derived homology, not identified A7 wiring. The brain-free screen exactly reproduces all reported step 62 calibrated metrics for both 0 and 368 ms.
+
+The 120 s uniform-field pilot compared to step 63 delayed, training seeds 0–5: maximum absolute terminal joint turn measured from planar node coordinates falls from 15.1–16.2° to 1.3–1.5°. Strides 138.8, 100.7, 141.3, 156.9, 153.9, 142.6 µm. Median signed speed 18.82 µm/s, coverage 85.8%, slip 25.10 µm. All seed periods 5.01–5.12 s and contractions 41.6–48.1% pass, but only 4/6 strides. Reject the posterior bend explanation as sufficient. No further A7 gain/signal tuning or fresh seeds.
+
+Local crawl_v65 SHA-256 result.json 9a2df23cdedd551fb7bd58b9f8b243f37f94ccb14f0a274e95fc3671e775bfa9, lag368.json 6f01975d328bf51b4308c664ab982a61cd733614e68db9d18c07bf1edb662d4e.
+
+## Step 66 — Signed progress around casts
+
+Step 63 delayed arm, 10 ms samples, projection onto the preceding rear axis. For diagnosis only, allocate the difference from 140 µm per 5.1 s across accepted A5 intervals and the rest (including start and end). Reject a shared explanation by excluded intervals: accepted time accounts for 35% of the deficit on seed 0 but 73% on seed 1. The step 65 comparison gives 45% and 62%. Seed 0 had two repeated and three misordered intervals in step 63, seed 1 one misordered interval. Neither had a missing A4–A1 spike within a rejected A5 interval.
+
+Use the union of 2.5 s after each cast bout onset (>2 s gap), with post taking precedence over overlapping pre windows. Centroid signed speeds before → after are 14.9 → −11.6 and 21.0 → 4.8 µm/s on seeds 0 and 1. Post-onset head/tail speeds are −76.4/+23.7 and −48.8/+27.4 µm/s. Exact planar decomposition of each segment displacement uses mean length times direction change plus mean direction times length change. Orientation accounts for more than half of the head vs tail deficit in 5/6 seeds (4/6 in step 65). This includes normal geometric shortening of projected reach during turning and cannot by itself establish frictional slip.
+
+Step 63 fractions above 30° body bend: 46.7%, 42.8%, 40.2%, 20.8%, 21.5%, 24.2%. Median 32.2%, peak bend median 86°. Local diagnostics crawl_v66/events.py and project.py.
+
+## Step 67 — Recheck yaw stiffness against the active cast span
+
+The step 11 capacity rule used A1–A3 only. Today's cast recruits T2, T3 and A1–A3. Repeat that 2 s full unilateral body-only probe with step 63 geometry and mechanics, pitch fixed at 0.1. Yaw scales 0.46, 0.30, 0.20, 0.15, 0.10 give 36.2°, 48.7°, 61.3°, 69.2°, 78.5°. The largest scale reaching 57° is 0.20. Straight brain-free check unchanged (160.5 µm, 5.11 s, 21.4 µm slip).
+
+Step 63 paired 120 s brain pilot with yaw scale 0.20 alone: 133.8, 82.1, 106.5, 151.7, 152.7, 142.3 µm. Only 3/6 pass and A6 contraction minimum falls to 40.1% on seed 1. Bent fraction median falls from 32.2% to 10.7%, despite a 62.2° median peak. Reject. Local crawl_v67/lag368.json SHA-256 91e515b1c733172b98d3125ae8b1274ced300fe0b0016f1e3feaf82db25ad616.
+
+Replan after stalled pilots: stop adjusting posterior mechanics and yaw. Audit which part of proprioception measures the modeled body directly. The new posterior_calibration helper reconstructs all step 63 segment fractions exactly and leaves default models unchanged.
+
+## Step 68 — Does bilateral proprioception explain the missed stride?
+
+The side-resolved body transducer offsets a smoothed planar tangent by node clearance. On this MuJoCo body clearance is half-height, 90% of half-width. In archived step 63 planar samples, changing only that distance alters the bilateral-minimum shortening fraction by 2.25–3.61 percentage points at each seed's 95th percentile. The sign of shortening changes in 1.21–1.84% of segment samples. This is a pose comparison, not a neural spike calculation.
+
+For the live diagnostic, sample both wall points with actual node rotations and half-widths. Confirmed equality to bilateral_surface_position_m within 1e-15 m at rest and 0.5, 1, 2 s into a unilateral probe. Brain-free forward stride, period and slip remain 160.5 µm, 5.11 s and 21.4 µm. No tuning of sensor thresholds.
+
+Against step 63 on the same 120 s training runs, strides 136.2, 97.2, 140.5, 149.0, 149.3, 140.2 µm. Periods 5.01–5.12 s, contractions 41.2–48.3%. Median signed speed 18.43 µm/s, accepted time 85.5%, bent fraction 31.3%. Rejected intervals 7 → 7 total. Seed 0 improves from 5 to 4 rejected intervals but seed 1 worsens from 1 to 2. Reject as sufficient (4/6). Native rigid surface points are a different sensor model, not validated receptor locations; no default change. Local crawl_v68/lag368.json SHA-256 79a85da3e23fae313740de2c910a57dd723e2bf8d98f8ebb7de426a314aeec91.
+
+### Step 69 — thoracic premotor fan-out
+
+Hypothesis: repeated premotor inputs per multi-fiber motor neuron materially amplify thoracic contraction. Reject as a major isolated mechanism if removing duplicate contacts changes the peak absolute activation by less than 0.01 and the integrated activation by less than 1% under one A1 pulse over 5 s. Preserve all muscle targets. Compare the step 63 configuration in isolation before any closed-loop trial.
+
+### Step 70 — motor overlap diagnostic, registered before replay
+
+Replay unchanged step 63 lag368 training seeds 0–5. Require exact equality of every saved trajectory and spike array. Hypothesis: in valid cycles containing casts, the weaker side's mean activation in the first second after each A1–A3 A27h event is suppressed by at least 10% versus straight cycles (median across cycles, average across segments) in at least five seeds. Otherwise reject this as a general explanation. Also report side-averaged motor spike count and relaxation over those windows. No new test seeds.
+
+Step 69 results. One pulse produced 116 vs 100 motor spikes. Maximum simultaneous activation difference 0.01116 exceeded the 0.01 cutoff, so the joint rejection criterion was not met. Peak-height difference was only 0.000077, integrated absolute difference 0.0817% of baseline. Brain-free 35 s comparison at lag368 gave 160.5 → 160.7 µm, 5.11 → 5.12 s, slip unchanged at 21.4 µm. Small isolated effect, no inference about cast interactions. Retain original wiring for step 70 replay. Local crawl_v69/{pulse.py,body.py,unique.json}.
+
+Step 70 results. All arrays in all six archived step 63 trajectory files reproduced exactly, including cast and A27h timestamps. Straight/cast valid counts 9/4, 4/16, 11/8, 17/3, 18/2, 14/4. Weaker-side reductions (%) 0, 13.733, 0.330, 0, 1.120, 6.382. Only 1/6 met 10%, reject general suppression. Median motor spikes per side averaged across segments (straight → cast) 115→66.58, 115.83→119.25, 114.33→115.83, 56.67→85, 55→71.33, 85→105.75. Mean relaxation rate medians (s^-1) 0→0, 0.00003→0.78519, 0→0.21697, 0→0, 0→0.03724, 0→0.35349.
+
+Exploratory: 57/73 valid intervals without a new cast spike still received positive additional motor current somewhere in A1–A3. Pooled approximate mean stride at 10 ms resolution 142.4 vs 161.2 µm without current. This mixes seeds and multiple input sources and cannot establish causation. Next separate residual drive from ongoing cast input using the LIF circuit and existing timestamps, keeping all valid cycles in the gate. Local crawl_v70/{trace,read,carry}.py.
+
+### Step 71 — residual current attribution
+
+Hypothesis: the LIF hold trace accounts for over 90% of A1–A3 additional charge during valid no-new-cast cycles in each seed, and within-seed median stride is lower with residual current in at least five seeds. Reject each claim independently if its threshold fails. Use nonnegative current bounds and the known hold decay first. Count seeds without both conditions as insufficient evidence.
+
+Step 71 results. Six recruited sources per channel, each receiving at most one 0.4 nA hold impulse per ms with 5 ms decay, bound the sum at 13.24 nA. A single steering level per channel supplies 60/45/42 nA at A1/A2/A3. Subtracting these pulses leaves all samples within bounds (1e-4 nA tolerance). Hold fraction of no-new-cast charge 99.85% in seed 0 and 100% elsewhere. Median estimated strides without → with hold 151.09→147.14, 163.32→146.73, 163.69→141.77, 156.60→136.79 µm in seeds 2–5. Seeds 0 and 1 lacked unexposed cycles. Only 4/6 informative, second claim not established. Local crawl_v71/attribute.py.
+
+### Step 72 — identity invariance
+
+The same 25 motor target sets exist on each side in every segment, yet ordering by source identifier recruits different muscles on T2/T3/A1 left vs right (1,13,20,26,3,8 vs 14,2,26,3,5,8). A2–A6 all use the same six motor classes on both sides. Hypothesis: this arbitrary difference reduces stride during bending. Copy only the existing A2 class selection by exact target tuple across all segments. No changes to fraction, currents, timing or synapses. With no hold input the change is inert. Reject as sufficient unless at least 5/6 training strides reach 140–179 µm with all periods 3.75–6.12 s and contractions 41–54%. Record signed speed and coverage.
+
+Step 72 results. Training strides 131.9, 106.1, 137.1, 147.7, 148.8, 135.0 µm. All six decreased. Periods 5.01–5.11 s, contraction 41.4–48.2%, median signed speed 16.16 µm/s, valid time 86.27%. Reject (2/6). The matched classes innervate eight fibers instead of six in each affected hemisegment, so this comparison cannot attribute the loss to symmetry alone. No adoption or additional hold tuning. Local crawl_v72/lag368.json SHA-256 4e4fac80bd1d6e7087d5fa86cee2abcb2de1d5a09044c0da6e991454017987b2.
+
+### Step 73 — actuator work
+
+Hypothesis: in cast-containing valid cycles the median fraction of absolute active tendon work absorbed during lengthening increases by at least 5 percentage points over no-new-cast cycles in T2–A3 in at least five seeds. Reject otherwise. Integrate force × tendon velocity at every physics substep, excluding ground actuators. Require exact replay of step 63 arrays. Work in pJ (nN × mm), with active shortening positive. Also report absolute work and net work.
+
+Step 73. All six replays matched saved arrays exactly. Across 414 actuators, anterior absorbed fraction changed by −2.016, −4.836, −3.197, −3.984, −2.519, −2.038 percentage points. Reject (0/6). Median net anterior work rose from 0.28–7.55 nJ to 14.07–23.44 nJ across seeds. These are internal work estimates, not useful propulsive work. In seed 0, 13.18% of absolute work cancels within the same fiber and millisecond. Local crawl_v73/{work,read}.py.
+
+### Step 74 — numerical convergence
+
+Hypothesis: a timestep-sensitive velocity reversal exaggerates absolute tendon work. Compare unchanged brain-free step 62 lag368 at 100 and 50 µs over 35 s. Require a reduction of ≥5 percentage points in within-ms cancellation to support the hypothesis. Flag stride changes >5% and compare period, amplitude and slip. Keep the 1 ms neural step.
+
+Step 74. At 100 → 50 µs within-ms cancellation fell 6.99 → 3.23% (3.76 points, below the 5-point threshold). Absolute work 2204.87 → 2100.55 nJ, net 95.40 → 95.61 nJ. Stride 160.5 → 160.8 µm, period 5.11 s both, contractions 45.8–48.4% both, slip 21.4 → 19.7 µm. Reject the specified effect size. This checks straight brain-free motion only and does not establish convergence during turns. Local crawl_v74/{refine.py,100.json,50.json}. No timestep change.
+
+### Step 75 — joint work decomposition
+
+Hypothesis: yaw accounts for more than half the increase in anterior signed muscle work in cast cycles in ≥5/6 seeds. Compare differences of within-seed means for additivity, with positive total increase required. Reject otherwise. Project muscle forces through the sparse MuJoCo tendon moment matrix onto pre-integration slide, yaw and pitch velocities. Require matched step 63 trajectories and step 73 anterior signed work to within 0.01 pJ per ms. No ground actuators.
+
+Step 75. All trajectory arrays identical, maximum per-ms discrepancy below 0.000004 pJ. Cast minus noncast cycle means (nJ) by seed 0–5: slide −2.07, +9.40, +4.15, +3.11, +2.69, −9.82. Yaw +14.00, +18.76, +15.40, +12.10, +9.44, +5.42. Pitch −0.075, −0.102, −0.014, −0.052, −0.001, −0.020. 5/6 meet the registered criterion. Seed 5 mean net change −4.42 nJ despite higher median. Yaw is the dominant extra work term, without evidence that reducing it would recover propulsion. Local crawl_v75/{joint,read}.py.
+
+### Step 76 — short fiber excursion
+
+Replan after three diagnostic stages and advisor review. Test whether ≥50% of excess positive anterior yaw work occurs below each fiber's minimum length over a 35 s brain-free straight crawl in ≥5/6 seeds. Use mean positive work per valid cycle with vs without casts, require positive denominator, and sum positive work per fiber per physics step. Reject otherwise. This is a mechanical reference, not a physiological threshold. No gain changes. Check signed yaw against step 75.
+
+Step 76. Brain-free stride 160.5 µm, minimum tendon lengths 16.08–62.47 µm across 414 fibers. Exact step 63 trace replay, maximum signed yaw discrepancy <3e−14 pJ per ms. Excess positive anterior yaw work 14.01, 41.39, 40.13, 25.41, 17.83, 14.38 nJ per cycle. Fraction below straight minima 19.54%, 8.96%, 9.33%, 14.40%, 3.48%, 11.94%. Reject (0/6). No force-length change. Local crawl_v76/{minimum,short,read}.py. Step 75 exploratory within-seed Pearson correlations between signed yaw work and approximate 10 ms stride are −0.69, −0.07, −0.67, −0.67, −0.38, −0.75. Seed 1 in particular is not explained by yaw alone.
+
+### Step 77 — recovery before local forward firing
+
+Hypothesis: mean A1–A5 length divided by initial length over the last 100 ms before each local A27h spike predicts stride (within-seed Pearson r ≥0.5 in ≥5/6 training seeds, including seed 1). Reject otherwise. A6 has no unique onset under the interval definition. Compare cast/noncast separately when ≥4 observations. Interpolate centroid endpoints from the archived 10 ms trace. Diagnostic only.
+
+Step 77. Correlations −0.610, −0.307, +0.327, +0.410, +0.530, +0.458. Reject (1/6). Cast-only subset (seeds 0,1,2,5) −0.814, −0.427, −0.121, +0.562. No-new-cast correlations −0.297, +0.591, −0.085, +0.805, +0.454, +0.739. Local crawl_v77/recovery.py.
+
+### Step 78 — Maxwell branch crossing audit
+
+The current Maxwell increment uses the end-of-step branch stiffness times the entire previous displacement. For a crossing this overestimates the force increment in both directions. Hypothesis: on a straight step 62 replay the difference accumulates to ≥1% of the segment force limit in at least one segment by 35 s. Compare with a shadow arm using the difference of the continuous piecewise-linear elastic force, identical relaxation and trajectory. Reject below threshold. Check the same estimate with 50 µs physics.
+
+Step 78. Maximum final force discrepancy 0.855% at 100 µs, 0.404% at 50 µs. Reject ≥1% at 35 s. The error is positive in all segments with 101–471 crossings at 100 µs and accumulates. Local crawl_v78/cross.py.
+
+### Step 79 — full duration piecewise integration
+
+Hypothesis: eliminating the one-sided crossing bias over 120 s reduces late shortening and restores pilot stride. Change only the Maxwell increment on crossing steps, preserving the previous decay, constitutive law, and all neural parameters. Require ≥5/6 stride 140–179 µm, every period 3.75–6.12 s and contraction 41–54%, compare last-third stride and signed speed. Reject as sufficient otherwise. Step 78 provides the isolated comparison.
+
+Step 79. Strict crossings only (previous × current < 0, exact zero endpoints retain the legacy formula). Strides 134.8, 84.4, 140.5, 149.9, 149.7, 145.7 µm, 4/6. Last-third strides decreased in seeds 0–3 and increased in 4–5. Periods 5.10–5.28 s, contraction 39.3–48.2%, signed speed median 16.61 vs 18.72 µm/s. Reject, no default change. This shows sensitivity to an integration detail, not physiological validity of the baseline. Local crawl_v79/pilot79.py and lag368.json.
+
+### Step 80 — crossing error and closed-loop divergence
+
+Hypothesis: a centroid difference >1 µm precedes the first differing A27h spike in ≥5/6 seed pairs with unchanged cast timestamps. Reject otherwise. Compare archived 10 ms poses and 1 ms spikes, then distinguish mechanical divergence from feedback by applying the original motor activations to a shadow body with the step 79 crossing integral. No model selection.
+
+All casts agree and first A27h differences precede 1 µm divergence in all seeds (0/6). Test whether feedback amplifies the difference: with identical step 63 motor commands, require the median across seeds of the ratio of time-RMS centroid separation (shadow vs baseline)/(step 79 vs baseline) below 0.5. Verify every archived step 63 array exactly. Also compare stride on original wave intervals.
+
+Step 80. All archived step 63 arrays exactly matched by diagonal bridge replay. With unchanged commands, shadow strides 140.63, 113.10, 146.50, 148.84, 149.67, 142.45 µm. RMS distance ratios 0.0199, 0.0282, 0.0213, 0.0196, 0.3683, 0.8968 (median 0.0247). Supports feedback amplification, not attribution to a specific receptor. Shadow results are not closed-loop gate results. Local crawl_v80/{first,shadow}.py.
+
+### Step 81 — graded mechanotransduction
+
+The effective shortening channel saturates at 2e−8 strain or 0.001/s shortening even without compression, upstream of the tension and adaptation gates. Hypothesis: the same graded response curve as the model's stretch channel, applied to shortening magnitudes, preserves a brain-free forward wave while reducing sensitivity to tiny length changes. This is a model symmetry control, not a measured receptor fit. Reject if straight stride, period or contraction miss pilot bands. If viable require ≥5/6 closed-loop strides and all period and contraction gates before further evaluation.
+
+Step 81. Brain-free 151.5 µm, 5.39 s, 45.7–48.3%, slip 18.9 µm. Closed loop 90.4, 124.2, 108.4, 123.0, 123.5, 110.2 µm. Periods 5.12–5.70 s, median signed speed 12.59 µm/s, coverage 85.49%. Reject (0/6). Does not isolate strain vs rate or prove that the original saturation threshold is physiological. Local crawl_v81/{graded,pilot81}.py and lag368.json.
+
+### Step 82 — neural versus mechanical dispersion
+
+Hypothesis: short strides (<140 µm) have at least 50 ms more median absolute link timing error than other strides in ≥5/6 seeds. Test independently for A27h spikes and first half-amplitude shortening after local spike, A5→A1, against step 62 rounded straight link delays 600/590/590/590 ms. For mechanical onset use the midpoint of local max and min from spike to 2 s later, using 10 ms samples. Average absolute link error per cycle. Use original valid intervals and interpolated centroid endpoints. This is a timing diagnostic only.
+
+Step 82 results. Short minus other median errors in ms, neural +9.875, +1.625, +9.875, −6.625, +8.5, +6.125. Mechanical +3.75, −20, +22.5, +2.5, +15, +10. Reject both (0/6). Intervals with a link below the 570 ms shortening-sensor delay numbered 0,8,5,0,0,1. This is possible when the sensor fires before the local premotor neuron. It cannot explain seed 0. Local crawl_v82/timing.py.
+
+### Step 83 — dynamic width evidence
+
+Hypothesis: projected width at annotated contraction trough exceeds width at shortening onset by ≥5% in ≥5 of A1–A6 (median within animal, then median of 12 calibration animals), with ≥9 animals showing the same sign per qualifying segment. Reject a uniform radial expansion assumption otherwise. Check matched cycles and verify source checksum. Projected width alone cannot establish height or volume.
+
+Step 83 results. Width decreased at trough in all 12 calibration animal medians for all eight segments. T3–A7 changes −13.59, −15.78, −16.40, −16.78, −16.41, −14.97, −12.72, −18.86% (990 matched cycles per segment). Trough lengths exactly indexed to source within np.allclose tolerance after MATLAB index conversion. Five-frame median check preserved every sign. This contradicts the projected-width interpretation of the step 18 widening assumption. No height inference. Local crawl_v83/{width,verify}.py.
+
+### Step 84 — measured width and bending energy
+
+Test the omitted coupling of axial strain and yaw under the existing radius-squared bending formula. Fit a through-origin fractional width vs fractional length slope relative to near-rest medians per calibration animal and segment, then median across animals. Use continuous elastic energy 0.5 K (1 + slope q/L)^2 yaw² including its reciprocal slide force. No change to baseline stiffness, damping, traction, neural or pitch parameters. This approximates a passive shape dependence, not a measurement of elasticity. Reject if brain-free stride, contraction or period fail, or if fewer than 5/6 paired closed-loop strides pass or any pilot period or contraction fails. Check that bending is not lost.
+
+Step 84. Fitted fractional slopes T3–A7 0.363, 0.395, 0.347, 0.285, 0.237, 0.284, 0.361, 0.455 using baseLength and widths at ±5% of base length. Reciprocal force gradient checked by centered differences. Brain-free 160.5 µm, 5.11 s, 45.8–48.4%. Training strides 134.7, 107.5, 138.4, 149.3, 148.2, 140.9 µm. Periods 5.06–5.15 s, contraction 39.5–48.2%, median signed speed 17.30 µm/s. Median time bent >30° 32.19 → 30.23%. Reject (3/6 and contraction below pilot margin). This tests passive yaw energy only, not observed width as commanded motion. Local crawl_v84/{fit,shape,pilot84,posture}.py.
+
+### Step 85 — boundary onset relative to shortening
+
+Hypothesis: the posterior margin starts moving at least 0.20 s later relative to shortening in step 63 than in calibration in ≥4/6 abdominal segments. Reject otherwise. Use complete forward measured cycles and no-new-cast model cycles. For each local length minimum take a fixed −1.5 to +1.5 s window, measure 20% shortening from preceding maximum to minimum, and 20% cumulative positive displacement onset separately for both margins. Check 10% and 30% sensitivity. Use 50 ms sampling in both and medians per animal or seed. Verify anterior vs posterior indexing by differenced length identity.
+
+Step 85 results. Median absolute differenced identity residual 0.002 µm vs 0.893 µm with the alternative offset. Posterior onset lags A1–A6 0.20,0.30,0.30,0.35,0.30,0.20 s in calibration vs 0.35,0.35,0.40,0.40,0.475,0.35 s in step 63. Reject (0/6). At 10% none exceed 0.20 s and at 30% only A5 does. This is a windowed travel proxy, not the published onset annotation. Local crawl_v85/onset.py.
+
+### Step 86 — bilateral sign audit
+
+Replan toward uncertainty in the upstream brain. Before sharing unknown sign draws across named pairs, require ≥95% agreement among ≥30 pairs with both fast signs known. Require unique reciprocal name swaps plus opposite annotated hemispheres. Exclude fitted, known, conflicting and modulatory neurons from any resampling. No fit or sign selection by behavior. If supported, compare the same six uniform-field train runs at 120 s with a single random draw per eligible pair (first in compiled order). Reject as a material brain change if fewer than three seeds change any descending spike count by ≥10%.
+
+Known-sign check 198/198 agree (156 positive, 42 negative), 739 eligible unknown pairs. These annotations may share source assumptions. Pairing is a modeling prior only. Uniform-field brain comparison ≥10% changes on at least one projection for all seeds, including MDN changes ≥10% in 5/6. Proceed to closed-loop step 63 using the same pairing, requiring ≥5/6 strides, all periods and all pilot contractions, reporting coverage and signed speed. No downstream tuning.
+
+Step 86 closed loop. Strides 113.3,146.3,137.4,128.4,154.7,153.8 µm. Periods 5.01–5.11 s, contraction 40.8–48.3%, median signed speed 17.65 µm/s, coverage 83.39%. Cast bouts/min 8.5,2.5,7.5,6.5,0.5,1.0. Reject (3/6 plus contraction below pilot margin). Seed 1 recovers but seeds 2 and 3 fall below band. No selection by individual seed. Local crawl_v86/{pairs,brain,pilot86}.py and lag368.json.
+
+### Step 87 — descending rate versus temporal pattern
+
+Hypothesis: changes in marginal PDM-DN activity account for most of the step 63 vs 86 change in cast bouts. Require exact replay of all original cast timestamps in the isolated steering circuit. Permute the 119999 post-initial PDM count bins five times with paired permutations across conditions, preserving total and coincident spikes, steering input and background noise. Reject if summed absolute error between paired mean permuted and original bout-count differences exceeds half the summed absolute original difference. Uniform field, seeds 0–5. Offline only.
+
+Step 87. Exact original timestamps in all 12 runs. Original paired differences in bouts per 120 s +8,−8,+5,+8,−2,−5 vs permuted mean +12.4,−15,+4.2,+5.6,−1,−3.6. Relative summed error 47.22%, just inside the 50% criterion. This supports a substantial contribution of marginal counts but five permutations are not precise and do not identify a causal single-cell mechanism. Local crawl_v87/replay.py.
+
+### Step 88 — inspect evidence coverage of the PDM-DN inputs
+
+Hypothesis: unknown signed inputs to PDM-DN can be resolved for at least 10% of total direct contacts by borrowing a published fast sign from a unique, reciprocal contralateral named homolog. Exclude fitted signs and indirect evidence as donors. Reject below 10% and avoid changing the model. Also audit the fitted vector against its serialized sign identities.
+
+Step 88. 0/396 contacts eligible for transfer, 240 sampled, 150 fitted, 5 anatomy-derived and 1 published. Just one eligible recipient in the whole network. Fitted sign mismatch 0. Reject. Local crawl_v88/audit.py.
+
+### Step 89 — direct PDM afferents versus wider network
+
+Hypothesis: repeating step 86 pairing only for changed presynaptic neurons with direct contacts onto either PDM-DN recovers ≥50% of the paired PDM count shift (relative summed absolute error ≤0.5 across seeds). Preserve each neuron's sign on every outgoing edge. Also run the complementary set and unmodified control. Require exact baseline and full-pairing bridge reproduction. Diagnostic, no model selection.
+
+Step 89. Baseline and fully paired 120 s bridge arrays match exactly across all seeds. Of 302–321 changed signs per seed, 6–10 neurons directly contact PDM-DN. Direct-only error 57.47%, complement-only error 62.39%. Reject direct-only sufficiency. Exploratory additive prediction residuals −144,−29,−31,+46,−18,+19 spikes (15.87% relative summed absolute error). The groups are defined by direct connectivity, so all their recurrent effects are retained. This does not assign additive causal percentages to individual synapses. Local crawl_v89/split.py and counts.npy.
+
+### Step 90 — local-axis losses across sign priors
+
+Replan around a common physical bottleneck. Hypothesis: within each seed, extra backward travel along the instantaneous local body tangents accounts for >50% of the mean centroid stride difference between ≥140 and <140 µm valid cycles in ≥5/6 seeds in both arms (steps 63,86). Missing comparisons count as unsupported. Decompose exactly into positive axial distance minus negative axial distance minus the signed residual between axial net and centroid displacement. Residual includes turning and lateral translation, not pure rotation. Use all 13 nodes, interpolated 10 ms boundaries, centered local axes. No gate changes.
+
+Step 90. Extra reverse travel fractions 12,27,14,18,23,3% (63) and −1,−20,9,45,2,17% (86). Reject both. Positive local travel at node 0 averaged 33.7 and 25.3 µm less in short cycles (equal seed weights). This motivates a capacity check, not attribution. Local crawl_v90/local.py.
+
+### Step 91 — anterior motor reach
+
+Hypothesis: extending the existing derived thoracic pool to the currently passive T1 increases gross head advance and restores stride. T1 homology is uncertain and used solely as a feasibility test. Preserve the original T2/T3/A1/A2 hold window, turn-hold fraction, timing, ground and all existing synapses. Require 140–179 µm stride, 41–54% A1–A6 and 3.75–6.12 s period in the brain-free model. If viable require ≥5/6 paired pilot strides, every contraction and period within margins, higher median gross local head advance and preserved bends. Reject otherwise.
+
+Step 91. Brain-free stride 170.0, slip 16.3 µm, period 5.12 s, contractions 45.8–48.4%. Closed loop strides 145.9,88.9,145.9,157.9,157.6,149.4 µm. Head positive travel median 154.11 → 161.43 µm, bent time 32.2 → 33.5%, signed speed 18.72 → 19.56 µm/s. Strides 5/6 but seed 1 A2 contraction 39.4%, accepted time 58.1%. Reject under 41% pilot margin. Local crawl_v91/{anterior,pilot91,head}.py.
+
+### Step 92 — isolate T1 wave recruitment
+
+Hypothesis: duplicating the A1 steering pathway on T1 interferes with the terminal forward wave. Omit the derived T1 steering projection (both excitation and crossed relaxation), preserving the T1 wave relay and every other segment. This is an anatomical sensitivity test, not measured wiring. No steering in brain-free straight run so step 91 straight control applies. Require step 91 pilot gates against step 63, and report seed 1 coverage and bends. Stop T1 changes after this comparison.
+
+Step 92. Strides 145.0,92.1,148.6,164.3,157.2,149.3 µm. Periods 5.01–5.11 s. Minimum A2 in seed 1 rises to 40.7%, still below 41% pilot margin. Seed 1 coverage 67.7%, two repeated and one misordered intervals. Median signed speed 19.41 µm/s, positive head travel 159.29 µm, bent time 32.1%. Reject. No additional T1 adjustments. Local crawl_v92/{wave_t1,pilot92,head}.py.
+
+### Step 93 — A2 crossed relaxation lesion
+
+Advisor diagnostic after two T1 tests. Step 70 found seed 1 uniquely high suppression. Remove only both A2 crossed relaxation channels in step 92. Keep brain and cast input unchanged, allow feedback. No cast in straight reference so no effect there. Require all pilot gates, improved seed 1 stride and coverage, no decrease in median fraction bent >30° vs step 92. This lesion tests causation, not an anatomical recommendation.
+
+Step 93. All cast timestamps identical to step 92. Strides 145.3,97.3,146.9,164.6,155.8,143.9 µm. Seed 1 coverage 67.7→77.3%, A2 40.7→42.4%, A1 41.0%. Pilot stride, period and contraction screens met, but median bent fraction 32.1→31.9% violates the prespecified no-decrease condition. No claim of meaningful bend loss from this small change. No adoption or test registration. Median signed speed 18.64 µm/s. Local crawl_v93/{lesion,pilot93,head}.py.
+
+### Step 94 — extra anterior spikes
+
+Hypothesis: extra A2 spikes in repeated step 92 intervals arise from A3 shortening before local A3 premotor recruitment and within 1 s of a cast. Verify the actual sensor spike and local tension at the source before inferring causality. Require both conditions in every repeated seed 1 interval. Compare all six seeds and step 93. No new test seeds.
+
+Step 94. Exact prefix replay across affected seeds 0/1/5 for 32/81/43 seconds. Seed 1 extra A2 spikes at 35.858 and 77.682 s followed A3 sensor spikes by 572 ms. At those sensor spikes local A3 premotor age was 4.831 and 6.152 s, time since cast 1.412 and 0.100 s, weaker-side tension proxy 0.392 and 0.064, both side signals saturated. No new A3 premotor recruitment before either event in the extra wave. Reject proximity (1/2). Step 93 eliminates both repeats in seed 1 but not in seeds 0/5. Local crawl_v94/{events,source,read}.py.
+
+### Step 95 — GDL input topology
+
+Fushiki et al. 2016, https://elifesciences.org/articles/13253 Fig. 4D–E, describes GDL excitation from the next posterior premotor segment and local inhibition. In the reduced model A27h instead excites its local GDL. Hypothesis: moving that input one segment anterior restores orderly progression while preserving step 92 pilot margins. Keep existing delay and all outputs, including the model-specific motor relaxation proxy. At A6 no posterior A27h exists, so retain its original boundary closure. Reject if brain-free stride, period or contraction fails. If viable require fewer repeated intervals, ≥5/6 strides, every period and contraction in pilot bands and preserved bending. No gain change.
+
+Step 95. Brain-free 174.2 µm, 5.12 s, 45.8–49.0%. Paired strides 147.8,122.2,136.0,157.2,156.5,151.9 µm, minimum contraction 40.8%, repeated intervals 4→8, median signed speed 18.15 µm/s, coverage 73.1%, bent fraction 31.4%. Reject. Local crawl_v95/gdl.py.
+
+### Step 96 — direct GDL motor projection
+
+Fushiki et al. 2016 discussion (doi:10.7554/eLife.13253) reports no direct GDL motor synapses. From step 95 remove only direct inhibitory GDL → motor edges. Retain the reduced relaxation proxy as an indirect model assumption. Require step 95 gates against step 92. Stop GDL changes after this comparison.
+
+Step 96. Brain-free metrics unchanged from step 95. Strides 146.5,97.8,114.6,164.8,156.4,151.9 µm, minimum contraction 42.1%, repeated intervals 7, median speed 19.09 µm/s, coverage 76.0%, bent fraction 26.9%. Reject as sufficient (4/6). Neither failure validates the older wiring. Treat its GDL label as a reduced timing proxy pending a reconstruction that separates inhibitory pathways. Local crawl_v96/indirect.py.
+
+### Step 97 — tension feedback
+
+Replay step 92 bridge streams, compare A3 weaker-side activation with actual tendon force normalized by actuator capacity on the same fibers. Hypothesis: filtered force reduces the gated bilateral signal during the preceding 100 ms through the sensor spike at both 35.286 and 77.110 s in seed 1. Reject if either window shows no reduction. Compare ordinary A3 events too. Verify exact replay, no tuning.
+
+Step 97. Exact step 92 prefix replay in seeds 0,1,5. In the 101 samples through 35.286 s, minimum weaker-side activation 0.3921 and normalized force 0.4079, identical saturated gates. Through 77.110 s, physical force increased gated drive for five samples and never reduced it. At the event, activation 0.0645 and normalized force 0.0185 both saturate. Reject, no feedback swap. Some ordinary A3 events do differ. Local crawl_v97/force.py.
+
+Measurement correction. The crawl CLI used 179.5 µm rather than the LOOP_PROMPT 179 µm upper bound, and compared rounded medians. New runs preserve full precision for stride, period and contraction before counting passes. Historical JSON retains rounded values and is not retroactively upgraded to proof of a boundary pass. Regression tests cover endpoints and misses previously rounded into all three bands.
+
+### Step 98 — shared causal replay of step 92
+
+Hypothesis: the opt-in delayed A6 output can carry the original source, spike time and causal trace while preserving all archived step 92 arrays exactly across six training seeds. Reject on any differing array, absent source for active delayed output, or cross-instance history. No behavioral adoption. Re-evaluate with full precision, no fresh seeds.
+
+Step 98. All six 120 s runs matched every saved step 92 trajectory, cast and A27h spike array exactly. Full-precision seed 1 stride 92.130501 µm and A2 40.710747%, so the previous pilot rejection stands. The shared body path now keeps delayed A6 motor identity, spike time and feedback history separate from the current A7 copy. A7 is derived from A6, with no independently measured motor pool. The lead is kinematic and applies in both directions, so reverse locomotion remains unverified. No default changes. The command below reproduces the research condition. Its shared body options were checked against the replay parameters.
+
+```bash
+PYTHONHASHSEED=0 .venv/bin/python tools/run_brain_crawl.py \
+  --fit data/local/l1em_public_connectome/runs/control/joint_v7_orn/fit_intact.json \
+  --forward-current-a 1.5e-10 --mdn-current-a 1.5e-10 --pdm-input-gain 12 \
+  --body-engine mujoco --cast-body --posterior-calibration --t1-wave-only \
+  --thoracic-homolog T1 T2 T3 --thoracic-forward-wave \
+  --turn-hold-current-a 2e-10 --turn-hold-model lif --turn-hold-shift 1 --turn-hold-fraction 0.25 \
+  --steering-crossed-inhibition-a 4e-10 --sez-current-a 9e-10 --sez-inhibition-a 4e-9 \
+  --pdm-tonic-tau-s 2 --pdm-tonic-fraction 2 --cast-tonic-fraction 0 \
+  --axial-param shortening_sensor_bilateral_min=1 --axial-param forward_intersegmental_delay_s=0.57 --axial-param pair1_gate_tau_s=2 \
+  --mujoco-param adhesion_n_per_node=1e-5 --mujoco-param ground_stick_force_n=7e-6 \
+  --mujoco-param drag_backward_n_s_per_m=1.0 --mujoco-param drag_forward_n_s_per_m=1.0 \
+  --mujoco-param drag_lateral_n_s_per_m=1.0 --mujoco-param swing_traction_fraction=0.1 \
+  --transducer-hz 48000 --transducer-beta 1 --transducer-tau-s 1 --transducer-inhibition 0.05 \
+  --gate-current-a 8e-12 --cast-steering-input-a 0 --cast-background-hz 200 \
+  --cast-background-current-a 5e-11 --cast-background-balanced \
+  --seeds 0 1 2 3 4 5 --workers 6 --duration-s 120 --save-traces \
+  --out data/local/l1em_public_connectome/runs/control/mujoco_v1/replay_step92.json
+```
+
+### Step 99 — 세 경로 독립 대조
+
+Step 98 전체 테스트 종료 코드 0. 균일장 학습 시드 0–5의 기준 배열을 고정한다. 각 진단은 대조와 개입을 별도 프로세스로 실행한다. 아래 가설별 사전 조건을 만족한 후보만 한 번에 하나씩 6워커로 120초씩 폐루프에서 비교한다. 보폭 140–179 µm 5/6 이상, 모든 시드 주기 3.75–6.12초와 A1–A6 수축 41–54%를 반올림 전에 평가한다. 진단 결과로 본시험 통과를 추정하지 않는다.
+
+- [Tastekin 등 Fig. 5](https://elifesciences.org/articles/38740)의 A6·A7 입력을 고려해 A5 대리 억제만 제거한다. A5 투사 부재를 가정한 민감도 분석이다. 시드 1 뇌 출력 재생 42초에서 첫 A5 공백 복구, 35.858초 구간 유효화, 반복·기각 감소와 유효 시간·부호 속도 증가를 모두 요구한다.
+- [Greaney 등](https://pmc.ncbi.nlm.nih.gov/articles/PMC13107222/) 보정군의 폭²에 비례해 A1–A6 근력 합계를 재배분한다. 폭²은 근단면적의 대리량이다. 뇌 없는 35초 중 마지막 25초에 유효 3주기 이상, A2 수축 증가, 후퇴 비증가와 파일럿 운동 범위를 요구한다.
+- [Vaadia 등](https://pmc.ncbi.nlm.nih.gov/articles/PMC6624193/)과 [He 등](https://pubmed.ncbi.nlm.nih.gov/30853433/)의 변형 감각 관찰을 참고해 A2–A5 수축 감각의 근활성도 곱셈항만 제거한다. 같은 35초 조건에 유효 3주기 이상, 누락·중복·순서 오류 없음과 파일럿 운동 범위를 요구한다.
+
+저장 자료에서 분석 가능한 77/109주기의 주전진 직후 0.5초 후퇴량은 총후퇴의 3.0–9.8%였다. 시드 1 주전진 73.0 µm, 보정군 143.2 µm로 관측했으나 이동 구간 분할과 기준 시계가 달라 직접적인 힘의 추정은 어렵다. A3 추가 발화 두 건에서 A4와 A2 수축 차이는 −0.194와 +0.008로 부호가 달랐다. 시드 0에는 유효한 정상 대조가 없었다.
+
+| 2워커 대조 | 관찰 | 판정 |
+|---|---|---|
+| A5 억제 제거 | 시드 1 대조 접두부 배열 일치. 34.611초 A5 복구, 반복 1→0, 기각 2→1, 유효 시간 36.53→61.14%, 부호 속도 10.786→10.934 µm/s | 승격. 보폭 89.69→55.08 µm로 오히려 하락해서 주기 선택 효과 주의 |
+| 근력 재배분 | 각 4주기, A2 46.39→48.62%, 보폭 169.99→171.17 µm, 후퇴 16.31→16.50 µm | 후퇴 증가로 기각 |
+| 변형만으로 감각 구동 | 전진 순서 오류 0→4, 유효 4→0 | 기각 |
+
+로컬 crawl_v99_{neural,body,sensory}에 계획과 스크립트, 결과 보관. 폐루프는 PYTHONHASHSEED=0 PYTHONPATH=tools:src .venv/bin/python data/local/l1em_public_connectome/runs/control/mujoco_v1/crawl_v99/run.py neural a6 로 실행한다.
+
+6워커 120초 종료 코드 0. A5 억제 제거 시 보폭 134.53, 112.21, 137.97, 161.02, 157.77, 140.96 µm로 3/6. 주기 5.008–5.117초, 수축 41.410–48.307%. 시드별 중앙값을 다시 요약하면 유효 시간 84.62→88.26%, 부호 속도 19.41→20.26 µm/s지만 보폭 148.97→139.47 µm. 기각한다. 다음 단계는 유효 주기 선택과 실제 이동의 기여를 분리하고 새 기전을 독립 검토한다.
+
+### Step 100 — 운동과 주기 판정 분리, 새 독립 대조
+
+Step 99와 기준의 A5 구간을 두 궤적에 각각 적용했다. 시드 0·2에서 구간 선택 변화가 −6.33/−5.34 µm, 궤적 변화가 −4.12/−5.31 µm였다. 위상 효과가 섞여 있어 인과 분해는 아니다. 별도로 1초 이상 떨어진 캐스트 묶음의 시작을 A2 발화 전후로 나누면 기준에서 두 그룹이 각각 2주기 이상인 시드가 2개뿐이다. 4시드 이상 같은 방향의 15 µm 차이라는 가설을 지지할 자료가 부족하다.
+
+신경은 Step 99 시드 5의 A5 공백에서 A1 회복 신호 의존성, 신체는 [Carayon 등 Fig. 4A](https://elifesciences.org/articles/57547)의 배아 DA3 경계 부착을 이용한 후퇴 감소, 감각은 근활성도를 유지한 정적 수축 신호의 충분성을 독립 평가한다. 사전 계획은 로컬 crawl_v100_{neural,body,sensory} 참조. 감각 대조와 정적 단독은 각각 4주기 통과, 보폭 169.99→169.15 µm, 주기 5.118→5.1395초. 양쪽 모두 직진 시 발화 29건의 정적 신호가 포화됐다. 속도만으로 발화한 증거는 없다. 굽힘 및 발화 전 입력 누적의 영향을 분리하기 위해 Step 98 대비 속도 항만 제거한 6시드 120초 폐루프를 기존 기준으로 비교한다.

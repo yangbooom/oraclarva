@@ -103,8 +103,12 @@ def _drive(rates_mbon):
     return float(rates_mbon[_S["app_local"]].mean() - rates_mbon[_S["av_local"]].mean())
 
 
-def train(net, rewarded, other, condition, seed):
+def train(net, rewarded, other, condition, seed, *, reward_second=False):
     """Three training cycles; returns the plasticity state and the stripped network."""
+    if reward_second and condition != "paired":
+        raise ValueError("Second-slot sugar reward is defined only for paired training")
+    first, second = (other, rewarded) if reward_second else (rewarded, other)
+    reward_window = (3000.0, 5000.0) if reward_second else (0.0, 2000.0)
     s = _S
     p = Plasticity(kc_idx=s["kc"], mbon_idx=s["mbon"], dan_idx=s["dan"], modulation=s["modulation"], eta=s["eta"], da_threshold=s["da_threshold"])
     stripped = p.attach(net)
@@ -112,14 +116,14 @@ def train(net, rewarded, other, condition, seed):
     reinforcer = s["punish"] if condition == "fictive_punishment" else s["sugar"]
     r_rate = 150.0  # same Poisson drive for sugar neurons and for fictive (optogenetic-like) DAN stimulation
     for cycle in range(3):
-        odor_x = {int(i): 150.0 for i in rewarded}
-        odor_y = {int(i): 150.0 for i in other}
+        odor_x = {int(i): 150.0 for i in first}
+        odor_y = {int(i): 150.0 for i in second}
         reinf = {int(i): r_rate for i in reinforcer}
         if condition == "unpaired":
             extra = ((reinf, (3500.0, 5500.0)), (odor_y, (7000.0, 9000.0)))
             duration = 10000.0
         else:
-            extra = ((reinf, (0.0, 2000.0)), (odor_y, (3000.0, 5000.0)))
+            extra = ((reinf, reward_window), (odor_y, (3000.0, 5000.0)))
             duration = 6000.0
         simulate(stripped, duration, odor_x, (0.0, 2000.0), seed=seed * 100 + cycle, plasticity=p, extra_inputs=extra, **s["bg"])
     p.learn = False

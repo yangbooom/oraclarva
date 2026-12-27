@@ -870,6 +870,11 @@ class AxialSteeringLarva:
         # MujocoSteeringBody.step.
         self.body_engine = str(self.config["parameters"].get("body_engine", "xpbd"))
         self.thoracic = None
+        self.posterior_history = None
+        calibrated = self.config["parameters"].get("posterior_calibration", False)
+        wave_only = self.config["parameters"].get("t1_wave_only", False)
+        if (calibrated or wave_only) and self.body_engine != "mujoco":
+            raise ValueError("posterior calibration and T1 wave-only require mujoco")
         if self.config["parameters"].get("thoracic_homolog_segments") and self.body_engine != "mujoco":
             raise ValueError("thoracic homolog segments need the mujoco body")
         if self.body_engine == "mujoco":
@@ -878,6 +883,8 @@ class AxialSteeringLarva:
 
             body_options = dict(self.config["parameters"].get("mujoco_body_parameters", {}))
             thoracic = tuple(self.config["parameters"].get("thoracic_homolog_segments", ()))
+            if wave_only and "T1" not in thoracic:
+                raise ValueError("T1 wave-only requires a T1 homolog")
             if thoracic:
                 # derived T2/T3 muscles and motor neurons (src/oraclarva/thoracic.py)
                 from .thoracic import ThoracicMotorPool
@@ -885,10 +892,28 @@ class AxialSteeringLarva:
                 body_options["thoracic_homolog_segments"] = thoracic
                 self.thoracic = ThoracicMotorPool(
                     self.axial.projection, self.axial_config["parameters"], thoracic,
+                    wave_only=("T1",) if wave_only else (),
                     forward_wave=bool(self.config["parameters"].get("thoracic_forward_wave", False)),
                 )
+            spec = None
+            if calibrated:
+                from .posterior_calibration import PosteriorHistory, calibrate_posterior
+
+                spec, lead_ms = calibrate_posterior()
+                dt = float(self.axial_config["parameters"]["dt_s"])
+                delay = round(lead_ms / (1000 * dt))
+                if abs(delay * dt * 1000 - lead_ms) > 1e-9:
+                    raise ValueError("posterior lead must span whole neural steps")
+                self.posterior_history = PosteriorHistory(delay, {
+                    m.fiber_id: m.source_node_id for m in self.axial.projection.mappings
+                    if m.segment_id == "A6"
+                })
+                body_options["thoracic_homolog_segments"] = (*thoracic, "A7")
             mujoco_parameters = MujocoBodyParameters(**body_options)
-            self.body = MujocoSteeringBody(MujocoLarvaBody(params=mujoco_parameters))
+            self.body = MujocoSteeringBody(
+                MujocoLarvaBody(params=mujoco_parameters, spec=spec)
+                if calibrated else MujocoLarvaBody(params=mujoco_parameters)
+            )
             self.coupling.forces_on_body = False
             self.transducer = BodyStateSensoryTransducer(
                 self.body,
@@ -922,7 +947,10 @@ class AxialSteeringLarva:
                 sources.setdefault((m.segment_id, m.side), {}).setdefault(m.source_node_id, group_of[m.muscle_number])
             # MNs ordered by muscle group, then id (for proportional recruitment)
             ordered = {k: [x for x, _ in sorted(v.items(), key=lambda kv: (kv[1], kv[0]))] for k, v in sources.items()}
-            window = tuple(hold.get("cast_window") or (order[:4] if thor else order[:3]))
+            eligible = tuple(s for s in order if not (wave_only and s == "T1"))
+            window = tuple(hold.get("cast_window") or (eligible[:4] if thor else eligible[:3]))
+            if wave_only and "T1" in window:
+                raise ValueError("T1 wave-only cannot receive cast hold")
             # model "register": rule-like placeholder (fails spec section 2;
             # docs/L1_MUJOCO_BODY_V1.md step 30 audit); "lif": the same
             # computation as a LIF circuit (hold_circuit.py, step 31)
@@ -1260,13 +1288,18 @@ class AxialSteeringLarva:
                     steering_motor_counts[source] += 1
                     if steering_motor_first[source] is None:
                         steering_motor_first[source] = time_s
+            sources = self.protocol.activation_model.last_applied_source
+            spike_times = self.protocol.activation_model.last_applied_spike_s
+            feedback = self.protocol.last_force_trace_by_source
+            if self.posterior_history is not None:
+                activation, sources, spike_times, feedback = self.posterior_history.advance(
+                    activation, sources, spike_times, feedback
+                )
             force = self.coupling.step(
                 activation,
-                last_source_by_fiber=self.protocol.activation_model.last_applied_source,
-                last_spike_time_s_by_fiber=(
-                    self.protocol.activation_model.last_applied_spike_s
-                ),
-                feedback_trace_by_source=self.protocol.last_force_trace_by_source,
+                last_source_by_fiber=sources,
+                last_spike_time_s_by_fiber=spike_times,
+                feedback_trace_by_source=feedback,
             )
             if force.active_fiber_count:
                 all_traced = all_traced and (
@@ -1292,7 +1325,7 @@ class AxialSteeringLarva:
                         < time_s
                     ):
                         steering_traced_force_samples += 1
-                        trace = self.protocol.last_force_trace_by_source.get(
+                        trace = feedback.get(
                             output.source_node_id
                         )
                         if trace is not None:
@@ -1459,6 +1492,8 @@ class AxialSteeringLarva:
                     self.turn_hold.advance(time_s, dt)
                     self._hold_currents = self.turn_hold.motor_currents()
                     self._hold_origins = {k: v for k, v in self.turn_hold.motor_origins().items() if not k.startswith("derived_thoracic")}
+                if self.posterior_history is not None:
+                    fiber_activations = {**fiber_activations, **self.posterior_history.a7}
                 self.body.set_fiber_activations(fiber_activations)
             self.body.step(
                 dt,

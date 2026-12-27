@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "runtime_enabled": false,
+  "index_base": 0,
+  "scope": "A1 only, same contacts counted once",
+  "legacy_sha256": "e283d80bfc6bbe2717c2420f21ff8814dde92dba335302fbb1ecfdd71c8545fa",
+  "panel_sha256": "41d358c81e1ba5025d8a5de79d3963682308c15c420e7d3300fb53e86380743e",
+  "pairs": [
+    {
+      "side": "left",
+      "pre": "13671419",
+      "post": "14087339",
+      "legacy": "unmapped_motor_identity:MN4:A1:left",
+      "contacts": 3,
+      "axial_id": 310,
+      "actuator": 3,
+      "fiber": "A1:left:M4:LL1"
+    },
+    {
+      "side": "right",
+      "pre": "6195521",
+      "post": "14047945",
+      "legacy": "unmapped_motor_identity:MN4:A1:right",
+      "contacts": 2,
+      "axial_id": 303,
+      "actuator": 26,
+      "fiber": "A1:right:M4:LL1"
+    }
+  ]
+}

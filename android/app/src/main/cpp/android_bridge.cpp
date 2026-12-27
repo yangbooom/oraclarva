@@ -1,6 +1,10 @@
 #include <jni.h>
 
 #include "mobile_environment.h"
+#include "mobile_brain.hpp"
+#ifdef ORACLARVA_MUJOCO_PROBE
+#include "mobile_mujoco.hpp"
+#endif
 
 #include <array>
 #include <cstdint>
@@ -324,6 +328,91 @@ Java_org_oraclarva_mobile_NativeBridge_nativeReadFrame(
     ThrowState(environment, error);
     return 0;
   }
+}
+
+// A separate 24 ms background-only check. No signals enter the legacy body.
+JNIEXPORT jintArray JNICALL
+Java_org_oraclarva_mobile_NativeBridge_nativeBrainProbe(
+    JNIEnv* environment, jclass, jstring graph_path) {
+  try {
+    UtfString path(environment, graph_path);
+    oraclarva::MobileBrain brain(path.get());
+    brain.Advance(240, {});
+    const auto& counts = brain.counts();
+    const std::vector<jint> values(counts.begin(), counts.end());
+    auto output = environment->NewIntArray(static_cast<jsize>(values.size()));
+    if (output) environment->SetIntArrayRegion(output, 0, values.size(), values.data());
+    return output;
+  } catch (const std::exception& error) {
+    ThrowState(environment, error);
+    return nullptr;
+  }
+}
+
+JNIEXPORT jintArray JNICALL
+Java_org_oraclarva_mobile_NativeBridge_nativeOdorProbe(
+    JNIEnv* environment, jclass, jstring graph_path, jstring channel_path, jdoubleArray samples) {
+  try {
+    const auto n = samples ? environment->GetArrayLength(samples) : 0;
+    if (n <= 0 || n % 2 || n > 2000)
+      throw std::invalid_argument("expected 1 to 1000 paired 1 ms odor samples");
+    std::vector<jdouble> signal(n);
+    environment->GetDoubleArrayRegion(samples, 0, n, signal.data());
+    if (environment->ExceptionCheck()) return nullptr;
+    UtfString graph(environment, graph_path), channels(environment, channel_path);
+    oraclarva::MobileOdorLoop loop(graph.get(), channels.get());
+    std::vector<jint> values;
+    values.reserve(5 * (n / 2));
+    for (jsize i = 0; i < n; i += 2) {
+      const auto delivered = loop.Advance(signal[i], signal[i+1]);
+      values.insert(values.end(), delivered.begin(), delivered.end());
+    }
+    auto output = environment->NewIntArray(static_cast<jsize>(values.size()));
+    if (output) environment->SetIntArrayRegion(output, 0, values.size(), values.data());
+    return output;
+  } catch (const std::exception& error) {
+    ThrowState(environment, error);
+    return nullptr;
+  }
+}
+
+// The optional body probe accepts active fiber identities, never poses.
+JNIEXPORT jdoubleArray JNICALL
+Java_org_oraclarva_mobile_NativeBridge_nativeBodyProbe(
+    JNIEnv* environment, jclass, jstring directory, jobjectArray fibers, jdoubleArray levels) {
+#ifdef ORACLARVA_MUJOCO_PROBE
+  try {
+    if (!fibers || !levels || environment->GetArrayLength(fibers) != environment->GetArrayLength(levels)
+        || environment->GetArrayLength(fibers) > 460)
+      throw std::invalid_argument("expected paired active fibers and amplitudes");
+    UtfString path(environment, directory);
+    oraclarva::MobileMujoco body(path.get());
+    const jsize count = environment->GetArrayLength(levels);
+    std::vector<jdouble> values(count);
+    if (count) environment->GetDoubleArrayRegion(levels, 0, count, values.data());
+    if (environment->ExceptionCheck()) return nullptr;
+    for (jsize i = 0; i < count; ++i) {
+      auto name = static_cast<jstring>(environment->GetObjectArrayElement(fibers, i));
+      if (environment->ExceptionCheck()) return nullptr;
+      body.SetFiber(UtfString(environment, name).get(), values[i]);
+      environment->DeleteLocalRef(name);
+    }
+    body.AdvanceMillisecond();
+    const auto xyz = body.PositionsMeters();
+    auto output = environment->NewDoubleArray(static_cast<jsize>(xyz.size()));
+    if (output) environment->SetDoubleArrayRegion(output, 0, xyz.size(), xyz.data());
+    return output;
+  } catch (const std::exception& error) {
+    ThrowState(environment, error);
+    return nullptr;
+  }
+#else
+  (void)directory;
+  (void)fibers;
+  (void)levels;
+  ThrowJava(environment, "java/lang/UnsupportedOperationException", "MuJoCo probe is disabled");
+  return nullptr;
+#endif
 }
 
 }  // extern "C"

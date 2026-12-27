@@ -76,9 +76,13 @@ def make_larva(args, lesion_circuit_node_ids=()):
     if overrides and "background_hz" in overrides.get("cast_generator", {}):
         overrides = {**overrides, "cast_generator": {**overrides["cast_generator"], "background_seed": int(args.get("seed", 0)) + 7}}
     config = cast_body_config(overrides) if args.get("cast_body") else None
+    research = {k: True for k in ("posterior_calibration", "t1_wave_only") if args.get(k)}
+    if research and args.get("body_engine") != "mujoco":
+        raise ValueError("posterior calibration and T1 wave-only require mujoco")
     if args.get("body_engine", "xpbd") != "xpbd":
         config = config if config is not None else load_axial_steering_config()
         config["parameters"]["body_engine"] = args["body_engine"]
+        config["parameters"].update(research)
         if args.get("thoracic_homolog"):
             config["parameters"]["thoracic_homolog_segments"] = list(args["thoracic_homolog"])
         if args.get("thoracic_forward_wave"):
@@ -126,9 +130,9 @@ class BrainLoop:
     (adaptation and below-rest offset inhibition, Schulze et al. 2015).
     """
 
-    def __init__(self, ctx, seed, steer, orn_max_hz, bridges, transducer_hz=None, transducer_kw=None):
+    def __init__(self, ctx, seed, steer, orn_max_hz, bridges, transducer_hz=None, transducer_kw=None, *, sign_seed=None):
         self.ctx = ctx
-        self.brain = ctx.stepper(seed)
+        self.brain = ctx.stepper(seed) if sign_seed is None else ctx.stepper(seed, sign_seed=sign_seed)
         self.steer = steer
         self.orn_max_hz = orn_max_hz
         self.bridges = bridges
@@ -214,6 +218,10 @@ def add_body_args(parser):
     parser.add_argument("--mujoco-param", action="append", default=[], metavar="NAME=VALUE", help="mujoco body: override a MujocoBodyParameters field (number), e.g. free_lateral_head_nodes=0")
     parser.add_argument("--neural-muscle-identity", choices=("v1", "v2"), default=None, help="MuJoCo body: neural-muscle identity (v1 = Ib only, default; v2 adds type-Is RP5 -> VL1, step 41)")
     parser.add_argument("--axial-param", action="append", default=[], metavar="NAME=VALUE", help="axial circuit: override a parameter (number), e.g. backward_dorsal_motor_delay_s=0.35")
+    parser.add_argument("--posterior-calibration", action="store_true",
+                        help="research only: calibrated lengths, derived A7 and delayed A6")
+    parser.add_argument("--t1-wave-only", action="store_true",
+                        help="research only: omit steering on the T1 forward-wave homolog")
     parser.add_argument("--thoracic-forward-wave", action="store_true", help="mujoco body + thoracic homolog: derived T3/T2 premotor chain joins the forward wave (step 30)")
     parser.add_argument("--turn-hold-current-a", type=float, default=0.0, help="turn hold (src/oraclarva/turn_hold.py): current per hold gate onto its hemisegment MNs; 0 = off")
     parser.add_argument("--turn-hold-fraction", type=float, default=1.0, help="turn hold: fraction of each hemisegment's MNs recruited by a gate")
@@ -246,6 +254,8 @@ def body_params(args):
         "sez_inhibition_a": args.sez_inhibition_a,
         "pdm_tonic_tau_s": args.pdm_tonic_tau_s,
         "thoracic_homolog": list(args.thoracic_homolog),
+        "posterior_calibration": bool(getattr(args, "posterior_calibration", False)),
+        "t1_wave_only": bool(getattr(args, "t1_wave_only", False)),
         "thoracic_forward_wave": bool(getattr(args, "thoracic_forward_wave", False)),
         "turn_hold_current_a": float(getattr(args, "turn_hold_current_a", 0.0)),
         "turn_hold_shift": int(getattr(args, "turn_hold_shift", 2)),
