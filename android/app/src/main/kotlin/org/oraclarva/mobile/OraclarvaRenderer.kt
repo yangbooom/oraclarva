@@ -9,18 +9,26 @@ import android.opengl.Matrix
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
-import java.nio.IntBuffer
 import java.util.Locale
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 import kotlin.math.max
 import kotlin.math.min
 
+// Only completed probes from the same verified bundle share a comparison.
+private val probeY = java.util.concurrent.ConcurrentHashMap<String, Double>()
+
 internal class OraclarvaRenderer(
     private val context: Context,
     private val repeatFixturePath: String,
     private val spatialFixturePath: String,
+    private val researchDirectory: java.io.File?,
+    private val direction: Int,
+    private val odorB: Boolean,
+    private val headTouch: Boolean,
+    private val continuous: Boolean,
     private val telemetry: (String) -> Unit,
+    private val indexed: IndexedBackend? = null,
 ) : GLSurfaceView.Renderer {
     @Volatile
     private var lateralGradientWM3 = 0.0
@@ -32,6 +40,12 @@ internal class OraclarvaRenderer(
     private var simulationPaused = false
 
     private var organism: NativeOrganism? = null
+    private val lifecycle = ResearchLifecycle()
+    private var research: ResearchOrganism? = null
+    private var loading: ResearchLoad? = null
+    private var researchClock = ResearchDisplayClock()
+    private var castWindow = CastWindow()
+    private var lastResearchStep = 0
     private var program = 0
     private var backgroundProgram = 0
     private var backgroundTexture = 0
@@ -49,7 +63,7 @@ internal class OraclarvaRenderer(
     private val viewModel = FloatArray(16)
     private val mvp = FloatArray(16)
     private var vertexBuffer: FloatBuffer? = null
-    private var indexBuffer: IntBuffer? = null
+    private var indexBuffer: MeshIndices? = null
     private var initialCenter: DoubleArray? = null
     private val backgroundVertices = ByteBuffer
         .allocateDirect(16 * Float.SIZE_BYTES)
@@ -80,7 +94,8 @@ internal class OraclarvaRenderer(
         simulationPaused = paused
     }
 
-    override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
+    // A separate display can reuse the GL scene without opening a second organism.
+    internal fun prepareScene() {
         GLES30.glClearColor(0.015f, 0.018f, 0.022f, 1.0f)
         GLES30.glEnable(GLES30.GL_DEPTH_TEST)
         GLES30.glEnable(GLES30.GL_BLEND)
@@ -88,7 +103,43 @@ internal class OraclarvaRenderer(
         program = linkProgram(VERTEX_SHADER, FRAGMENT_SHADER)
         backgroundProgram = linkProgram(BACKGROUND_VERTEX_SHADER, BACKGROUND_FRAGMENT_SHADER)
         backgroundTexture = loadBackgroundTexture()
-        ensureOrganism()
+    }
+
+    internal fun drawExternalFrame(frame: NativeFrame?) {
+        check(researchDirectory != null && research == null && organism == null)
+        if (frame == null) {
+            GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT)
+            drawBackground()
+        } else {
+            if (vertexBuffer == null) allocateBuffers(frame)
+            draw(frame)
+        }
+    }
+
+    override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
+        prepareScene()
+        if (researchDirectory == null) {
+            ensureOrganism()
+        } else lifecycle.surface {
+            research?.publisher?.pause()
+            research?.adopt()
+            if (direction != 0 && research == null) {
+                if (loading == null) {
+                    telemetry(if (indexed != null) "Research · checking frozen ${indexed.group} graph…"
+                        else if (continuous) "Research · checking live training inputs…"
+                        else "Research · verifying inputs and running three training cycles…")
+                    loading = ResearchLoad(researchDirectory, direction, odorB, continuous, indexed)
+                }
+            } else {
+                try {
+                    val instance = research ?: ResearchOrganism(researchDirectory, headTouch = headTouch, displayCast = true).also { research = it }
+                    allocateBuffers(instance.frame)
+                    if (headTouch && instance.frame.stepIndex == 0) telemetry("Research · head touch scheduled at 12.000 s")
+                } catch (error: Exception) {
+                    telemetry("Research bundle rejected · check local files and MuJoCo version")
+                }
+            }
+        }
         previousFrameNs = 0L
         accumulatorS = 0.0
         telemetryStartNs = System.nanoTime()
@@ -102,8 +153,82 @@ internal class OraclarvaRenderer(
     }
 
     override fun onDrawFrame(gl: GL10?) {
-        val native = ensureOrganism()
         val now = System.nanoTime()
+        if (researchDirectory != null) {
+            lifecycle.frame { reset ->
+                if (reset) {
+                    research?.adopt()
+                    researchClock = ResearchDisplayClock()
+                    castWindow = CastWindow()
+                    research?.frame?.let { castWindow.describe(it) }
+                    lastResearchStep = research?.frame?.stepIndex ?: 0
+                    telemetryStartNs = now
+                    frameCounter = 0
+                }
+                loading?.let { job ->
+                    try {
+                        job.poll()?.let { instance ->
+                            loading = null
+                            research = instance
+                            allocateBuffers(instance.frame)
+                            lastResearchStep = 0
+                            telemetryStartNs = now
+                            frameCounter = 0
+                            telemetry(if (continuous) "Research · ${instance.protocol} · live training"
+                                else "Research · ${instance.protocol} · 20 s probe ready")
+                        }
+                    } catch (error: Exception) {
+                        release()
+                        telemetry("Research training stopped · check model, seed and protocol")
+                        return@frame
+                    }
+                }
+                research?.let {
+                    val publisher = it.publisher
+                    if (publisher != null) {
+                        try {
+                            publisher.read(simulationPaused)
+                        } catch (error: IllegalStateException) {
+                            release()
+                            telemetry("Indexed worker stopped · invalid native state")
+                            return@frame
+                        }
+                        val published = it.frame
+                        draw(published)
+                        updateTelemetry(now, published)
+                        return@frame
+                    }
+                    // Cap work per display frame, keeping the physical integration step fixed.
+                    val remaining = when {
+                        headTouch -> 40000 - it.frame.stepIndex
+                        continuous -> 38000 - it.frame.stepIndex
+                        direction != 0 -> 20000 - it.frame.stepIndex
+                        else -> Int.MAX_VALUE
+                    }
+                    val ticks = researchClock.next(now, simulationPaused, remaining)
+                    try {
+                        researchClock.refresh(ticks) {
+                            val expectedTick = it.frame.stepIndex + ticks
+                            val advanceStart = System.nanoTime()
+                            it.advance(ticks)
+                            researchClock.recordAdvance(ticks, System.nanoTime() - advanceStart)
+                            it.frame.verifyResearchFrame(expectedTick)
+                        }
+                    } catch (error: IllegalStateException) {
+                        release()
+                        telemetry("Research simulation stopped · invalid native state")
+                        return@frame
+                    }
+                    researchClock.measured(ticks, System.nanoTime() - now)
+                    draw(it.frame)
+                    updateTelemetry(now, it.frame)
+                } ?: run {
+                    GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT)
+                    drawBackground()
+                }
+            }
+            return
+        }
         if (previousFrameNs == 0L) previousFrameNs = now
         val elapsedS = min(0.05, (now - previousFrameNs) * 1e-9)
         previousFrameNs = now
@@ -114,6 +239,7 @@ internal class OraclarvaRenderer(
         } else {
             min(MAX_STEPS_PER_FRAME, (accumulatorS / FIXED_DT_S).toInt())
         }
+        val native = ensureOrganism()
         val field = PhysicalLightField(
             gradientYWM3 = lateralGradientWM3,
             gradientZWM3 = verticalGradientWM3,
@@ -132,7 +258,23 @@ internal class OraclarvaRenderer(
         updateTelemetry(now, frame)
     }
 
+    fun pauseResearch() {
+        lifecycle.pause()
+        research?.publisher?.pause()
+    }
+    fun resumeResearch() = lifecycle.resume()
+
+    fun destroyResearch() = lifecycle.destroy {
+        // No GL calls here. The Activity may already have stopped its GL thread.
+        research?.adopt()
+        release()
+    }
+
     fun release() {
+        loading?.close()
+        loading = null
+        research?.close()
+        research = null
         organism?.close()
         organism = null
         vertexBuffer = null
@@ -145,17 +287,18 @@ internal class OraclarvaRenderer(
         organism?.let { return it }
         val created = NativeOrganism(repeatFixturePath, spatialFixturePath)
         val frame = created.readFrame()
+        allocateBuffers(frame)
+        organism = created
+        posteriorContactSteps = 2
+        return created
+    }
+
+    private fun allocateBuffers(frame: NativeFrame) {
         vertexBuffer = ByteBuffer
             .allocateDirect(frame.vertices.size * Float.SIZE_BYTES)
             .order(ByteOrder.nativeOrder())
             .asFloatBuffer()
-        indexBuffer = ByteBuffer
-            .allocateDirect(frame.indices.size * Int.SIZE_BYTES)
-            .order(ByteOrder.nativeOrder())
-            .asIntBuffer()
-        organism = created
-        posteriorContactSteps = 2
-        return created
+        indexBuffer = MeshIndices(frame.indices, fixed = researchDirectory != null)
     }
 
     private fun draw(frame: NativeFrame) {
@@ -178,16 +321,24 @@ internal class OraclarvaRenderer(
         }
 
         val vertices = vertexBuffer ?: return
+        val fullBody = researchDirectory != null
+        // Follow long runs only once the center leaves the camera's dead zone.
+        if (fullBody) {
+            origin[0] = origin[0].coerceIn(centerX - 250.0, centerX + 250.0)
+            origin[1] = origin[1].coerceIn(centerY - 150.0, centerY + 150.0)
+        }
+        val xScale = if (fullBody) WORLD_SCALE else WORLD_SCALE * BODY_AXIAL_SCALE
+        val radialScale = if (fullBody) WORLD_SCALE else WORLD_SCALE * BODY_RADIAL_SCALE
         vertices.clear()
         for (offset in frame.vertices.indices step NativeOrganism.VERTEX_STRIDE) {
             vertices.put(
-                ((frame.vertices[offset] - origin[0]) * WORLD_SCALE * BODY_AXIAL_SCALE).toFloat(),
+                ((frame.vertices[offset] - origin[0]) * xScale).toFloat(),
             )
             vertices.put(
-                ((frame.vertices[offset + 1] - origin[1]) * WORLD_SCALE * BODY_RADIAL_SCALE).toFloat(),
+                ((frame.vertices[offset + 1] - origin[1]) * radialScale).toFloat(),
             )
             vertices.put(
-                ((frame.vertices[offset + 2] - origin[2]) * WORLD_SCALE * BODY_RADIAL_SCALE).toFloat(),
+                ((frame.vertices[offset + 2] - origin[2]) * radialScale).toFloat(),
             )
             vertices.put(frame.vertices[offset + 3])
             vertices.put(frame.vertices[offset + 4])
@@ -195,16 +346,14 @@ internal class OraclarvaRenderer(
             vertices.put(frame.vertices[offset + 6])
         }
         vertices.position(0)
-        val indices = indexBuffer ?: return
-        indices.clear()
-        indices.put(frame.indices)
-        indices.position(0)
+        val indices = indexBuffer?.forDraw(frame.indices) ?: return
 
         val aspect = width.toFloat() / height.toFloat()
         Matrix.orthoM(projection, 0, -1.35f * aspect, 1.35f * aspect, -1.35f, 1.35f, 0.1f, 10f)
         Matrix.setLookAtM(view, 0, 0f, 2.8f, 1.7f, 0f, 0f, 0f, 0f, 0f, 1f)
         Matrix.setIdentityM(model, 0)
-        Matrix.translateM(model, 0, -0.55f, 0f, -0.45f)
+        if (fullBody) Matrix.translateM(model, 0, 0f, 0f, -0.1f)
+        else Matrix.translateM(model, 0, -0.55f, 0f, -0.45f)
         Matrix.rotateM(model, 0, -10f, 0f, 1f, 0f)
         Matrix.multiplyMM(viewModel, 0, view, 0, model, 0)
         Matrix.multiplyMM(mvp, 0, projection, 0, viewModel, 0)
@@ -221,7 +370,6 @@ internal class OraclarvaRenderer(
         vertices.position(6)
         GLES30.glEnableVertexAttribArray(2)
         GLES30.glVertexAttribPointer(2, 1, GLES30.GL_FLOAT, false, 28, vertices)
-        indices.position(0)
         GLES30.glDrawElements(
             GLES30.GL_TRIANGLES,
             frame.indices.size,
@@ -305,6 +453,50 @@ internal class OraclarvaRenderer(
         val fps = frameCounter / intervalS
         frameCounter = 0
         telemetryStartNs = now
+        if (researchDirectory != null) {
+            val ratio = (frame.stepIndex-lastResearchStep) * FIXED_DT_S / intervalS
+            lastResearchStep = frame.stepIndex
+            val probe = if (headTouch) {
+                val phase = when (frame.stepIndex) {
+                    in 0 until 12000 -> "Baseline · touch at 12.000 s"
+                    in 12000 until 12500 -> "Head touch · 34 inputs at 150 Hz"
+                    in 12500 until 40000 -> "After touch · inputs off"
+                    else -> "40 s trial complete"
+                }
+                "$phase\nMDN · brain ${frame.state[23].toLong()} · delivered ${frame.state[19].toLong()}" +
+                    " · axial ${frame.state[24].toLong()}\n"
+            } else if (continuous) {
+                val active = checkNotNull(research)
+                ContinuousObservation.describe(frame.state, active.protocol, active.bundleHash, direction)
+            } else if (direction != 0) {
+                val y = (0..12).sumOf { frame.state[31 + it*3] } / 13.0
+                val odor = if (odorB) "B" else "A"
+                val done = frame.stepIndex == 20000
+                val phase = if (done) "complete" else "probe"
+                val key = research!!.bundleHash + (indexed?.let { "/indexed/${it.group}" } ?: "")
+                if (done) probeY["$key/$odor/$direction"] = y
+                fun value(name: String, sign: Int): String =
+                    probeY["$key/$name/$sign"]?.let { String.format(Locale.US, "%+.2f", it) } ?: "…"
+                val comparison = if (done) {
+                    "20 s Y (µm)    +Y / −Y\n" +
+                        "A  ${value("A", 1)} / ${value("A", -1)}    B  ${value("B", 1)} / ${value("B", -1)}\n"
+                } else ""
+                String.format(
+                    Locale.US, "%s · %s · Y %+.2f µm\nOdor $odor L/R %.3f / %.3f · 5000 m⁻¹\n",
+                    research?.protocol, phase, y, frame.state[17], frame.state[18],
+                ) + comparison
+            } else if (research?.specialized == true) "Experimental physics · " else ""
+            val counts = (10..15).joinToString("/") { frame.state[it].toLong().toString() }
+            telemetry(
+                String.format(
+                    Locale.US,
+                    probe + researchClock.takeTiming() + "LIVE JNI · t %.3f s · %.2fx real time · %.1f fps\nA27h A1–A6 %s · %s\n%s\n" +
+                        "Color shows muscle activation · release_validated=false",
+                    frame.timeS, ratio, fps, counts, frame.castLabel(), castWindow.describe(frame),
+                ),
+            )
+            return
+        }
         telemetry(
             String.format(
                 Locale.US,

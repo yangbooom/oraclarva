@@ -59,6 +59,20 @@ SparseLIFNetwork::SparseLIFNetwork(
   }
 }
 
+void SparseLIFNetwork::AddExcitatoryImpulse(std::size_t neuron_id, double current_a) {
+  CheckNeuron(neuron_id);
+  if (!std::isfinite(current_a) || current_a < 0)
+    throw std::invalid_argument("invalid excitatory impulse");
+  if (!lesioned_[neuron_id]) excitatory_current_a_[neuron_id] += current_a;
+}
+
+void SparseLIFNetwork::AddInhibitoryImpulse(std::size_t neuron_id, double current_a) {
+  CheckNeuron(neuron_id);
+  if (!std::isfinite(current_a) || current_a < 0)
+    throw std::invalid_argument("invalid inhibitory impulse");
+  if (!lesioned_[neuron_id]) inhibitory_current_a_[neuron_id] += current_a;
+}
+
 void SparseLIFNetwork::Lesion(std::size_t neuron_id) {
   CheckNeuron(neuron_id);
   lesioned_[neuron_id] = true;

@@ -18,6 +18,22 @@ import java.io.File
 import java.util.Locale
 
 class MainActivity : Activity() {
+    private var direction = 0
+    private var odorB = false
+    private val odorName get() = if (odorB) "B" else "A"
+    private var reduced = false
+    private var uniformAvailable = false
+    private val indexedReplay by lazy {
+        (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0 &&
+            assets.list("")?.contains("indexed98.bin") == true
+    }
+    private val modelMenu get() = uniformAvailable || trainingAvailable || indexedReplay
+    private var trainingAvailable = false
+    private var touchAvailable = false
+    private var headTouch = false
+    private var continuous = false
+    private val gradientLabel get() = if (direction > 0) "+Y" else "−Y"
+    private var researchDirectory: File? = null
     private var surface: OraclarvaSurfaceView? = null
     private var telemetryPanel: TextView? = null
     private var lightMarker: ImageView? = null
@@ -27,6 +43,7 @@ class MainActivity : Activity() {
     private var latestTelemetry = "Initializing native closed loop…"
     private var simulationPaused = false
     private var observeExpanded = false
+    private var brainProbe: String? = null
     private var lightX = 0.77f
     private var lightY = 0.39f
 
@@ -42,18 +59,62 @@ class MainActivity : Activity() {
             View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
             View.SYSTEM_UI_FLAG_LAYOUT_STABLE
 
-        val repeatFixture = materializeFixture("repeat_crawl_native_v1.tsv")
-        val spatialFixture = materializeFixture("spatial_environment_native_v1.tsv")
+        val training = File(filesDir.canonicalFile, "conditioning98/seed0")
+        val uniform = File(filesDir.canonicalFile, "research98/seed0")
+        val researchBuild = NativeBridge.nativeResearchAvailable()
+        uniformAvailable = researchBuild && uniform.isDirectory
+        trainingAvailable = researchBuild && training.isDirectory
+        touchAvailable = uniformAvailable && File(filesDir, "touch98/seed0/touch.cfg").isFile
+        direction = savedInstanceState?.getInt("direction") ?: 0
+        odorB = savedInstanceState?.getBoolean("odorB") ?: false
+        continuous = savedInstanceState?.getBoolean("continuous") ?: false
+        headTouch = savedInstanceState?.getBoolean("headTouch") ?: false
+        val savedReduced = savedInstanceState?.takeIf { it.containsKey("reduced") }?.getBoolean("reduced")
+        val model = ModelSelection.resolve(savedReduced, direction, headTouch, uniformAvailable)
+        reduced = model == ModelSelection.REDUCED
+        if (!model.available(uniformAvailable, trainingAvailable, touchAvailable)) {
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Step 98 unavailable")
+                .setMessage("The selected research files or native build are missing. No simulation started.")
+                .setCancelable(false)
+                .setPositiveButton("Open reduced model") { _, _ ->
+                    direction = 0
+                    headTouch = false
+                    odorB = false
+                    continuous = false
+                    reduced = true
+                    recreate()
+                }
+                .setNegativeButton("Close") { _, _ -> finish() }
+                .show()
+            return
+        }
+        researchDirectory = when (model) {
+            ModelSelection.REDUCED -> null
+            ModelSelection.TRAINING -> training
+            else -> uniform
+        }
+        val repeatFixture = if (researchDirectory == null) materializeFixture("repeat_crawl_native_v1.tsv") else null
+        val spatialFixture = if (researchDirectory == null) materializeFixture("spatial_environment_native_v1.tsv") else null
         val root = FrameLayout(this).apply {
             setBackgroundColor(BLACK)
         }
         val createdSurface = OraclarvaSurfaceView(
             this,
-            repeatFixture.absolutePath,
-            spatialFixture.absolutePath,
+            repeatFixture?.absolutePath.orEmpty(),
+            spatialFixture?.absolutePath.orEmpty(),
+            researchDirectory,
+            direction,
+            odorB,
+            headTouch,
+            continuous,
             { value ->
                 runOnUiThread {
                     latestTelemetry = value
+                    if (researchDirectory != null && value.startsWith("Research ")) {
+                        observeExpanded = true
+                        telemetryPanel?.visibility = View.VISIBLE
+                    }
                     if (observeExpanded) telemetryPanel?.text = observationCopy()
                 }
             },
@@ -68,16 +129,31 @@ class MainActivity : Activity() {
             ),
         )
 
-        addLightMarker(root)
+        if (researchDirectory == null) addLightMarker(root)
         addHeader(root, createdSurface)
-        addToolRail(root, createdSurface)
+        if (researchDirectory == null) addToolRail(root, createdSurface)
         addObservationPanel(root)
         addModelBadge(root)
         setContentView(root)
 
-        root.post {
+        if (researchDirectory == null) root.post {
             setLightField(lightX, lightY)
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("reduced", reduced)
+        outState.putInt("direction", direction)
+        outState.putBoolean("odorB", odorB)
+        outState.putBoolean("headTouch", headTouch)
+        outState.putBoolean("continuous", continuous)
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onDestroy() {
+        surface?.destroyResearch()
+        surface = null
+        super.onDestroy()
     }
 
     override fun onResume() {
@@ -120,8 +196,79 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
         }
+        if (modelMenu) {
+            habitatTab.isFocusable = true
+            habitatTab.contentDescription = "Choose model and sensory protocol"
+            habitatTab.setOnClickListener {
+                data class Choice(val label: String, val sign: Int = 0, val b: Boolean = false,
+                                  val live: Boolean = false, val touch: Boolean = false, val reduced: Boolean = false,
+                                  val indexed: String? = null)
+                val options = mutableListOf(Choice("Reduced model · illustrative habitat", reduced = true))
+                if (uniformAvailable) options.add(Choice("Step 98 · uniform odor"))
+                if (trainingAvailable) {
+                    options.add(Choice("Train · odor A +Y", 1))
+                    options.add(Choice("Train · odor A −Y", -1))
+                    val training = File(filesDir.canonicalFile, "conditioning98/seed0")
+                    if (File(training, "brain_b.orn").isFile) {
+                        options.add(Choice("Train · odor B +Y", 1, b = true))
+                        options.add(Choice("Train · odor B −Y", -1, b = true))
+                    }
+                    if ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0 &&
+                        File(training, "brain_b.orn").isFile &&
+                        assets.list("indexed98")?.toSet()?.containsAll(listOf("A.olb", "B.olb")) == true) {
+                        for (group in listOf("A+", "B+", "off")) for (odor in listOf("A", "B")) for (sign in listOf(1,-1)) {
+                            val gradient = if (sign == 1) "+Y" else "−Y"
+                            options.add(Choice("Live indexed · ${indexedLabel(group)} · odor $odor $gradient",
+                                sign, b = odor == "B", indexed = group))
+                        }
+                    }
+                    val manifest = File(training, "manifest.json")
+                    val canObserveContinuous = runCatching {
+                        check(manifest.canonicalFile == manifest && manifest.length() in 1L..65536L)
+                        val contents = manifest.readBytes()
+                        val condition = org.json.JSONObject(String(contents, Charsets.UTF_8)).getString("training")
+                        continuousEligible(condition, NativeBridge.nativeSpecializedAvailable(),
+                            researchManifestHash(contents))
+                    }.getOrDefault(false)
+                    if (canObserveContinuous) {
+                        options.add(Choice("Continuous · 18 s training + 20 s odor A +Y", 1, live = true))
+                        options.add(Choice("Continuous · 18 s training + 20 s odor A −Y", -1, live = true))
+                    }
+                }
+                if (touchAvailable) options.add(Choice("Head touch · 12 s onset · 40 s trial", touch = true))
+                android.app.AlertDialog.Builder(this)
+                    .setTitle("New trial · Step 98 modes are experimental")
+                    .setItems((options.map { it.label } + if (indexedReplay)
+                        listOf("Saved replay · Indexed A+ / B+ / learning off") else emptyList()).toTypedArray()) { _, selection ->
+                        if (indexedReplay && selection == options.size) {
+                            startActivity(android.content.Intent().setClassName(this@MainActivity,
+                                "org.oraclarva.mobile.IndexedPlaybackActivity"))
+                            return@setItems
+                        }
+                        val choice = options[selection]
+                        if (choice.indexed != null) {
+                            val trial = android.content.Intent().setClassName(this@MainActivity,
+                                "org.oraclarva.mobile.IndexedLiveActivity")
+                                .putExtra("group", choice.indexed).putExtra("sign", choice.sign)
+                                .putExtra("odor", if (choice.b) "B" else "A")
+                            android.app.AlertDialog.Builder(this@MainActivity)
+                                .setTitle("Indexed simulation timing")
+                                .setItems(arrayOf("Display thread · standard", "Background physics · experimental")) { _, mode ->
+                                    startActivity(trial.putExtra("async", mode))
+                                }.show()
+                            return@setItems
+                        }
+                        reduced = choice.reduced
+                        headTouch = choice.touch
+                        direction = choice.sign
+                        odorB = choice.b
+                        continuous = choice.live
+                        recreate()
+                    }.show()
+            }
+        }
         habitatTab.addView(
-            text("HABITAT", 11f, Typeface.create("sans-serif-medium", Typeface.NORMAL)).apply {
+            text(if (modelMenu) "MODE ▾" else "HABITAT", 11f, Typeface.create("sans-serif-medium", Typeface.NORMAL)).apply {
                 setTextColor(MINT)
                 letterSpacing = 0.26f
                 gravity = Gravity.CENTER
@@ -178,6 +325,7 @@ class MainActivity : Activity() {
             contentDescription = "Show simulation observation details"
             setOnClickListener {
                 observeExpanded = !observeExpanded
+                if (researchDirectory == null && observeExpanded && brainProbe == null) checkLocalBrain()
                 telemetryPanel?.apply {
                     text = observationCopy()
                     visibility = if (observeExpanded) View.VISIBLE else View.GONE
@@ -330,7 +478,14 @@ class MainActivity : Activity() {
         causal.addView(causalWord("BODY", CORAL))
         stack.addView(causal, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(38)))
         stack.addView(
-            text("RESEARCH MODEL · release_validated=false", 8f, Typeface.MONOSPACE).apply {
+            text(
+                if (headTouch) "STEP 98 · HEAD TOUCH · SEED 0"
+                else if (continuous) "CONTINUOUS · ODOR A $gradientLabel"
+                else if (direction != 0) "TRAINING PROBE · ODOR $odorName $gradientLabel"
+                else if (researchDirectory != null) "STEP 98 · MuJoCo · SEED 0"
+                else "REDUCED MODEL · release_validated=false",
+                8f, Typeface.MONOSPACE,
+            ).apply {
                 setTextColor(MUTED)
                 letterSpacing = 0.11f
                 gravity = Gravity.END or Gravity.CENTER_VERTICAL
@@ -402,15 +557,72 @@ class MainActivity : Activity() {
         surface?.setPhysicalFieldGradients(lateralGradient, verticalGradient)
     }
 
+    // The development graph stays in private app storage and outside the APK.
+    private fun checkLocalBrain() {
+        val graph = File(filesDir, "step98.olb")
+        if (!graph.isFile) return
+        brainProbe = "Separate brain check running…"
+        Thread {
+            val result = try {
+                val channels = File(filesDir, "step98.orn")
+                val start = System.nanoTime()
+                val counts = NativeBridge.nativeBrainProbe(graph.absolutePath)
+                val elapsedMs = (System.nanoTime() - start) / 1e6
+                String.format(
+                    Locale.US,
+                    "Separate brain · 24 ms · background only\n" +
+                        "%d cells · %d spikes · load + run %.1f ms",
+                    counts.size, counts.sum(), elapsedMs,
+                ) + if (channels.isFile) odorProbe(graph, channels) else ""
+            } catch (error: IllegalStateException) {
+                "Separate brain check failed · invalid local graph"
+            }
+            runOnUiThread {
+                if (!isDestroyed && !isFinishing) {
+                    brainProbe = result
+                    if (observeExpanded) telemetryPanel?.text = observationCopy()
+                }
+            }
+        }.start()
+    }
+
+    private fun odorProbe(graph: File, channels: File): String {
+        // Fixed sensory fixture, independent of the displayed habitat.
+        val samples = DoubleArray(66 * 2)
+        var offset = 0
+        fun phase(duration: Int, left: Double, right: Double) {
+            repeat(duration) {
+                samples[offset++] = left
+                samples[offset++] = right
+            }
+        }
+        phase(3, 0.5, 0.5)
+        phase(15, 1.0, 0.5)
+        phase(12, 0.48, 1.0)
+        phase(8, 0.1, 0.49)
+        phase(18, 0.7, 0.8)
+        phase(10, 0.5, 0.5)
+        val delivered = NativeBridge.nativeOdorProbe(
+            graph.absolutePath, channels.absolutePath, samples,
+        )
+        val sums = IntArray(5)
+        delivered.forEachIndexed { i, count -> sums[i % 5] += count }
+        return "\nOdor test · 66 ms · L/R/MDN/dVNC/PDM " + sums.joinToString("/")
+    }
+
     private fun observationCopy(): String =
-        "LIVE C++ CLOSED LOOP\n$latestTelemetry\n" +
+        if (headTouch) "STEP 98 · HEAD TOUCH · EXPERIMENTAL\n$latestTelemetry"
+        else if (continuous) "STEP 98 · CONTINUOUS · ODOR A $gradientLabel · SEED 0\n$latestTelemetry"
+        else if (direction != 0) "STEP 98 · ODOR $odorName $gradientLabel · SEED 0 · EXPERIMENTAL\n$latestTelemetry"
+        else if (researchDirectory != null) "STEP 98 · UNIFORM ODOR · EXPERIMENTAL\n$latestTelemetry"
+        else "REDUCED MODEL · LIVE C++ CLOSED LOOP\n$latestTelemetry\n" +
             String.format(
                 Locale.US,
                 "light field  Y %+.0f W/m³   Z %+.0f W/m³\n" +
                     "illustrative habitat · no movement command",
                 lateralGradient,
                 verticalGradient,
-            )
+            ) + (brainProbe?.let { "\n$it" } ?: "")
 
     private fun causalWord(value: String, color: Int): TextView =
         text(value, 9f, Typeface.MONOSPACE).apply {

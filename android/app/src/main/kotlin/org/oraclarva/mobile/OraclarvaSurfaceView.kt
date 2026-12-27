@@ -8,14 +8,27 @@ internal class OraclarvaSurfaceView(
     context: Context,
     repeatFixturePath: String,
     spatialFixturePath: String,
+    researchDirectory: java.io.File?,
+    direction: Int,
+    odorB: Boolean,
+    headTouch: Boolean,
+    continuous: Boolean,
     telemetry: (String) -> Unit,
     private val lightFieldTouch: (Float, Float) -> Unit,
+    indexed: IndexedBackend? = null,
 ) : GLSurfaceView(context) {
+    private val isResearch = researchDirectory != null
     private val oraclarvaRenderer = OraclarvaRenderer(
         context.applicationContext,
         repeatFixturePath,
         spatialFixturePath,
+        researchDirectory,
+        direction,
+        odorB,
+        headTouch,
+        continuous,
         telemetry,
+        indexed,
     )
 
     init {
@@ -23,9 +36,13 @@ internal class OraclarvaSurfaceView(
         setPreserveEGLContextOnPause(false)
         setRenderer(oraclarvaRenderer)
         renderMode = RENDERMODE_CONTINUOUSLY
-        contentDescription = "Habitat simulation. Drag to move the physical light field."
+        contentDescription = if (headTouch) "Step 98 head touch at 12 seconds"
+        else if (continuous) "Step 98 continuous training and odor A probe, Y direction $direction"
+        else if (direction != 0) "Step 98 conditioned odor ${if (odorB) "B" else "A"} probe, Y direction $direction"
+        else if (researchDirectory != null) "Step 98 simulation in a uniform odor field"
+        else "Habitat simulation. Drag to move the physical light field."
         isFocusable = true
-        setOnTouchListener { _, event ->
+        if (researchDirectory == null) setOnTouchListener { _, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN,
                 MotionEvent.ACTION_MOVE,
@@ -64,7 +81,17 @@ internal class OraclarvaSurfaceView(
     }
 
     override fun onPause() {
-        queueEvent(oraclarvaRenderer::release)
+        if (isResearch) oraclarvaRenderer.pauseResearch()
+        else queueEvent(oraclarvaRenderer::release)
         super.onPause()
+    }
+
+    override fun onResume() {
+        if (isResearch) oraclarvaRenderer.resumeResearch()
+        super.onResume()
+    }
+
+    fun destroyResearch() {
+        if (isResearch) oraclarvaRenderer.destroyResearch()
     }
 }
