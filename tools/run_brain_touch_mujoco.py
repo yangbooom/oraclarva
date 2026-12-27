@@ -12,6 +12,9 @@ the head is touched for ``--touch-s``:
 Conditions: spontaneous (no touch, false-positive control), head_touch, and
 head_touch_mdn_lesion (axial MDN silenced and the brain MDN bridge removed).
 
+Optional brain_touch_only and cord_touch_only leave both MDN relays intact
+and stimulate one sensory route. They are excluded from the default protocol.
+
 Readout from the body (not from the neural wave counters): displacement of the
 centroid along the anatomical forward axis at touch time (mid -> head),
 - backup: < -20 um over the 5 s after the touch;
@@ -44,6 +47,7 @@ from oraclarva.steering import PlanarLinearField  # noqa: E402
 
 SAMPLE_S = 0.05
 CONDITIONS = ("spontaneous", "head_touch", "head_touch_mdn_lesion")
+ALL_CONDITIONS = CONDITIONS + ("brain_touch_only", "cord_touch_only")
 _C: dict = {}
 
 
@@ -52,24 +56,35 @@ def _setup(fit_path, bg_hz, bg_mv, pdm_input_gain=1.0):
     _C.update(ctx=ctx, steer=nav.steering_groups(ctx))
 
 
+def recovery_waves(times, start, stop):
+    """Use the crawl protocol's full A5-to-A5 cycles inside the recovery window."""
+    from run_brain_crawl import interval_audit
+
+    cycles, _ = interval_audit(times)
+    return [(i, j) for i, j in cycles if start <= i and j <= stop]
+
+
 def run_one(job):
     seed, condition, a = job
+    if condition not in ALL_CONDITIONS:
+        raise ValueError(f"Unknown touch condition {condition!r}")
     ctx = _C["ctx"]
-    touch = condition != "spontaneous"
+    brain_touch = condition not in ("spontaneous", "cord_touch_only")
+    cord_touch = condition not in ("spontaneous", "brain_touch_only")
     lesion = condition == "head_touch_mdn_lesion"
     args = dict(a, touch_onset_s=a["touch_at"], lesion_axial=("descending:MDN",) if lesion else (), seed=seed)
     larva, bridges = nav.make_larva(args)
     if lesion:
         bridges = tuple(b for b in bridges if b != "descending:MDN")
     loop = nav.BrainLoop(ctx, seed, _C["steer"], a["orn_max_hz"], bridges, a.get("transducer_hz"), a.get("transducer_kw"))
-    if touch:
+    if brain_touch:
         idx = [int(i) for i in ctx.groups["touch_II_III"]]
         t0, t1, hz = a["touch_at"], a["touch_at"] + a["touch_s"], a["touch_hz"]
         loop.extra_rates = lambda t: {i: hz for i in idx} if t0 <= t < t1 else {}
     result = larva.run(
         PlanarLinearField(baseline=0.0),
         posterior_touch=False,
-        anterior_touch=touch,
+        anterior_touch=cord_touch,
         duration_s=a["duration_s"],
         record_trajectory_interval_s=SAMPLE_S,
         descending_spike_source=loop.descending,
@@ -95,10 +110,21 @@ def run_one(job):
     # slide diagnostic (step 21b defect): max centroid speed over 0.5 s windows
     k = max(1, int(round(0.5 / SAMPLE_S)))
     speeds = np.linalg.norm(centers[k:] - centers[:-k], axis=1) / (times[k:] - times[:-k])
+    diagnostic = {}
+    if a.get("record_wave_times"):
+        times_by_direction = larva.protocol.premotor_spike_times
+        start = a["touch_at"] + wb
+        diagnostic = dict(premotor_times_s=times_by_direction,
+                          recovery_waves_s=recovery_waves(times_by_direction["forward"], start, start + wr))
     return {
+        **diagnostic,
         "max_speed_0_5s_um_s": round(float(speeds.max()), 1) if speeds.size else 0.0,
         "seed": seed,
         "condition": condition,
+        "readout_windows_s": [wb, wr],
+        "backup_displacement_um": backup_um,
+        "resume_displacement_um": resume_um,
+        # Retain historical 5/10 s field names for existing readers.
         "pre_touch_forward_um_5s": round(float((centers[i0] - centers[pre]) @ fwd), 1),
         "displacement_0_5s_um": round(backup_um, 1),
         "displacement_5_15s_um": round(resume_um, 1),
@@ -112,7 +138,7 @@ def run_one(job):
 
 def summarize(rows):
     out = {}
-    for c in CONDITIONS:
+    for c in ALL_CONDITIONS:
         rs = [r for r in rows if r["condition"] == c]
         if not rs:
             continue
@@ -133,7 +159,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--fit", required=True)
     parser.add_argument("--seeds", type=int, nargs="+", default=list(range(100, 110)))
-    parser.add_argument("--conditions", nargs="+", default=list(CONDITIONS), choices=CONDITIONS)
+    parser.add_argument("--conditions", nargs="+", default=list(CONDITIONS), choices=ALL_CONDITIONS)
     parser.add_argument("--duration-s", type=float, default=30.0)
     parser.add_argument("--touch-at", type=float, default=12.0)
     parser.add_argument("--touch-s", type=float, default=0.5)
