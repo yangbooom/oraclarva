@@ -220,3 +220,98 @@ int main(int argc, char** argv) {
     assert np.all(actual[:, 3:5].sum(axis=0) > 1)
     assert np.any(actual[:, 3] != actual[:, 4])
     assert np.all(actual[-31, 1:3] < 0) and np.all(actual[-1, 1:3] > 0)
+
+
+@pytest.mark.parametrize("tonic_init_gate", [0.0, 4.5])
+def test_olcast02_tonic_subtraction_parity(probe, tmp_path, tonic_init_gate):
+    """OLCAST02 with tonic_tau_s > 0 matches Python spike-for-spike and current-for-current."""
+    import copy
+    from unittest.mock import patch
+    from oraclarva.research_baseline import baseline
+
+    base_path = tmp_path / "cast_v1"
+    export_cast(base_path, 0)
+    assert base_path.read_text().splitlines()[0].startswith("OLCAST01 ")
+
+    params = copy.deepcopy(baseline()["parameters"])
+    params["cast_overrides"]["cast_generator"].update(
+        {
+            "tonic_tau_s": 2.0,
+            "tonic_fraction": 0.75,
+            "tonic_init_gate": tonic_init_gate,
+        }
+    )
+
+    path = tmp_path / "cast_v2"
+    larva = export_cast(path, 0, parameters=params)
+    assert path.read_text().splitlines()[0].startswith("OLCAST02 ")
+
+    # 1. Full MobileCast probe frame parity (all currents, relaxation, cast spikes, LIF state, hold)
+    rows = fixed_input()
+    expected_frames = python_fixture(larva, rows)
+    assert expected_frames[:, 866:868].any(axis=0).all()
+    np.testing.assert_array_equal(native_frames(probe, path, rows), expected_frames)
+
+    # 2. Exact cast external current, tonic trace, and spike-for-spike parity
+    source = tmp_path / "gate_tonic.cpp"
+    source.write_text(r"""
+#include "mobile_cast.hpp"
+#include <iostream>
+int main(int argc, char** argv) {
+  if (argc != 2) return 2;
+  oraclarva::MobileCast c(argv[1]);
+  std::int64_t left, right, pdm;
+  while (std::cin >> left >> right >> pdm) {
+    auto f = c.Begin({left, right, pdm});
+    const auto& input = c.cast_external_for_test();
+    double row[] = {c.gate(), c.tonic(), input.at(8), input.at(9),
+                    double(f.cast[0]), double(f.cast[1]),
+                    c.adaptation()[0], c.adaptation()[1]};
+    std::cout.write(reinterpret_cast<const char*>(row), sizeof(row));
+    c.End({});
+  }
+}
+""")
+    exe = tmp_path / "gate_tonic"
+    subprocess.run(
+        [
+            "c++", "-std=c++17", "-O2", "-ffp-contract=off", "-Inative",
+            "-DORACLARVA_TEST_CAST_EXTERNAL", "native/lif_core.cpp",
+            "native/mobile_cast.cpp", str(source), "-o", str(exe),
+        ],
+        cwd=ROOT,
+        check=True,
+    )
+
+    larva2 = export_cast(path, 0, parameters=params)
+    c2 = larva2.circuit
+    stim = [(int(i % 41 == 0), int(i % 53 == 2), 2 * int(i % 300 < 40)) for i in range(900)]
+    payload = "".join(f"{l} {r} {g}\n" for l, r, g in stim).encode()
+    actual = np.frombuffer(subprocess.check_output([exe, path], input=payload), dtype=np.float64).reshape(-1, 8)
+
+    step = type(c2.network).step
+    inputs = []
+
+    def record(network, external):
+        inputs.append([external[8], external[9]])
+        return step(network, external)
+
+    expected = []
+    with patch.object(type(c2.network), "step", record):
+        for i, (left, right, pdm) in enumerate(stim):
+            c2.step(
+                BilateralFieldSample(i * 0.001, None, None, 0.0, 0.0),
+                {"left": left, "right": right, "gate": pdm},
+            )
+            expected.append(
+                [
+                    c2.cast_gate,
+                    c2.cast_tonic,
+                    *inputs[-1],
+                    *[f"cast:{s}" in c2.last_spiked for s in ("left", "right")],
+                    *c2.cast_adaptation.values(),
+                ]
+            )
+    np.testing.assert_array_equal(actual, expected)
+    assert np.all(actual[:, 4:6].sum(axis=0) > 0)
+    assert np.any(actual[:, 1] != 0.0)

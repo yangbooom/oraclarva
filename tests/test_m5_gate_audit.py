@@ -700,3 +700,71 @@ def test_sensorimotor_summary_and_partial_dir_audit(tmp_path: Path):
     assert res["track_b"]["memory"]["passed"] is False
     assert res["pilot_passed_gates"] == 3
     assert res["pilot_pass_gate"] is False
+
+
+def test_final_unseen_seed_split_with_memory_stages_and_touch_10_seeds(tmp_path: Path):
+    c_split = tmp_path / "unified_unseen_split"
+    core_seeds = list(range(6, 12))
+    touch_seeds = list(range(6, 16))
+    _write_unified_m4_eval_dir(c_split, seeds=core_seeds, include_full_retention_stages=False)
+
+    # Replace touch.json with 10-seed unseen split (6..15) and retention.json with memory_stages.json
+    (c_split / "touch.json").write_text(
+        json.dumps({"summary": {}, "runs": _make_touch_runs(touch_seeds, ht_backup=10, ht_resume=10)})
+    )
+    (c_split / "retention.json").unlink()
+    (c_split / "memory_stages.json").write_text(json.dumps(_make_memory_motion()))
+
+    # Replace chemo.json with unseen seeds 6..11 (main=6..9, p1=6..7, extra=10..11)
+    chemo_runs = []
+    for s in core_seeds:
+        for b in (0.0, 90.0, 180.0, 270.0):
+            chemo_runs.append({
+                "seed": s,
+                "start_bearing_deg": b,
+                "gate_off": False,
+                "navigation_index_1s": 0.30,
+                "late_abs_bearing_deg": 0.0 if b == 0.0 else 20.0,
+            })
+            if s in (6, 7):
+                chemo_runs.append({
+                    "seed": s,
+                    "start_bearing_deg": b,
+                    "gate_off": True,
+                    "navigation_index_1s": 0.10,
+                    "late_abs_bearing_deg": 90.0,
+                })
+    (c_split / "chemo.json").write_text(json.dumps({"summary": {}, "runs": chemo_runs}))
+
+    # Replace parity.json with unseen seeds 6..11 via parity/seed{s}.json
+    (c_split / "parity.json").unlink()
+    (c_split / "parity").mkdir()
+    _, parity_template = _make_track_c()
+    for idx, s in enumerate(core_seeds):
+        (c_split / f"parity/seed{s}.json").write_text(json.dumps(parity_template[idx]))
+
+    # Simulate m4_candidate_eval manifest after touch ran second (stage_seeds tracks split, core seeds=6..11)
+    manifest = json.loads((c_split / "manifest.json").read_text())
+    manifest["stages"] = ["crawl", "chemo", "preference", "retention", "track-d", "touch"]
+    manifest["stage_seeds"] = {
+        **{st: core_seeds for st in ("crawl", "chemo", "preference", "retention", "track-d")},
+        "touch": touch_seeds,
+    }
+    (c_split / "manifest.json").write_text(json.dumps(manifest))
+
+    (c_split / "preregistration.json").write_text(json.dumps({
+        "seeds": core_seeds,
+        "touch_seeds": touch_seeds,
+        "duration_s": 120,
+        "pass_rules": "docs/TRACK_B.md",
+    }))
+
+    res = m5.load_candidate_dir(c_split, mode="final")
+    assert res["track_a"]["seeds"] == core_seeds
+    assert res["track_b"]["touch"]["seeds"] == touch_seeds
+    assert res["track_b"]["touch"]["final_passed"] is True
+    assert res["track_b"]["chemo"]["passed"] is True
+    assert res["track_b"]["memory"]["passed"] is True
+    assert res["track_c"]["parity"]["parity_ok"] is True
+    assert res["unseen_seed_lock"]["lock_ok"] is True
+    assert res["final_pass_gate"] is True

@@ -14,11 +14,13 @@ Usage (dry-run, 0 simulations):
 """
 from __future__ import annotations
 
+from dataclasses import asdict
 import argparse
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import copy
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import sys
@@ -30,7 +32,43 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tools")]
 
+import m4_sensorimotor_screen as m4_screen  # noqa: E402
 from oraclarva import research_baseline  # noqa: E402
+
+_ALLOWED_PATCH_META_KEYS = frozenset({"fit", "learning", "description", "parameters"})
+_ALLOWED_TRANSDUCER_KW_KEYS = frozenset({"beta", "tau_s", "inhibition_scale", "log_c0"})
+_ALLOWED_CAST_OVERRIDE_KEYS = frozenset(
+    {
+        "cast_generator",
+        "active_curvature_gain",
+        "contralateral_relaxation_s_1",
+        "contralateral_relaxation_tau_s",
+        "premotor_levels",
+        "premotor_level_weight_ratio",
+        "lateral_slip_tau_s",
+        "lateral_free_head_nodes",
+        "resist_backward_slip",
+    }
+)
+_ALLOWED_CAST_GENERATOR_KEYS = frozenset(
+    {
+        "gate_tau_s",
+        "gate_current_a",
+        "adaptation_tau_s",
+        "adaptation_current_a",
+        "mutual_inhibition_a",
+        "output_current_a",
+        "crossed_relay_inhibition_a",
+        "steering_input_current_a",
+        "background_hz",
+        "background_current_a",
+        "background_balanced",
+        "background_seed",
+        "tonic_tau_s",
+        "tonic_fraction",
+        "tonic_init_gate",
+    }
+)
 
 CANDIDATES_ROOT = ROOT / "data/local/l1em_public_connectome/runs/control/mujoco_v1/candidates"
 TRAINING_SEEDS = tuple(range(6))
@@ -130,8 +168,43 @@ def validate_seeds(
     return list(seeds)
 
 
+def _validate_patch_schema(patch: dict[str, Any], base_params: dict[str, Any]) -> dict[str, Any]:
+    if "parameters" in patch:
+        unknown_meta = sorted(set(patch) - _ALLOWED_PATCH_META_KEYS)
+        if unknown_meta:
+            raise ValueError(f"Unknown top-level config key(s): {unknown_meta}")
+        if not isinstance(patch["parameters"], dict):
+            raise ValueError("'parameters' in config patch must be a JSON object")
+        param_patch = patch["parameters"]
+    else:
+        param_patch = {k: v for k, v in patch.items() if k not in ("fit", "learning", "description")}
+
+    unknown_top = sorted(set(param_patch) - set(base_params))
+    if unknown_top:
+        raise ValueError(f"Unknown top-level parameter key(s): {unknown_top}")
+
+    tkw = param_patch.get("transducer_kw")
+    if isinstance(tkw, dict):
+        unknown_tkw = sorted(set(tkw) - _ALLOWED_TRANSDUCER_KW_KEYS)
+        if unknown_tkw:
+            raise ValueError(f"Unknown transducer_kw key(s): {unknown_tkw}")
+
+    cast_ov = param_patch.get("cast_overrides")
+    if isinstance(cast_ov, dict):
+        unknown_cov = sorted(set(cast_ov) - _ALLOWED_CAST_OVERRIDE_KEYS)
+        if unknown_cov:
+            raise ValueError(f"Unknown cast_overrides key(s): {unknown_cov}")
+        cast_gen = cast_ov.get("cast_generator")
+        if isinstance(cast_gen, dict):
+            unknown_cgen = sorted(set(cast_gen) - _ALLOWED_CAST_GENERATOR_KEYS)
+            if unknown_cgen:
+                raise ValueError(f"Unknown cast_overrides.cast_generator key(s): {unknown_cgen}")
+
+    return param_patch
+
+
 def resolve_candidate_config(
-    patch: dict[str, Any], *, allow_custom_fit: bool = False
+    patch: dict[str, Any], *, allow_custom_fit: bool = False, strict: bool = False
 ) -> dict[str, Any]:
     """Merge patch onto Step 98 baseline and verify fit + parameter diffs."""
     base = research_baseline.baseline()
@@ -149,10 +222,16 @@ def resolve_candidate_config(
         if not allow_custom_fit:
             raise
 
-    param_patch = patch.get("parameters", patch) if "parameters" in patch else {
-        k: v for k, v in patch.items() if k not in ("fit", "learning", "description")
-    }
+    param_patch = _validate_patch_schema(patch, base["parameters"])
     params = _deep_merge(base["parameters"], param_patch)
+
+    exporter_issues = m4_screen.check_exporter_compatibility(params)
+    cpp_parity_ready = not any(issue.severity == "blocker" for issue in exporter_issues)
+    if strict:
+        m4_screen.validate_candidate_params(params)
+        if not cpp_parity_ready:
+            blockers = [f"{i.parameter}: {i.reason}" for i in exporter_issues if i.severity == "blocker"]
+            raise ValueError("Candidate is not cpp_parity_ready: " + "; ".join(blockers))
 
     # Learning hyperparameters (default to Step 98 Track B / D reference)
     learning_default = {
@@ -170,6 +249,8 @@ def resolve_candidate_config(
         "fit_path": str(fit_path),
         "fit_sha256": fit_sha256,
         "fit_verified_step98": fit_verified_step98,
+        "cpp_parity_ready": cpp_parity_ready,
+        "exporter_issues": [asdict(i) for i in exporter_issues],
         "parameters": params,
         "learning": learning,
         "research_baseline_compare": compare_diff_keys,
@@ -288,8 +369,25 @@ def build_stage_jobs(
         plan["preference"] = pref_jobs + off_jobs
 
     if "retention" in stages:
-        # Sequential memory stages (naive -> trained -> retained -> omission(AB/BA)/rest -> retrained/no_sugar)
-        plan["retention"] = [
+        # Sequential memory stages (initial -> 20 s retained -> omission(AB/BA)/rest -> retrained/no_sugar)
+        init_jobs = [
+            {
+                "seed": s,
+                "initial_order": order,
+                "omission_order": None,
+                "group": group,
+                "stage": "initial",
+                "probe_odor": odor,
+                "gradient_y_per_m": gy,
+                "duration_s": 20.0,
+            }
+            for s in seeds
+            for order in ("AB", "BA")
+            for group in ("A+", "B+")
+            for odor in ("A", "B")
+            for gy in (-5000.0, 5000.0)
+        ]
+        seq_jobs = [
             {
                 "seed": s,
                 "initial_order": order,
@@ -305,9 +403,11 @@ def build_stage_jobs(
             for group in ("A+", "B+")
             for om in ("AB", "BA", "rest")
             for stage in ("omission_arm", "retrained", "no_sugar")
+            if not (om == "rest" and stage == "omission_arm")
             for odor in ("A", "B")
             for gy in (-5000.0, 5000.0)
         ]
+        plan["retention"] = init_jobs + seq_jobs
 
     if "track-d" in stages:
         crawl_arms = ("intact", "shuffle1", "shuffle2", "shuffle3", "cut:PDM-DN", "lesion:PDM-DN")
@@ -418,9 +518,12 @@ def _ret_run_seed(args_tuple: tuple[int, dict[str, Any]]) -> dict[str, Any]:
         )
         return float(res.displacement_y_um)
 
+    include_stages = bool(cfg.get("retention_include_stages", False))
     # Shape: (order 2, omission_arm 2 [AB, BA], group 2 [A+, B+], term 2 [retrained, no_sugar], grad 2, odor 2)
     term_panel = np.empty((2, 2, 2, 2, 2, 2))
     rest_panel = np.empty((2, 2, 2, 2, 2))  # (order, group, term, grad, odor)
+    init_panel = np.empty((2, 2, 2, 2)) if include_stages else None  # (order, group, grad, odor)
+    ext_panel = np.empty((2, 2, 2, 2, 2)) if include_stages else None  # (order, omission_arm, group, grad, odor)
     for i, order in enumerate(("AB", "BA")):
         for b, group in enumerate(("A+", "B+")):
             p_obj = Plasticity(kc, mbon, dan, modulation, eta=lcfg["eta"], da_threshold=lcfg["da_threshold"], learn=True)
@@ -428,6 +531,12 @@ def _ret_run_seed(args_tuple: tuple[int, dict[str, Any]]) -> dict[str, Any]:
             for c in range(3):
                 simulate(stripped, 10000.0, seed=s * 100 + c, plasticity=p_obj,
                          background_hz=ctx.background_hz, background_weight_mv=ctx.background_mv, **sugar_sched(order, group))
+            if include_stages:
+                trained_km = p_obj.km.copy()
+                for a_idx in (0, 1):
+                    for j, gy in enumerate((-5000.0, 5000.0)):
+                        init_panel[i, b, j, a_idx] = probe_km(trained_km, p_obj, stripped, a_idx, gy)
+                p_obj.km[:] = trained_km
             simulate(stripped, 20000.0, seed=s * 100 + 30, plasticity=p_obj,
                      background_hz=ctx.background_hz, background_weight_mv=ctx.background_mv)
             retained = p_obj.km.copy()
@@ -438,6 +547,10 @@ def _ret_run_seed(args_tuple: tuple[int, dict[str, Any]]) -> dict[str, Any]:
                              background_hz=ctx.background_hz, background_weight_mv=ctx.background_mv,
                              **sugar_sched(order if arm == "rest" else arm, None, rest=(arm == "rest")))
                 post_om = p_obj.km.copy()
+                if include_stages and u < 2:
+                    for a_idx in (0, 1):
+                        for j, gy in enumerate((-5000.0, 5000.0)):
+                            ext_panel[i, u, b, j, a_idx] = probe_km(post_om, p_obj, stripped, a_idx, gy)
                 for m, reward in enumerate((group, None)):
                     p_obj.km[:] = post_om
                     for c in range(3):
@@ -452,33 +565,117 @@ def _ret_run_seed(args_tuple: tuple[int, dict[str, Any]]) -> dict[str, Any]:
                                 term_panel[i, u, b, m, j, a_idx] = val
                             else:
                                 rest_panel[i, b, m, j, a_idx] = val
-    return {"seed": s, "term_panel": term_panel, "rest_panel": rest_panel}
+    out: dict[str, Any] = {"seed": s, "term_panel": term_panel, "rest_panel": rest_panel}
+    if include_stages:
+        out["init_panel"] = init_panel
+        out["ext_panel"] = ext_panel
+    return out
+
+
+def _score_retention_stages(
+    init_panel: np.ndarray,
+    ext_panel: np.ndarray,
+    rest_panel: np.ndarray,
+    term_panel: np.ndarray,
+) -> dict[str, Any]:
+    """Compute Track B stage metrics matching tools/score_retention_motion.py:25-44."""
+    n_seeds = int(term_panel.shape[0])
+    g_init = init_panel[..., 1, :] - init_panel[..., 0, :]
+    initial = ((g_init[:, :, 0, :] - g_init[:, :, 1, :]) * np.array([1.0, -1.0])).mean(axis=1)
+
+    control = np.empty_like(term_panel)
+    control[:, :, :, :, 0, :, :] = ext_panel
+    control[:, :, :, :, 1, :, :] = rest_panel[:, :, None, :, 0, :, :]
+
+    def _pref(x: np.ndarray) -> np.ndarray:
+        g = x[..., 1, :] - x[..., 0, :]
+        return ((g[:, :, :, 0] - g[:, :, :, 1]) * np.array([1.0, -1.0])).mean((1, 2))
+
+    ext, rest = _pref(control).transpose(1, 0, 2)
+    retrained, omitted = _pref(term_panel).transpose(1, 0, 2)
+    shrink = np.abs(initial) - np.abs(ext)
+    gain = retrained - ext
+    e = (shrink > 0).sum(0)
+    r = ((gain > 0) & (retrained > 0)).sum(0)
+    req = 5 if n_seeds == 6 else max(1, math.ceil(5 * n_seeds / 6))
+    passed = (
+        ((initial > 0).sum(0) >= req)
+        & (initial.mean(0) > 0)
+        & (e >= req)
+        & (shrink.mean(0) > 0)
+        & (r >= req)
+        & (gain.mean(0) > 0)
+        & (retrained.mean(0) > 0)
+    )
+    values = dict(
+        initial=initial,
+        unrewarded=ext,
+        rest_retrained=rest,
+        retrained=retrained,
+        no_sugar=omitted,
+        shrink=shrink,
+        gain=gain,
+    )
+    return {
+        "seed": {k: np.round(v, 3).tolist() for k, v in values.items()},
+        "mean": {k: np.round(v.mean(0), 3).tolist() for k, v in values.items()},
+        "extinction": e.tolist(),
+        "reacquisition": r.tolist(),
+        "supported": passed.tolist(),
+    }
 
 
 def _run_retention_stage(
     out_dir: Path, cfg: dict[str, Any], seeds: list[int], workers: int
 ) -> dict[str, Any]:
     out_dir.mkdir(parents=True, exist_ok=True)
+    stage_cfg = {**cfg, "retention_include_stages": True}
     with ProcessPoolExecutor(max_workers=workers) as pool:
-        seed_outs = list(pool.map(_ret_run_seed, [(s, cfg) for s in seeds]))
+        seed_outs = list(pool.map(_ret_run_seed, [(s, stage_cfg) for s in seeds]))
     seed_outs.sort(key=lambda r: r["seed"])
     term = np.stack([r["term_panel"] for r in seed_outs])  # (n_seeds, 2, 2, 2, 2, 2, 2)
+    rest = np.stack([r["rest_panel"] for r in seed_outs])
+    init_panel = np.stack([r["init_panel"] for r in seed_outs])
+    ext_panel = np.stack([r["ext_panel"] for r in seed_outs])
     gradient = term[..., 1, :] - term[..., 0, :]
     gain = gradient[..., 0, :] - gradient[..., 1, :]
     d = gain[..., 0, :] - gain[..., 1, :]
     d[..., 1] *= -1
     v = d.mean((1, 2))
     both = int((v > 0).all(1).sum())
+    n_seeds = len(seeds)
+    req = 5 if n_seeds == 6 else max(1, math.ceil(5 * n_seeds / 6))
+    term_supported = bool(n_seeds >= 6 and both >= req and (v.mean(0) > 0).all())
+    stages_block = _score_retention_stages(init_panel, ext_panel, rest, term)
     summary = {
-        "n_seeds": len(seeds),
+        "n_seeds": n_seeds,
         "retrained_minus_no_sugar_mean": np.round(v.mean(0), 3).tolist(),
         "retrained_minus_no_sugar_seed": np.round(v, 3).tolist(),
         "positive_by_odor": (v > 0).sum(0).tolist(),
         "both_odors_positive": both,
-        "supported": bool(len(seeds) == 6 and both >= 5 and (v.mean(0) > 0).all()),
+        "supported": term_supported,
+        "stages_supported": bool(all(stages_block["supported"])),
     }
-    np.savez_compressed(out_dir / "retention_panels.npz", term=term, rest=np.stack([r["rest_panel"] for r in seed_outs]))
+    memory_stages = {
+        "n_seeds": n_seeds,
+        "center": {
+            "mean": np.round(v.mean(0), 3).tolist(),
+            "seed": np.round(v, 3).tolist(),
+            "positive": (v > 0).sum(0).tolist(),
+            "both": both,
+            "supported": term_supported,
+        },
+        "stages": stages_block,
+    }
+    np.savez_compressed(
+        out_dir / "retention_panels.npz",
+        term=term,
+        rest=rest,
+        initial=init_panel,
+        unrewarded=ext_panel,
+    )
     (out_dir / "retention.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    (out_dir / "memory_stages.json").write_text(json.dumps(memory_stages, indent=2) + "\n", encoding="utf-8")
     return summary
 
 
@@ -815,9 +1012,12 @@ def _run_chemo_stage(out_dir: Path, jobs: list[dict[str, Any]], cfg: dict[str, A
     gate_off = [r for r in tagged if r["gate_off"]]
     by_sb = {(r["seed"], r["start_bearing_deg"]): r for r in active}
     gate_sb = {(r["seed"], r["start_bearing_deg"]): r for r in gate_off}
-    s03 = [r for r in active if r["seed"] in (0, 1, 2, 3)]
+    active_seeds = sorted({int(r["seed"]) for r in active})
+    eval_seeds = [s for s in (0, 1, 2, 3) if s in active_seeds] or active_seeds[:4]
+    p1_seeds = [s for s in (0, 1) if s in active_seeds] or sorted({k[0] for k in gate_sb})[:2]
+    s03 = [r for r in active if r["seed"] in eval_seeds]
     angled_s03 = [r for r in s03 if r["start_bearing_deg"] != 0.0]
-    p1_keys = [k for k in by_sb if k in gate_sb and k[1] != 0.0 and k[0] in (0, 1)]
+    p1_keys = [k for k in by_sb if k in gate_sb and k[1] != 0.0 and k[0] in p1_seeds]
     summary = {
         "H1_ni_1s_mean_s03": round(float(np.mean([r["navigation_index_1s"] for r in s03])), 4) if s03 else None,
         "P1_vs_gate_off": [
@@ -1126,6 +1326,11 @@ def main(argv: list[str] | None = None) -> int:
         help="Allow non-Step-98 fit JSON (still records verify_fit() status and SHA-256)",
     )
     parser.add_argument(
+        "--allow-non-cpp-parity",
+        action="store_true",
+        help="Allow non-cpp_parity_ready parameters (for diagnostic ablation only)",
+    )
+    parser.add_argument(
         "--out-root",
         type=Path,
         default=CANDIDATES_ROOT,
@@ -1145,7 +1350,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     stages = list(STAGES) if "all" in args.stage else list(dict.fromkeys(args.stage))
     patch = load_patch(args.config)
-    cfg = resolve_candidate_config(patch, allow_custom_fit=args.allow_custom_fit)
+    cfg = resolve_candidate_config(
+        patch,
+        allow_custom_fit=args.allow_custom_fit,
+        strict=not args.allow_non_cpp_parity,
+    )
     accel_stages = ("preference", "retention", "track-d")
     if args.native_accel and any(st in stages for st in accel_stages):
         _validate_native_accel(cfg)
@@ -1153,17 +1362,41 @@ def main(argv: list[str] | None = None) -> int:
 
     candidate_dir = args.out_root / args.candidate_id
     candidate_dir.mkdir(parents=True, exist_ok=True)
+    manifest_path = candidate_dir / "manifest.json"
+    stage_seeds: dict[str, list[int]] = {}
+    accum_stages: list[str] = list(stages)
+    if not args.dry_run and manifest_path.is_file():
+        try:
+            prev_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if isinstance(prev_manifest, dict) and not prev_manifest.get("dry_run"):
+                prev_stage_seeds = prev_manifest.get("stage_seeds")
+                if isinstance(prev_stage_seeds, dict):
+                    stage_seeds.update({str(k): [int(x) for x in v] for k, v in prev_stage_seeds.items()})
+                elif isinstance(prev_manifest.get("stages"), list) and isinstance(prev_manifest.get("seeds"), list):
+                    for pst in prev_manifest["stages"]:
+                        stage_seeds[str(pst)] = [int(x) for x in prev_manifest["seeds"]]
+                prev_stages = [str(x) for x in prev_manifest.get("stages", [])]
+                accum_stages = list(dict.fromkeys([*prev_stages, *stages]))
+        except (json.JSONDecodeError, OSError, TypeError, ValueError):
+            pass
+    for st in stages:
+        stage_seeds[st] = list(seeds)
+    core_seeds = sorted({s for st, ss in stage_seeds.items() if st != "touch" for s in ss})
+    top_seeds = core_seeds if core_seeds else list(seeds)
     manifest = {
         "candidate_id": args.candidate_id,
         "dry_run": bool(args.dry_run),
         "native_accel": bool(args.native_accel),
-        "seeds": seeds,
-        "unseen_seeds_used": [s for s in seeds if s > 5],
+        "seeds": top_seeds,
+        "unseen_seeds_used": [s for s in top_seeds if s > 5],
+        "stage_seeds": stage_seeds,
         "workers": workers,
-        "stages": stages,
+        "stages": accum_stages,
         "fit": cfg["fit"],
         "fit_sha256": cfg["fit_sha256"],
         "fit_verified_step98": cfg["fit_verified_step98"],
+        "cpp_parity_ready": cfg["cpp_parity_ready"],
+        "exporter_issues": cfg["exporter_issues"],
         "research_baseline_compare": cfg["research_baseline_compare"],
         "parameter_diffs": cfg["parameter_diffs"],
         "learning": cfg["learning"],
@@ -1171,7 +1404,6 @@ def main(argv: list[str] | None = None) -> int:
         "job_counts": {k: len(v) for k, v in jobs_by_stage.items()},
         "total_jobs": sum(len(v) for v in jobs_by_stage.values()),
     }
-    manifest_path = candidate_dir / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
     if args.dry_run:
@@ -1182,6 +1414,7 @@ def main(argv: list[str] | None = None) -> int:
                     "manifest": str(manifest_path),
                     "native_accel": bool(args.native_accel),
                     "fit_verified_step98": cfg["fit_verified_step98"],
+                    "cpp_parity_ready": cfg["cpp_parity_ready"],
                     "research_baseline_compare": cfg["research_baseline_compare"],
                     "parameter_diffs": cfg["parameter_diffs"],
                     "job_counts": manifest["job_counts"],
@@ -1195,7 +1428,15 @@ def main(argv: list[str] | None = None) -> int:
     if args.native_accel and any(st in stages for st in accel_stages):
         cfg["native_accel_bundle"] = str(_prepare_native_accel(candidate_dir, cfg, seeds))
 
+    summary_path = candidate_dir / "summary.json"
     results: dict[str, Any] = {}
+    if summary_path.is_file():
+        try:
+            prev_summary = json.loads(summary_path.read_text(encoding="utf-8"))
+            if isinstance(prev_summary, dict):
+                results.update(prev_summary)
+        except (json.JSONDecodeError, OSError):
+            pass
     if "brain-only" in stages:
         results["brain-only"] = _run_brain_only_stage(candidate_dir, jobs_by_stage["brain-only"], cfg, workers)
     if "crawl" in stages:
@@ -1213,7 +1454,6 @@ def main(argv: list[str] | None = None) -> int:
     if "track-d" in stages:
         results["track-d"] = _run_track_d_stage(candidate_dir, cfg, seeds, workers)
 
-    summary_path = candidate_dir / "summary.json"
     summary_path.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"status": "completed", "summary": str(summary_path), "results": results}, indent=2))
     return 0

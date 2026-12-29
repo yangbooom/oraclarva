@@ -444,16 +444,30 @@ def check_exporter_compatibility(
                 sync_targets=("tools/export_mobile_cast.py", "native/mobile_cast.cpp"),
             )
         )
-    if float(cast_gen.get("tonic_tau_s", 0.0)) > 0.0:
+    tonic_tau = float(cast_gen.get("tonic_tau_s", 0.0))
+    tonic_frac = float(cast_gen.get("tonic_fraction", 0.0))
+    tonic_init = float(cast_gen.get("tonic_init_gate", 0.0))
+    if not isfinite(tonic_tau) or tonic_tau < 0.0:
         issues.append(
             ExporterIssue(
                 component="cast_hold",
                 severity="blocker",
                 parameter="cast_overrides.cast_generator.tonic_tau_s",
-                reason=(
-                    "export_mobile_cast.py rejects g.get('tonic_tau_s', 0); "
-                    "native/mobile_cast.cpp has no cast_tonic_ subtraction state"
+                reason="cast_generator.tonic_tau_s must be finite and non-negative",
+                sync_targets=(
+                    "tools/export_mobile_cast.py",
+                    "native/mobile_cast.hpp",
+                    "native/mobile_cast.cpp",
                 ),
+            )
+        )
+    if tonic_tau > 0.0 and (not isfinite(tonic_frac) or tonic_frac < 0.0 or not isfinite(tonic_init) or tonic_init < 0.0):
+        issues.append(
+            ExporterIssue(
+                component="cast_hold",
+                severity="blocker",
+                parameter="cast_overrides.cast_generator.tonic_fraction",
+                reason="cast_generator.tonic_fraction and tonic_init_gate must be finite and non-negative when tonic_tau_s > 0",
                 sync_targets=(
                     "tools/export_mobile_cast.py",
                     "native/mobile_cast.hpp",
