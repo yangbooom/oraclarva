@@ -32,7 +32,8 @@ MobileCast::MobileCast(const std::string& path, const ParityFixture& steer, cons
           config_.dt_s == .001 && hold.config.dt_s == config_.dt_s);
   std::ifstream in(path);
   std::string tag;
-  Require((in >> tag >> axial_size_ >> thoracic_size_) && tag == "OLCAST01" &&
+  Require((in >> tag >> axial_size_ >> thoracic_size_) &&
+          (tag == "OLCAST01" || tag == "OLCAST02") &&
           axial_size_ == 344 && thoracic_size_ == 154);
   for (auto* value : {&state_, &increment_}) {
     std::uint64_t upper, lower;
@@ -54,7 +55,9 @@ MobileCast::MobileCast(const std::string& path, const ParityFixture& steer, cons
   crossed_ = number();
   relax_ = number();
   relax_decay_ = decay();
-  gate_decay_ = decay();
+  gate_tau_ = number();
+  Require(gate_tau_ > 0.);
+  gate_decay_ = std::exp(-config_.dt_s / gate_tau_);
   gate_current_ = number();
   adapt_decay_ = decay();
   adapt_current_ = number();
@@ -63,6 +66,19 @@ MobileCast::MobileCast(const std::string& path, const ParityFixture& steer, cons
   Require(rate > 0 && rate < 10);
   poisson_limit_ = std::exp(-rate);
   background_ = number();
+  if (tag == "OLCAST02") {
+    tonic_tau_ = number();
+    Require(tonic_tau_ > 0.);
+    tonic_decay_ = std::exp(-config_.dt_s / tonic_tau_);
+    tonic_fraction_ = number();
+    const double tonic_init_gate = number();
+    tonic_ = (tonic_init_gate * tonic_tau_) / gate_tau_;
+  } else {
+    tonic_tau_ = 0.;
+    tonic_decay_ = 0.;
+    tonic_fraction_ = 0.;
+    tonic_ = 0.;
+  }
   relay_ = number();
   hold_weight_ = number();
   hold_decay_ = std::exp(-config_.dt_s / hold.config.tau_exc_s);
@@ -116,6 +132,12 @@ MobileCast::Frame MobileCast::Begin(const Counts& counts) {
     for (auto j : hold_targets_[i]) motor[j] += trace_[i];
   }
   gate_ = gate_ * gate_decay_ + counts[2];
+  if (tonic_tau_ > 0.) {
+    tonic_ = tonic_ * tonic_decay_ + counts[2];
+  }
+  const double effective_gate = tonic_tau_ > 0.
+      ? (gate_ - (tonic_fraction_ * tonic_ * gate_tau_ / tonic_tau_))
+      : gate_;
   auto& external = steering_external_;
   for (std::size_t side = 0; side < 2; ++side) {
     steering_.AddExcitatoryImpulse(side, counts[side] * direct_);
@@ -125,7 +147,7 @@ MobileCast::Frame MobileCast::Begin(const Counts& counts) {
     steering_.AddInhibitoryImpulse(8+side, Poisson() * background_ *
                                   config_.tau_exc_s / config_.tau_inh_s);
     adaptation_[side] *= adapt_decay_;
-    external[8+side] = gate_current_ * gate_ - adapt_current_ * adaptation_[side];
+    external[8+side] = gate_current_ * effective_gate - adapt_current_ * adaptation_[side];
   }
   const auto spikes = steering_.Step(external);
   const auto fired = [&](std::size_t i) {

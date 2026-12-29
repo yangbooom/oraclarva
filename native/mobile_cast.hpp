@@ -36,6 +36,7 @@ class MobileCast {
   const auto& last_cast() const { return cast_; }
   const auto& adaptation() const { return adaptation_; }
   double gate() const { return gate_; }
+  double tonic() const { return tonic_; }
   std::size_t axial_size() const { return axial_size_; }
   std::size_t thoracic_size() const { return thoracic_size_; }
 
@@ -48,8 +49,9 @@ class MobileCast {
   LIFConfig config_;
   std::size_t axial_size_, thoracic_size_;
   unsigned __int128 state_, increment_;
-  double direct_, crossed_, relax_, relax_decay_, gate_decay_, gate_current_;
+  double direct_, crossed_, relax_, relax_decay_, gate_tau_, gate_decay_, gate_current_;
   double adapt_decay_, adapt_current_, steering_input_, poisson_limit_, background_;
+  double tonic_tau_ = 0., tonic_decay_ = 0., tonic_fraction_ = 0.;
   double relay_, hold_weight_, hold_decay_;
   std::array<double, 6> drive_{};
   std::array<std::vector<std::size_t>, 6> direct_targets_;
@@ -64,6 +66,7 @@ class MobileCast {
   std::array<bool, 6> due_{};
   Sides relaxation_{};
   double gate_ = 0.;
+  double tonic_ = 0.;
   bool awaiting_waves_ = false;
 };
 

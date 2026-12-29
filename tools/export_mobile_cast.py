@@ -38,10 +38,14 @@ def export_cast(path, seed=0, *, reference=None, parameters=None):
     sides = ("left", "right")
     segments = ("T1", "T2", "T3", "A1", "A2", "A3", "A4", "A5", "A6")
     p, g = c.parameters, c.cast
+    tonic_tau = float(g.get("tonic_tau_s", 0.0))
+    tonic_fraction = float(g.get("tonic_fraction", 0.0))
+    tonic_init_gate = float(g.get("tonic_init_gate", 0.0))
     if (not isinstance(h, TurnHoldCircuit) or h.shift != 1 or h.segments != segments
             or tuple(c.segments) != segments[3:6] or c.premotor_levels != 1
             or p["motor_delay_s"] != .001 or not g["background_balanced"]
-            or g.get("tonic_tau_s", 0) or c.network.config.dt_s != .001 or h.dt_s != .001):
+            or tonic_tau < 0.0 or tonic_fraction < 0.0 or tonic_init_gate < 0.0
+            or c.network.config.dt_s != .001 or h.dt_s != .001):
         raise ValueError("unsupported cast/hold configuration")
     expected = ([f"field_sensory:{x}" for x in sides] +
                 [f"premotor:steering:{s}:{x}" for s in c.segments for x in sides] +
@@ -57,7 +61,8 @@ def export_cast(path, seed=0, *, reference=None, parameters=None):
     write_graph(Path(str(path) + ".steer"), c.network)
     write_graph(Path(str(path) + ".hold"), h.network)
     with path.open("w") as out:
-        print("OLCAST01", len(axial), len(thor), file=out)
+        tag = "OLCAST02" if tonic_tau > 0.0 else "OLCAST01"
+        print(tag, len(axial), len(thor), file=out)
         for key in ("state", "inc"):
             value = pcg["state"][key]
             print(value >> 64, value % 2**64, file=out)
@@ -66,6 +71,8 @@ def export_cast(path, seed=0, *, reference=None, parameters=None):
         print(*(g[k] for k in ("gate_tau_s", "gate_current_a", "adaptation_tau_s",
                                 "adaptation_current_a", "steering_input_current_a",
                                 "background_hz", "background_current_a")), file=out)
+        if tonic_tau > 0.0:
+            print(tonic_tau, tonic_fraction, tonic_init_gate, file=out)
         print(RELAY_A, h.hold_weight_a, file=out)
         for s in c.segments:
             for side in sides:
