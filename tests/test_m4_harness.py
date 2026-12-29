@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import json
 import sys
 from pathlib import Path
@@ -180,10 +181,21 @@ def test_exporter_compatibility_checks_match_native_constraints():
     assert "mujoco_params.swing_lateral_traction_fraction" in m4_3_blockers
     assert "native/mobile_mujoco.cpp" in m4_3_blockers["mujoco_params.swing_lateral_traction_fraction"]
 
-    # Additional exporter traps: cast tonic_tau_s, gvli_current_a, log_c0
+    # Additional exporter traps: invalid cast tonic params, gvli_current_a, log_c0 (while valid OLCAST02 tonic_tau_s is parity-clean)
     base = research_baseline.baseline()["parameters"]
-    cast_tonic = m4._deep_merge(base, {"cast_overrides": {"cast_generator": {"tonic_tau_s": 2.0}}})
-    assert any(i.parameter == "cast_overrides.cast_generator.tonic_tau_s" for i in m4.check_exporter_compatibility(cast_tonic))
+    cast_tonic_ok = m4._deep_merge(
+        base,
+        {"cast_overrides": {"cast_generator": {"tonic_tau_s": 2.0, "tonic_fraction": 0.75, "tonic_init_gate": 1.0}}},
+    )
+    assert m4.check_exporter_compatibility(cast_tonic_ok) == []
+
+    cast_tonic_bad = m4._deep_merge(base, {"cast_overrides": {"cast_generator": {"tonic_tau_s": -1.0}}})
+    assert any(i.parameter == "cast_overrides.cast_generator.tonic_tau_s" for i in m4.check_exporter_compatibility(cast_tonic_bad))
+
+    cast_frac_bad = m4._deep_merge(
+        base, {"cast_overrides": {"cast_generator": {"tonic_tau_s": 2.0, "tonic_fraction": -0.1}}}
+    )
+    assert any(i.parameter == "cast_overrides.cast_generator.tonic_fraction" for i in m4.check_exporter_compatibility(cast_frac_bad))
 
     gvli = m4._deep_merge(base, {"gvli_current_a": 1e-9})
     assert any(i.parameter == "gvli_current_a" for i in m4.check_exporter_compatibility(gvli))
@@ -721,3 +733,220 @@ def test_native_accel_mock_parity_preference_retention_and_track_d(tmp_path: Pat
     assert ret_out["term_panel"][0, 0, 0, 0, 0, 0] == -110.0
     assert ret_out["term_panel"][0, 0, 0, 0, 1, 0] == 110.0
     assert ret_out["term_panel"][0, 0, 0, 0, 1, 1] == 120.0
+
+    # 4. With retention_include_stages=True, _ret_run_seed probes initial (16) + unrewarded (32) + terminal (96) = 144
+    stage_cfg = {**cfg, "retention_include_stages": True}
+    before_stages = len(probe_calls)
+    ret_stages_out = m4_eval._ret_run_seed((0, stage_cfg))
+    assert len(probe_calls) - before_stages == 144
+    assert ret_stages_out["init_panel"].shape == (2, 2, 2, 2)
+    assert ret_stages_out["ext_panel"].shape == (2, 2, 2, 2, 2)
+
+
+@pytest.mark.parametrize(
+    "patch,match",
+    [
+        ({"cast_steering_input_current_a": 1e-10}, "Unknown top-level parameter key"),
+        ({"parameters": {"cast_steering_input_current_a": 1e-10}}, "Unknown top-level parameter key"),
+        ({"parameters": {"steering_current_a": 1e-10}, "bogus_meta": 1}, "Unknown top-level config key"),
+        ({"transducer_kw": {"bad_kw": 1.0}}, "Unknown transducer_kw key"),
+        ({"cast_overrides": {"bad_override": 1.0}}, "Unknown cast_overrides key"),
+        ({"cast_overrides": {"cast_generator": {"bad_gen_key": 1.0}}}, "Unknown cast_overrides.cast_generator key"),
+        ({"turn_hold_model": "register"}, "lif"),
+        ({"axial_params": {"shortening_sensor_bilateral_min": 0.0}}, "shortening_sensor_bilateral_min"),
+        ({"action_command": True}, "Unknown top-level parameter key|prohibited"),
+        ({"turn_hold_shift": 2}, "cpp_parity_ready"),
+        ({"mujoco_params": {"swing_lateral_traction_fraction": 0.3}}, "cpp_parity_ready"),
+        ({"cast_overrides": {"cast_generator": {"tonic_tau_s": -1.0}}}, "cpp_parity_ready"),
+        ({"cast_overrides": {"cast_generator": {"tonic_tau_s": 2.0, "tonic_fraction": -0.1}}}, "cpp_parity_ready"),
+        ({"transducer_kw": {"log_c0": 0.1}}, "cpp_parity_ready"),
+        ({"gvli_current_a": 1e-9}, "cpp_parity_ready"),
+    ],
+)
+def test_m4_candidate_eval_resolve_candidate_config_rejects_invalid_and_non_parity(patch, match):
+    import m4_candidate_eval as m4_eval  # noqa: E402
+
+    with pytest.raises(ValueError, match=match):
+        m4_eval.resolve_candidate_config(patch, strict=True)
+
+
+def test_m4_candidate_eval_dry_run_all_stages_contract(tmp_path: Path, monkeypatch, capsys):
+    import m4_candidate_eval as m4_eval  # noqa: E402
+
+    monkeypatch.setenv("PYTHONHASHSEED", "0")
+    patch_path = tmp_path / "valid_patch.json"
+    patch_path.write_text(
+        json.dumps(
+            {
+                "description": "parity-clean test patch",
+                "parameters": {
+                    "steering_current_a": 2e-10,
+                    "turn_hold_fraction": 0.5,
+                    "cast_overrides": {"cast_generator": {"steering_input_current_a": 1e-11}},
+                },
+                "learning": {"eta": 0.005, "da_threshold": 6.3},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    was_loaded = "mujoco" in sys.modules
+    rc = m4_eval.main(
+        [
+            "--candidate-id", "dry_all_contract",
+            "--config", str(patch_path),
+            "--stage", "all",
+            "--native-accel",
+            "--dry-run",
+            "--out-root", str(tmp_path),
+        ]
+    )
+    assert rc == 0
+    if not was_loaded:
+        assert "mujoco" not in sys.modules
+
+    out = json.loads(capsys.readouterr().out)
+    assert out["status"] == "dry_run_ok"
+    assert out["native_accel"] is True
+    assert out["fit_verified_step98"] is True
+    assert out["cpp_parity_ready"] is True
+    assert set(out["job_counts"]) == set(m4_eval.STAGES)
+    assert out["total_jobs"] == sum(out["job_counts"].values())
+    assert set(out["research_baseline_compare"]) == {
+        "cast_overrides.cast_generator.steering_input_current_a",
+        "steering_current_a",
+        "turn_hold_fraction",
+    }
+
+    manifest = json.loads((tmp_path / "dry_all_contract/manifest.json").read_text(encoding="utf-8"))
+    assert manifest["dry_run"] is True
+    assert manifest["cpp_parity_ready"] is True
+    assert manifest["stages"] == list(m4_eval.STAGES)
+    assert manifest["stage_seeds"] == {st: [0, 1, 2, 3, 4, 5] for st in m4_eval.STAGES}
+    assert manifest["learning"]["eta"] == 0.005
+    assert manifest["learning"]["da_threshold"] == 6.3
+    assert not (tmp_path / "dry_all_contract/_native_bundle").exists()
+
+    # main() rejects non-cpp_parity_ready patch in --dry-run unless --allow-non-cpp-parity is passed
+    bad_patch = tmp_path / "non_parity_patch.json"
+    bad_patch.write_text(json.dumps({"turn_hold_shift": 2}), encoding="utf-8")
+    with pytest.raises(ValueError, match="cpp_parity_ready"):
+        m4_eval.main(
+            [
+                "--candidate-id", "dry_bad_parity",
+                "--config", str(bad_patch),
+                "--stage", "crawl",
+                "--dry-run",
+                "--out-root", str(tmp_path),
+            ]
+        )
+
+    # Valid OLCAST02 patch (tonic_tau_s > 0, tonic_fraction >= 0, tonic_init_gate >= 0) is cpp_parity_ready
+    olcast02_cfg = m4_eval.resolve_candidate_config(
+        {"cast_overrides": {"cast_generator": {"tonic_tau_s": 2.0, "tonic_fraction": 0.75, "tonic_init_gate": 1.0}}},
+        strict=True,
+    )
+    assert olcast02_cfg["cpp_parity_ready"] is True
+
+
+def _synthetic_retention_seed_out(seed: int, *, init_delta: float, ext_delta: float, reacq_delta: float, omit_delta: float) -> dict:
+    def _fill_grad_odor(delta: float) -> np.ndarray:
+        # (order 2, group 2 [A+, B+], grad 2 [-5000, +5000], odor 2 [A, B])
+        arr = np.zeros((2, 2, 2, 2))
+        for i in range(2):
+            for b in range(2):
+                for j, gy in enumerate((-1.0, 1.0)):
+                    for a in range(2):
+                        sign = (1.0 if b == a else -1.0) * gy
+                        arr[i, b, j, a] = 0.25 * delta * sign
+        return arr
+
+    init_panel = _fill_grad_odor(init_delta)
+    ext_block = _fill_grad_odor(ext_delta)
+    ext_panel = np.stack([ext_block, ext_block], axis=1)  # (order, omission_arm, group, grad, odor)
+
+    rest_panel = np.empty((2, 2, 2, 2, 2))
+    term_panel = np.empty((2, 2, 2, 2, 2, 2))
+    reacq_block = _fill_grad_odor(reacq_delta)
+    omit_block = _fill_grad_odor(omit_delta)
+    for m, blk in enumerate((reacq_block, omit_block)):
+        rest_panel[:, :, m, :, :] = blk
+        term_panel[:, 0, :, m, :, :] = blk
+        term_panel[:, 1, :, m, :, :] = blk
+    return {
+        "seed": seed,
+        "init_panel": init_panel,
+        "ext_panel": ext_panel,
+        "rest_panel": rest_panel,
+        "term_panel": term_panel,
+    }
+
+
+def test_run_retention_stage_emits_memory_stages_and_audits_with_m5(tmp_path: Path, monkeypatch):
+    import m4_candidate_eval as m4_eval  # noqa: E402
+    import m5_gate_audit as m5  # noqa: E402
+
+    class FakePool:
+        def __init__(self, max_workers=None):
+            self.max_workers = max_workers
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def map(self, fn, items):
+            return [fn(x) for x in items]
+
+    def make_fake_ret(mode: str):
+        def _fake(args_tuple):
+            s, cfg = args_tuple
+            assert cfg["retention_include_stages"] is True
+            if mode == "valid":
+                return _synthetic_retention_seed_out(s, init_delta=40.0, ext_delta=10.0, reacq_delta=50.0, omit_delta=5.0)
+            if mode == "weak_ext":
+                return _synthetic_retention_seed_out(s, init_delta=40.0, ext_delta=60.0, reacq_delta=70.0, omit_delta=5.0)
+            if mode == "weak_reacq":
+                return _synthetic_retention_seed_out(s, init_delta=40.0, ext_delta=10.0, reacq_delta=-5.0, omit_delta=-20.0)
+            raise AssertionError(mode)
+        return _fake
+
+    monkeypatch.setattr(m4_eval, "ProcessPoolExecutor", FakePool)
+    cfg = m4_eval.resolve_candidate_config({})
+
+    # 1. Valid synthetic data (including unseen 6-seed list) emits complete memory_stages.json and passes m5 audit
+    monkeypatch.setattr(m4_eval, "_ret_run_seed", make_fake_ret("valid"))
+    out_ok = tmp_path / "ret_valid"
+    summary_ok = m4_eval._run_retention_stage(out_ok, cfg, [6, 7, 8, 9, 10, 11], workers=2)
+    assert summary_ok["supported"] is True
+    assert summary_ok["stages_supported"] is True
+
+    mem_stages = json.loads((out_ok / "memory_stages.json").read_text(encoding="utf-8"))
+    expected_stage_keys = {"initial", "unrewarded", "rest_retrained", "retrained", "no_sugar", "shrink", "gain"}
+    assert set(mem_stages["stages"]["seed"]) == expected_stage_keys
+    assert set(mem_stages["stages"]["mean"]) == expected_stage_keys
+    assert mem_stages["stages"]["extinction"] == [6, 6]
+    assert mem_stages["stages"]["reacquisition"] == [6, 6]
+    assert mem_stages["stages"]["supported"] == [True, True]
+
+    audit_ok = m5.audit_track_b_memory(mem_stages)
+    assert audit_ok["passed"] is True
+    assert audit_ok["terminal_passed"] is True
+    assert audit_ok["stages"]["passed"] is True
+
+    # 2. Invalid synthetic data (extinction fails or reacquisition fails) fails m5 audit
+    for bad_mode in ("weak_ext", "weak_reacq"):
+        monkeypatch.setattr(m4_eval, "_ret_run_seed", make_fake_ret(bad_mode))
+        out_bad = tmp_path / f"ret_{bad_mode}"
+        summary_bad = m4_eval._run_retention_stage(out_bad, cfg, [0, 1, 2, 3, 4, 5], workers=2)
+        assert summary_bad["stages_supported"] is False
+        mem_bad = json.loads((out_bad / "memory_stages.json").read_text(encoding="utf-8"))
+        assert m5.audit_track_b_memory(mem_bad)["passed"] is False
+
+    # 3. Incomplete stages block fails m5 audit
+    incomplete = copy.deepcopy(mem_stages)
+    incomplete["stages"]["supported"] = [True, False]
+    assert m5.audit_track_b_memory(incomplete)["passed"] is False
+    incomplete_no_stages = {"center": mem_stages["center"]}
+    assert m5.audit_track_b_memory(incomplete_no_stages)["passed"] is False

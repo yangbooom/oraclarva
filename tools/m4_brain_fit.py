@@ -72,6 +72,14 @@ MDN_RELAY_SIGNS: dict[str, int] = {
     "16445338": 1,   # IK; Loopy_left
 }
 
+# Unknown-sign (fast_sign=None) CM4 2-hop MBE5b_k1 -> PDM-DN relays (L/R pairs)
+CM4_PDM_RELAYS: tuple[str, ...] = (
+    "17379420",  # OL: CM4 ven ant 2 DNs_right
+    "10411574",  # OL: CM4 ven ant 2 DNs_left
+    "17537254",  # CM4 cen ant 1 right
+    "19298644",  # CM4 cen ant 1 left
+)
+
 
 def _clean_homolog(name: str, by_name: dict[str, Any] | None = None, skid: str | None = None, name_of: dict[str, str] | None = None) -> str | None:
     if skid and skid in SKID_HOMOLOG_ALIASES and name_of:
@@ -79,6 +87,14 @@ def _clean_homolog(name: str, by_name: dict[str, Any] | None = None, skid: str |
         if aliased in name_of:
             return name_of[aliased].strip()
     nm = name.strip()
+    if by_name is not None:
+        for pat, rep_map in (
+            (r"(_)(left|right)$", {"left": "right", "right": "left"}),
+            (r"(\s)(left|right)$", {"left": "right", "right": "left"}),
+        ):
+            cand = re.sub(pat, lambda m: m.group(1) + rep_map[m.group(2).lower()], nm, flags=re.I)
+            if cand != nm and cand in by_name:
+                return cand
     hom = fit.homolog_name(nm)
     if hom and (by_name is None or hom in by_name):
         return hom
@@ -168,6 +184,7 @@ def _collect_free_skids(
     symmetrize_downstream: bool = False,
     symmetrize_all_homologs: bool = False,
     protect_pdm_anchors: bool = False,
+    allow_cm4_thaw: bool = False,
 ) -> tuple[tuple[str, ...], set[str]]:
     init = json.loads(init_path.read_text(encoding="utf-8"))
     init_free = list(init.get("fitted_free_signs", {}).keys())
@@ -218,28 +235,45 @@ def _collect_free_skids(
     u_lr_abs = np.zeros(absW.shape[0])
     u_lr_abs[stL] = 1.0 / max(1, len(stL))
     u_lr_abs[stR] = 1.0 / max(1, len(stR))
+    u_lr_diff = np.zeros(absW.shape[0])
+    u_lr_diff[stL] = 1.0 / max(1, len(stL))
+    u_lr_diff[stR] = -1.0 / max(1, len(stR))
 
     v_mb = np.zeros(absW.shape[0])
     v_mb[extra["app_all"]] = 1.0 / max(1, len(extra["app_all"]))
     v_mb[extra["av_all"]] = 1.0 / max(1, len(extra["av_all"]))
+    v_av = np.zeros(absW.shape[0])
+    v_av[extra["av_all"]] = 1.0 / max(1, len(extra["av_all"]))
     r1 = absW.T @ v_mb
+    r1_av = absW.T @ v_av
     r2 = absW.T @ r1
     b_p1 = absW @ u_pdm
     b_p2 = absW @ b_p1
     b_s1 = absW @ u_lr_abs
     b_s2 = absW @ b_s1
+    b_sd1 = np.abs(absW @ u_lr_diff)
+    b_sd2 = np.abs(absW @ b_sd1)
 
     pdm_imp = r1 * (b_p1 + b_p2) + r2 * b_p1 + 2.0 * b_p1
     pdm_imp[~downstream_unknown] = 0.0
     pdm_imp[pdm] = 0.0
+    pdm_av_imp = r1_av * (b_p1 + b_p2)
+    pdm_av_imp[~downstream_unknown] = 0.0
+    pdm_av_imp[pdm] = 0.0
 
     st_imp = r1 * (b_s1 + b_s2) + r2 * b_s1 + 2.0 * b_s1
     st_imp[~downstream_unknown] = 0.0
     st_imp[stL] = 0.0
     st_imp[stR] = 0.0
+    st_lr_imp = r1 * (b_sd1 + b_sd2) + r1_av * (b_sd1 + b_sd2) * 3.0 + r2 * b_sd1
+    st_lr_imp[~downstream_unknown] = 0.0
+    st_lr_imp[stL] = 0.0
+    st_lr_imp[stR] = 0.0
 
     added = [base.skids[i] for i in np.argsort(-pdm_imp)[:k_pdm_relays] if pdm_imp[i] > 0]
+    added += [base.skids[i] for i in np.argsort(-pdm_av_imp)[: max(20, k_pdm_relays // 2)] if pdm_av_imp[i] > 0]
     added += [base.skids[i] for i in np.argsort(-st_imp)[:k_steer_relays] if st_imp[i] > 0]
+    added += [base.skids[i] for i in np.argsort(-st_lr_imp)[: max(20, k_steer_relays // 2)] if st_lr_imp[i] > 0]
     if include_unknown_mbons:
         added += [base.skids[i] for i in base_state["groups"]["MBON"] if base.skids[i] in unknown_set]
 
@@ -284,6 +318,15 @@ def _collect_free_skids(
             if sk in unknown_set and sk not in all_skids:
                 all_skids.append(sk)
 
+    cm4_thaw_set: set[str] = set()
+    if allow_cm4_thaw:
+        for sk in CM4_PDM_RELAYS:
+            if sk in unknown_set:
+                cm4_thaw_set.add(sk)
+                added.append(sk)
+                if sk not in all_skids:
+                    all_skids.append(sk)
+
     for sk in list(all_skids):
         hom_sk = SKID_HOMOLOG_ALIASES.get(sk)
         if hom_sk is None:
@@ -295,7 +338,7 @@ def _collect_free_skids(
     thaw: set[str] = set(added)
     for sk in all_skids:
         idx = base.index.get(sk)
-        if idx is not None and int(base_state["cls"][idx]) in upstream_classes:
+        if idx is not None and int(base_state["cls"][idx]) in upstream_classes and sk not in cm4_thaw_set:
             continue
         if sk in init_signs:
             hom_sk = SKID_HOMOLOG_ALIASES.get(sk)
@@ -452,7 +495,14 @@ def _init_worker(
     x_fixed: np.ndarray,
     free_dims: np.ndarray,
     dim_groups: list[list[int]],
+    cma_free_dims: np.ndarray,
+    cma_dim_groups: list[list[int]],
     x_init_scale: np.ndarray,
+    mbon_floor: float | None,
+    w_val: float = 1.0,
+    rew_a_weight: float = 1.0,
+    joint_weight: float = 0.0,
+    omit_weight: float = 1.0,
 ) -> None:
     st = fit.setup(free_sign_skids, shuffle)
     st.update(_load_extra_sets(st, pdm_gain))
@@ -476,7 +526,14 @@ def _init_worker(
     st["x_fixed"] = np.asarray(x_fixed, dtype=float)
     st["free_dims"] = np.asarray(free_dims, dtype=np.int64)
     st["dim_groups"] = [np.asarray(g, dtype=np.int64) for g in dim_groups]
+    st["cma_free_dims"] = np.asarray(cma_free_dims, dtype=np.int64)
+    st["cma_dim_groups"] = [np.asarray(g, dtype=np.int64) for g in cma_dim_groups]
     st["x_init_scale"] = np.asarray(x_init_scale, dtype=float)
+    st["mbon_floor"] = None if mbon_floor is None else float(mbon_floor)
+    st["w_val"] = float(w_val)
+    st["rew_a_weight"] = float(rew_a_weight)
+    st["joint_weight"] = float(joint_weight)
+    st["omit_weight"] = float(omit_weight)
     st["background"] = {
         "background_hz": fit.background_rates(st, bg_hz, orn_bg_hz),
         "background_weight_mv": bg_mv,
@@ -512,38 +569,50 @@ def _indexed_probe(
         t_r = OrnTransducer(stepper, odor_lr[1], gain_hz=float(tri_transducer_hz), seed=seed + 7919, **tkw)
         t_l.reset(0.5)
         t_r.reset(0.5)
+        stepper.advance(1000.0, None)
         counts = np.zeros(len(net.skids), dtype=np.int64)
-        for step in range(3000):
+        for step in range(1000, 3000):
             tri = 0.5 + 0.0001 * max(0, 1000 - abs(step - 1999))
             delta = tri - 0.5
             rates: dict[int, float] = {}
             rates.update(t_l(0.5 + 1.2 * delta, 0.001))
             rates.update(t_r(0.5 + 0.8 * delta, 0.001))
-            c = stepper.advance(1.0, rates or None)
-            if step >= 1000:
-                counts += c
+            counts += stepper.advance(1.0, rates or None)
         rates_hz = counts / 2.0
     else:
         tkw = {k: v for k, v in params["transducer_kw"].items() if v is not None}
-        t_l = OrnTransducer(stepper, odor_lr[0], gain_hz=params["transducer_hz"], seed=seed, **tkw)
-        t_r = OrnTransducer(stepper, odor_lr[1], gain_hz=params["transducer_hz"], seed=seed + 7919, **tkw)
-        t_l.reset(0.5)
-        t_r.reset(0.5)
+        if tkw.get("beta", 0.7) == 1.0 and tkw.get("log_c0") is None:
+            if settle_ms > 0:
+                stepper.advance(float(settle_ms), None)
+            active_rates: dict[int, float] | None = None
+            if orn_ids is not None:
+                left_set = set(odor_lr[0].tolist())
+                active_rates = {
+                    int(idx): (150.0 if (not lr_asym or int(idx) in left_set) else 75.0)
+                    for idx in orn_ids
+                }
+            counts = stepper.advance(float(duration_ms - settle_ms), active_rates)
+            rates_hz = counts / ((duration_ms - settle_ms) / 1000.0)
+        else:
+            t_l = OrnTransducer(stepper, odor_lr[0], gain_hz=params["transducer_hz"], seed=seed, **tkw)
+            t_r = OrnTransducer(stepper, odor_lr[1], gain_hz=params["transducer_hz"], seed=seed + 7919, **tkw)
+            t_l.reset(0.5)
+            t_r.reset(0.5)
 
-        counts = np.zeros(len(net.skids), dtype=np.int64)
-        left_set = set(odor_lr[0].tolist())
-        for step in range(duration_ms):
-            rates = {}
-            rates.update(t_l(0.5, 0.001))
-            rates.update(t_r(0.5, 0.001))
-            if orn_ids is not None and settle_ms <= step < duration_ms:
-                for idx in orn_ids:
-                    r = 150.0 if (not lr_asym or int(idx) in left_set) else 75.0
-                    rates[int(idx)] = rates.get(int(idx), 0.0) + r
-            c = stepper.advance(1.0, rates or None)
-            if step >= settle_ms:
-                counts += c
-        rates_hz = counts / ((duration_ms - settle_ms) / 1000.0)
+            counts = np.zeros(len(net.skids), dtype=np.int64)
+            left_set = set(odor_lr[0].tolist())
+            for step in range(duration_ms):
+                rates = {}
+                rates.update(t_l(0.5, 0.001))
+                rates.update(t_r(0.5, 0.001))
+                if orn_ids is not None and settle_ms <= step < duration_ms:
+                    for idx in orn_ids:
+                        r = 150.0 if (not lr_asym or int(idx) in left_set) else 75.0
+                        rates[int(idx)] = rates.get(int(idx), 0.0) + r
+                c = stepper.advance(1.0, rates or None)
+                if step >= settle_ms:
+                    counts += c
+            rates_hz = counts / ((duration_ms - settle_ms) / 1000.0)
     out = {k: float(rates_hz[idx].mean()) for k, idx in groups.items()}
     out["valence"] = out["app"] - out["av"]
     out["steer_LR"] = out["left"] - out["right"]
@@ -576,6 +645,8 @@ def _evaluate(
     probe_groups = {
         "app": s["app_all"],
         "av": s["av_all"],
+        "dan": s["dan"],
+        "pun_dan": s["punish"],
         "PDM-DN": pdm_idx,
         "forward": fwd_idx,
         "left": s["steer_left"],
@@ -593,6 +664,7 @@ def _evaluate(
     tri_val_4c = np.zeros((len(seeds), 4))
     fwd_4c = np.zeros((len(seeds), 4))
     lr_4c = np.zeros((len(seeds), 4))
+    tri_lr_4c = np.zeros((len(seeds), 4))
     lr_refs: list[float] = []
     bilat_lrs: list[float] = []
     rows = []
@@ -633,7 +705,7 @@ def _evaluate(
             + fit._hinge(contra, None, 0.2 * ipsi, 0.01)
             + 2.0 * fit._hinge(mdn_touch, 4.0, None, 1.5)
             + fit._hinge(mdn_odor, None, 3.0, 2.0)
-            + fit._hinge(pdm_ref, 8.0, 26.0, 3.0)
+            + 2.5 * fit._hinge(pdm_ref, 8.5, 26.0, 3.0)
             + fit._hinge(fwd_ref, 0.4, 2.5, 0.3)
             + fit._hinge(odor_lr, 0.3, None, 0.3)
         )
@@ -644,6 +716,7 @@ def _evaluate(
         # Open-loop square150 (bilateral + L>R) conditioning readout across 4 arms
         vals = {}
         vals_lr = {}
+        vals_sqlr = {}
         pdm_floor_vals = []
         tri_pdm_floor_vals = []
         pdm_floor = float(s.get("pdm_floor", 3.5))
@@ -676,6 +749,11 @@ def _evaluate(
             stab += 2.0 * sum(fit._hinge(pv, pdm_floor, None, 1.5) for pv in pdm_floor_vals) / len(pdm_floor_vals)
             stab += fit._hinge(vals["omit", "A"]["PDM-DN"] - pdm_ref, None, -1.0, 1.0)
             stab += fit._hinge(vals["omit", "B"]["PDM-DN"] - pdm_ref, None, -1.0, 1.0)
+            stab += 8.0 * fit._hinge(vals["omit", "A"]["dan"], None, 4.5, 1.5)
+            stab += 8.0 * fit._hinge(vals["omit", "B"]["dan"], None, 8.5, 2.0)
+            stab += 8.0 * fit._hinge(vals["omit", "A"]["pun_dan"], None, 2.5, 1.0)
+            stab += 8.0 * fit._hinge(vals["omit", "B"]["pun_dan"], None, 3.0, 1.0)
+            stab += 3.0 * fit._hinge(vals["omit", "A"]["av"], None, 5.0, 2.0)
             total_stab += stab
             contrasts = [
                 ("avDep", "omit", "A", +1.0),
@@ -719,10 +797,11 @@ def _evaluate(
                     omit_av_dw = float((km0 - s["km_table"][om_key])[:, av_mbon_cols].sum())
                     omit_app_dw = float((km0 - s["km_table"][om_key])[:, app_mbon_cols].sum())
                     sugA_av_dw = float((km0 - s["km_table"][sA_key])[:, av_mbon_cols].sum())
-                    stab += 2.0 * fit._hinge(omit_av_dw, 14.0, 35.0, 8.0)
-                    stab += 4.0 * fit._hinge(omit_app_dw, None, 5.0, 2.0)
-                    stab += 2.0 * fit._hinge(sugA_av_dw, 50.0, None, 15.0)
-                    stab += 3.0 * fit._hinge(sugA_av_dw - omit_av_dw, 35.0, None, 12.0)
+                    omit_w = float(s.get("omit_weight", 1.0))
+                    stab += omit_w * 2.0 * fit._hinge(omit_av_dw, 14.0, 35.0, 8.0)
+                    stab += omit_w * 4.0 * fit._hinge(omit_app_dw, None, 5.0, 2.0)
+                    stab += omit_w * 2.0 * fit._hinge(sugA_av_dw, 50.0, None, 15.0)
+                    stab += omit_w * 3.0 * fit._hinge(sugA_av_dw - omit_av_dw, 35.0, None, 12.0)
             for arm in ARMS:
                 if s.get("live_plasticity"):
                     pl.km[:] = km0
@@ -755,41 +834,66 @@ def _evaluate(
                 else:
                     baked = _bake_km(net, kc_idx, mbon_idx, s["km_table"][seed, arm])
                     baked_ab = baked_ba = baked
-                sq_dur = 2000 if detail else (1200 if s.get("tri_lr_target") else 2000)
-                sq_set = 500 if detail else (300 if s.get("tri_lr_target") else 500)
+                sq_dur = 3000 if detail else 2000
+                sq_set = 1000 if detail else 500
+                use_split = bool(s.get("split_orders")) and not s.get("live_plasticity") and detail
                 for oname, oids, olr in (("A", s["odor_a"], s["odor_a_lr"]), ("B", s["odor_b"], s["odor_b_lr"])):
-                    vals[arm, oname] = _indexed_probe(
-                        baked, seed, bg_hz_arr, bg_mv, oids, olr, probe_groups, ref_p,
-                        lr_asym=False, duration_ms=sq_dur, settle_ms=sq_set,
-                    )
+                    if use_split:
+                        sq_ab = _indexed_probe(
+                            baked_ab, seed, bg_hz_arr, bg_mv, oids, olr, probe_groups, ref_p,
+                            lr_asym=False, duration_ms=sq_dur, settle_ms=sq_set,
+                        )
+                        sq_ba = _indexed_probe(
+                            baked_ba, seed, bg_hz_arr, bg_mv, oids, olr, probe_groups, ref_p,
+                            lr_asym=False, duration_ms=sq_dur, settle_ms=sq_set,
+                        )
+                        vals[arm, oname] = {k: 0.5 * (sq_ab[k] + sq_ba[k]) for k in sq_ab}
+                    else:
+                        vals[arm, oname] = _indexed_probe(
+                            baked, seed, bg_hz_arr, bg_mv, oids, olr, probe_groups, ref_p,
+                            lr_asym=False, duration_ms=sq_dur, settle_ms=sq_set,
+                        )
                     pdm_floor_vals.append(vals[arm, oname]["PDM-DN"])
+                    if use_split:
+                        sqlr_ab = _indexed_probe(
+                            baked_ab, seed, bg_hz_arr, bg_mv, oids, olr, probe_groups, ref_p,
+                            lr_asym=True, duration_ms=sq_dur, settle_ms=sq_set,
+                        )
+                        sqlr_ba = _indexed_probe(
+                            baked_ba, seed, bg_hz_arr, bg_mv, oids, olr, probe_groups, ref_p,
+                            lr_asym=True, duration_ms=sq_dur, settle_ms=sq_set,
+                        )
+                        vals_sqlr[arm, oname] = {k: 0.5 * (sqlr_ab[k] + sqlr_ba[k]) for k in sqlr_ab}
+                    else:
+                        vals_sqlr[arm, oname] = _indexed_probe(
+                            baked, seed, bg_hz_arr, bg_mv, oids, olr, probe_groups, ref_p,
+                            lr_asym=True, duration_ms=sq_dur, settle_ms=sq_set,
+                        )
                     if s.get("tri_lr_target"):
-                        if s.get("split_orders"):
+                        if use_split:
                             p_ab = _indexed_probe(
                                 baked_ab, seed, bg_hz_arr, bg_mv, oids, olr, probe_groups, ref_p,
                                 tri_lr=True,
-                                tri_transducer_hz=float(s.get("tri_transducer_hz", 64000.0)),
-                                tri_inhibition_scale=float(s.get("tri_inhibition_scale", 0.012)),
+                                tri_transducer_hz=float(s.get("tri_transducer_hz", 48000.0)),
+                                tri_inhibition_scale=float(s.get("tri_inhibition_scale", 0.05)),
                             )
                             p_ba = _indexed_probe(
                                 baked_ba, seed, bg_hz_arr, bg_mv, oids, olr, probe_groups, ref_p,
                                 tri_lr=True,
-                                tri_transducer_hz=float(s.get("tri_transducer_hz", 64000.0)),
-                                tri_inhibition_scale=float(s.get("tri_inhibition_scale", 0.012)),
+                                tri_transducer_hz=float(s.get("tri_transducer_hz", 48000.0)),
+                                tri_inhibition_scale=float(s.get("tri_inhibition_scale", 0.05)),
                             )
                             vals_lr[arm, oname] = {k: 0.5 * (p_ab[k] + p_ba[k]) for k in p_ab}
                         else:
                             vals_lr[arm, oname] = _indexed_probe(
                                 baked, seed, bg_hz_arr, bg_mv, oids, olr, probe_groups, ref_p,
                                 tri_lr=True,
-                                tri_transducer_hz=float(s.get("tri_transducer_hz", 64000.0)),
-                                tri_inhibition_scale=float(s.get("tri_inhibition_scale", 0.012)),
+                                tri_transducer_hz=float(s.get("tri_transducer_hz", 48000.0)),
+                                tri_inhibition_scale=float(s.get("tri_inhibition_scale", 0.05)),
                             )
                         tri_pdm_floor_vals.append(vals_lr[arm, oname]["PDM-DN"])
                     else:
-                        vals_lr[arm, oname] = _indexed_probe(
-                            baked, seed, bg_hz_arr, bg_mv, oids, olr, probe_groups, ref_p, lr_asym=True
-                        )
+                        vals_lr[arm, oname] = vals_sqlr[arm, oname]
             stab += 2.0 * sum(fit._hinge(pv, pdm_floor, None, 1.5) for pv in pdm_floor_vals) / len(pdm_floor_vals)
             if tri_pdm_floor_vals:
                 stab += 2.5 * sum(fit._hinge(pv, tri_pdm_floor, None, 1.5) for pv in tri_pdm_floor_vals) / len(tri_pdm_floor_vals)
@@ -801,6 +905,10 @@ def _evaluate(
                 ) / len(vals)
             # Preserve chemotactic suppression: odor A PDM-DN below resting baseline
             stab += fit._hinge(vals["sugarA", "A"]["PDM-DN"] - pdm_ref, None, -0.5, 1.0)
+            # Guard DAN firing during odor probes so km_refresh stays stable
+            stab += 6.0 * fit._hinge(vals["sugarA", "A"]["dan"], None, 4.5, 1.5)
+            stab += 6.0 * fit._hinge(vals["sugarA", "B"]["dan"], None, 7.5, 2.0)
+            stab += 6.0 * fit._hinge(vals["sugarA", "B"]["pun_dan"], None, 3.0, 1.0)
             total_stab += stab
 
             # 4 contrasts: (rewA, rewB, punA, punB)
@@ -816,7 +924,11 @@ def _evaluate(
             val_4c[si, ci] = sgn * (vals[a1, oname]["valence"] - vals[a2, oname]["valence"])
             tri_val_4c[si, ci] = sgn * (vals_lr[a1, oname]["valence"] - vals_lr[a2, oname]["valence"])
             fwd_4c[si, ci] = sgn * (vals[a1, oname]["forward"] - vals[a2, oname]["forward"])
-            lr_4c[si, ci] = sgn * (vals_lr[a1, oname]["steer_LR"] - vals_lr[a2, oname]["steer_LR"])
+            if s.get("proxy_mode"):
+                lr_4c[si, ci] = sgn * (vals_lr[a1, oname]["steer_LR"] - vals_lr[a2, oname]["steer_LR"])
+            else:
+                lr_4c[si, ci] = sgn * (vals_sqlr[a1, oname]["steer_LR"] - vals_sqlr[a2, oname]["steer_LR"])
+                tri_lr_4c[si, ci] = sgn * (vals_lr[a1, oname]["steer_LR"] - vals_lr[a2, oname]["steer_LR"])
 
         row_d = {
             "seed": seed,
@@ -834,6 +946,7 @@ def _evaluate(
         if s.get("tri_lr_target"):
             row_d["tri_pdm_4c"] = np.round(tri_pdm_4c[si], 3).tolist()
             row_d["tri_valence_4c"] = np.round(tri_val_4c[si], 3).tolist()
+            row_d["tri_steer_4c"] = np.round(tri_lr_4c[si], 3).tolist()
             if tri_pdm_floor_vals:
                 row_d["tri_pdm_min_hz"] = round(float(min(tri_pdm_floor_vals)), 3)
                 row_d["tri_pdm_mean_hz"] = round(float(np.mean(tri_pdm_floor_vals)), 3)
@@ -855,18 +968,28 @@ def _evaluate(
         val_loss = float(np.mean(np.maximum(0.0, 0.80 - val_4c) ** 2))
         w_pdm = float(s.get("w_pdm", 5.0))
         w_lr = float(s.get("w_lr", 2.5))
+        w_val = float(s.get("w_val", 1.0))
+        rew_a_w = float(s.get("rew_a_weight", 1.0))
+        joint_w = float(s.get("joint_weight", 0.0))
+        if rew_a_w != 1.0:
+            pdm_loss += float(0.4 * (rew_a_w - 1.0) * np.mean(np.maximum(0.0, 0.80 + pdm_4c[:, 0]) ** 2))
+            lr_loss += float(0.6 * (rew_a_w - 1.0) * np.mean(np.maximum(0.0, 0.20 - lr_4c[:, 0]) ** 2) * 16.0)
+            val_loss += float(0.4 * (rew_a_w - 1.0) * np.mean(np.maximum(0.0, 0.80 - val_4c[:, 0]) ** 2))
+        if joint_w > 0.0:
+            pdm_loss += joint_w * float(np.mean(np.maximum(0.0, 0.30 + np.max(pdm_4c, axis=1)) ** 2))
+            lr_loss += joint_w * float(np.mean(np.maximum(0.0, 0.08 - np.min(lr_4c, axis=1)) ** 2) * 25.0)
     else:
         sq_pdm_loss = float(
-            np.mean(np.maximum(0.0, 0.60 + pdm_4c) ** 2)
-            + 0.75 * np.mean(np.maximum(0.0, 0.25 + pdm_4c) ** 2)
-            + 0.75 * np.max(np.maximum(0.0, 0.25 + pdm_4c) ** 2)
+            np.mean(np.maximum(0.0, 1.50 + pdm_4c) ** 2)
+            + 0.75 * np.mean(np.maximum(0.0, 0.60 + pdm_4c) ** 2)
+            + 0.75 * np.max(np.maximum(0.0, 0.60 + pdm_4c) ** 2)
         )
         if s.get("tri_lr_target"):
             tri_pdm_loss = float(
-                np.mean(np.maximum(0.0, 0.55 + tri_pdm_4c) ** 2)
-                + 0.85 * np.mean(np.maximum(0.0, 0.20 + tri_pdm_4c) ** 2)
-                + 0.85 * np.max(np.maximum(0.0, 0.20 + tri_pdm_4c) ** 2)
-                + 0.60 * np.mean(np.maximum(0.0, 0.35 + tri_pdm_4c[:, :2]) ** 2)
+                np.mean(np.maximum(0.0, 1.30 + tri_pdm_4c) ** 2)
+                + 0.85 * np.mean(np.maximum(0.0, 0.50 + tri_pdm_4c) ** 2)
+                + 0.85 * np.max(np.maximum(0.0, 0.50 + tri_pdm_4c) ** 2)
+                + 0.60 * np.mean(np.maximum(0.0, 0.70 + tri_pdm_4c[:, :2]) ** 2)
             )
             pdm_loss = 0.4 * sq_pdm_loss + 1.0 * tri_pdm_loss
             val_loss = float(
@@ -876,13 +999,39 @@ def _evaluate(
         else:
             pdm_loss = sq_pdm_loss
             val_loss = float(np.mean(np.maximum(0.0, 0.80 - val_4c) ** 2))
-        lr_loss = float(
-            np.mean(np.maximum(0.0, 0.12 - lr_4c) ** 2) * 16.0
-            + 0.5 * np.max(np.maximum(0.0, 0.08 - lr_4c) ** 2) * 16.0
+        sq_lr_loss = float(
+            np.mean(np.maximum(0.0, 0.22 - lr_4c) ** 2) * 16.0
+            + 0.5 * np.max(np.maximum(0.0, 0.10 - lr_4c) ** 2) * 16.0
         )
+        if s.get("tri_lr_target"):
+            tri_lr_loss = float(
+                np.mean(np.maximum(0.0, 0.22 - tri_lr_4c) ** 2) * 16.0
+                + 0.5 * np.max(np.maximum(0.0, 0.10 - tri_lr_4c) ** 2) * 16.0
+            )
+            lr_loss = 0.5 * sq_lr_loss + 0.5 * tri_lr_loss
+        else:
+            lr_loss = sq_lr_loss
         fwd_loss = float(np.mean(np.maximum(0.0, 0.10 - fwd_4c) ** 2) * 10.0)
         w_pdm = float(s.get("w_pdm", 4.0))
         w_lr = float(s.get("w_lr", 1.5))
+        w_val = float(s.get("w_val", 1.0))
+        rew_a_w = float(s.get("rew_a_weight", 1.0))
+        joint_w = float(s.get("joint_weight", 0.0))
+        if rew_a_w != 1.0:
+            pdm_loss += float(0.25 * (rew_a_w - 1.0) * np.mean(np.maximum(0.0, 0.75 + pdm_4c[:, 0]) ** 2))
+            val_loss += float(0.5 * (rew_a_w - 1.0) * np.mean(np.maximum(0.0, 0.80 - val_4c[:, 0]) ** 2))
+            lr_loss += float(0.5 * (rew_a_w - 1.0) * np.mean(np.maximum(0.0, 0.20 - lr_4c[:, 0]) ** 2) * 16.0)
+            if s.get("tri_lr_target"):
+                pdm_loss += float(0.4 * (rew_a_w - 1.0) * np.mean(np.maximum(0.0, 0.65 + tri_pdm_4c[:, 0]) ** 2))
+                val_loss += float(0.3 * (rew_a_w - 1.0) * np.mean(np.maximum(0.0, 1.20 - tri_val_4c[:, 0]) ** 2))
+                lr_loss += float(0.5 * (rew_a_w - 1.0) * np.mean(np.maximum(0.0, 0.20 - tri_lr_4c[:, 0]) ** 2) * 16.0)
+        if joint_w > 0.0:
+            pdm_loss += joint_w * float(np.mean(np.maximum(0.0, 0.50 + np.max(pdm_4c, axis=1)) ** 2))
+            lr_loss += joint_w * float(np.mean(np.maximum(0.0, 0.10 - np.min(lr_4c, axis=1)) ** 2) * 25.0)
+            val_loss += joint_w * float(np.mean(np.maximum(0.0, 0.30 - np.min(val_4c, axis=1)) ** 2))
+            if s.get("tri_lr_target"):
+                pdm_loss += joint_w * float(np.mean(np.maximum(0.0, 0.45 + np.max(tri_pdm_4c, axis=1)) ** 2))
+                lr_loss += joint_w * float(np.mean(np.maximum(0.0, 0.10 - np.min(tri_lr_4c, axis=1)) ** 2) * 25.0)
 
     x_anchor = s.get("x_init_scale")
     reg_term = 0.0
@@ -893,30 +1042,37 @@ def _evaluate(
             + 50.0 * np.sum(np.maximum(0.0, -0.15 - dx) ** 2)
             + 20.0 * np.sum(np.maximum(0.0, dx - 0.55) ** 2)
         )
+    mbon_floor = s.get("mbon_floor")
+    if mbon_floor is not None:
+        mbon_i = next(i for i, (nm, _) in enumerate(fit.CLASSES) if nm == "MBON")
+        mbon_s = float(np.exp(x[mbon_i]))
+        if mbon_s < float(mbon_floor):
+            diff_m = float(mbon_floor) - mbon_s
+            reg_term += 2000.0 * (diff_m ** 2) + 50.0 * diff_m + 25.0
     lr_bias_w = float(s.get("lr_bias_penalty", 0.0))
     lr_bias_term = 0.0
     if lr_bias_w > 0.0 and lr_refs:
         lr_bias_term += lr_bias_w * fit._hinge(abs(float(np.mean(lr_refs))), None, 0.05, 0.06)
         if bilat_lrs:
             lr_bias_term += 0.75 * lr_bias_w * fit._hinge(abs(float(np.mean(bilat_lrs))), None, 0.05, 0.06)
-    total = total_stab / len(seeds) + w_pdm * pdm_loss + w_lr * lr_loss + 0.5 * fwd_loss + 1.0 * val_loss + reg_term + lr_bias_term
+    total = total_stab / len(seeds) + w_pdm * pdm_loss + w_lr * lr_loss + 0.5 * fwd_loss + w_val * val_loss + reg_term + lr_bias_term
     return (total, rows) if detail else total
 
 
 _R_STATE: dict[str, Any] = {}
 
 
-def _rate_init(W_om, W_av, W_ap, E6, signs_seeds, g_global, pdm_i, mdn_i, stL, stR, w_pdm, w_lr):
+def _rate_init(W_om, W_av, W_ap, E6, signs_seeds, g_global, pdm_i, mdn_i, stL, stR, dan_i, pun_i, w_pdm, w_lr):
     _R_STATE.update(
         W_om=W_om, W_av=W_av, W_ap=W_ap, E6=E6, signs_seeds=signs_seeds, g_global=g_global,
-        pdm_i=pdm_i, mdn_i=mdn_i, stL=stL, stR=stR, w_pdm=w_pdm, w_lr=w_lr,
+        pdm_i=pdm_i, mdn_i=mdn_i, stL=stL, stR=stR, dan_i=dan_i, pun_i=pun_i, w_pdm=w_pdm, w_lr=w_lr,
     )
 
 
 def _rate_obj_one(sg_vec: np.ndarray) -> float:
     W_om, W_av, W_ap = _R_STATE["W_om"], _R_STATE["W_av"], _R_STATE["W_ap"]
     E6 = _R_STATE["E6"]
-    pdm_i, mdn_i, stL, stR = _R_STATE["pdm_i"], _R_STATE["mdn_i"], _R_STATE["stL"], _R_STATE["stR"]
+    pdm_i, mdn_i, stL, stR, dan_i, pun_i = _R_STATE["pdm_i"], _R_STATE["mdn_i"], _R_STATE["stL"], _R_STATE["stR"], _R_STATE["dan_i"], _R_STATE["pun_i"]
     g_global = _R_STATE["g_global"]
     w_pdm, w_lr = _R_STATE["w_pdm"], _R_STATE["w_lr"]
     n_tot = E6.shape[0]
@@ -957,17 +1113,22 @@ def _rate_obj_one(sg_vec: np.ndarray) -> float:
             s_A - float(R_ap[stL, 2].mean() - R_ap[stR, 2].mean()),
             s_B - float(R_ap[stL, 3].mean() - R_ap[stR, 3].mean()),
         )
-        lp = sum(max(0.0, 1.2 + v) ** 2 for v in pdm4) + 2.0 * max(0.0, 0.4 + max(pdm4)) ** 2
-        ls = sum(max(0.0, 0.25 - v) ** 2 for v in lr4) * 16.0 + 16.0 * max(0.0, 0.05 - min(lr4)) ** 2
+        lp = sum(max(0.0, 1.2 + v) ** 2 for v in pdm4) + 2.0 * max(0.0, 0.5 + max(pdm4)) ** 2 + 2.0 * max(0.0, 0.8 + pdm4[0]) ** 2
+        ls = sum(max(0.0, 0.25 - v) ** 2 for v in lr4) * 16.0 + 16.0 * max(0.0, 0.08 - min(lr4)) ** 2 + 16.0 * max(0.0, 0.15 - lr4[0]) ** 2
         lb = (
-            max(0.0, 3.0 - p_A) ** 2
-            + max(0.0, 3.0 - p_B) ** 2
+            max(0.0, 4.5 - p_A) ** 2
+            + max(0.0, 4.5 - p_B) ** 2
             + max(0.0, p_A - p_rest + 1.0) ** 2
             + max(0.0, p_B - p_rest + 1.0) ** 2
             + max(0.0, p_rest - 24.0) ** 2
-            + max(0.0, 6.0 - p_rest) ** 2
+            + max(0.0, 8.0 - p_rest) ** 2
             + 0.5 * max(0.0, 5.0 - mdn_t) ** 2
             + 0.5 * max(0.0, mdn_o - 2.0) ** 2
+            + 4.0 * max(0.0, float(R_om[dan_i, 1].mean()) - 7.6) ** 2
+            + 4.0 * max(0.0, float(R_om[dan_i, 2].mean()) - 8.5) ** 2
+            + 4.0 * max(0.0, float(R_om[pun_i, 1].mean()) - 3.5) ** 2
+            + 4.0 * max(0.0, float(R_om[pun_i, 2].mean()) - 4.0) ** 2
+            + 8.0 * (float(R_om[stL, 0].mean() - R_om[stR, 0].mean()) ** 2)
         )
         tot += w_pdm * lp + w_lr * ls + lb
     return tot / len(_R_STATE["signs_seeds"])
@@ -1046,7 +1207,7 @@ def _rate_model_restarts(
     g_global = [np.array([int(free_idx[m - n_scale]) for m in members], dtype=np.int64) for members in sign_dim_groups]
     sg0 = np.array([1 if x0[m[0]] >= 0 else -1 for m in sign_dim_groups], dtype=np.int8)
     init_a = (
-        W_T_omit, W_T_av, W_T_ap, E6, signs_seeds, g_global, pdm_i, mdn_i, stL, stR,
+        W_T_omit, W_T_av, W_T_ap, E6, signs_seeds, g_global, pdm_i, mdn_i, stL, stR, state["dan"], state["punish"],
         float(state.get("w_pdm", 1.0)), float(state.get("w_lr", 0.5)),
     )
     with ProcessPoolExecutor(max_workers=workers, initializer=_rate_init, initargs=init_a) as pool:
@@ -1077,6 +1238,11 @@ def _eval_full(x: np.ndarray) -> float:
 
 def _eval_free(z: np.ndarray) -> float:
     return _evaluate(fit.expand(_STATE["x_fixed"], z, _STATE["dim_groups"], _STATE["free_dims"]))
+
+
+def _eval_cma(args_t: tuple[np.ndarray, np.ndarray]) -> float:
+    base_x, z = args_t
+    return _evaluate(fit.expand(base_x, z, _STATE["cma_dim_groups"], _STATE["cma_free_dims"]))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1121,12 +1287,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--tri-pdm-floor", type=float, default=None, help="minimum PDM-DN rate during tri_lr probes (Hz; defaults to --pdm-floor)")
     parser.add_argument("--lr-bias-penalty", type=float, default=0.0, help="weight on |lr_ref| and bilateral |steer_LR| baseline symmetry hinges")
     parser.add_argument("--tri-lr-target", action="store_true", help="target tri_lr PDM-DN < 0 & steer_LR > 0 using OrnTransducer")
-    parser.add_argument("--tri-transducer-hz", type=float, default=64000.0)
-    parser.add_argument("--tri-inhibition-scale", type=float, default=0.012)
+    parser.add_argument("--tri-transducer-hz", type=float, default=48000.0)
+    parser.add_argument("--tri-inhibition-scale", type=float, default=0.05)
     parser.add_argument("--km-refresh-iters", type=int, default=1, help="outer km_table refresh iterations")
     parser.add_argument("--protect-mdn-relays", action="store_true", help="keep DALcm12 v ap 14_L/R & IK; Loopy_L/R frozen at +1")
     parser.add_argument("--protect-pdm-anchors", action="store_true", help="keep BR;L/R=+1, Pair1_down pvl09=+1, MJ:LNM_downstream4=+1, LH bilateral axon 3=-1 frozen")
     parser.add_argument("--allow-fb-thaw", action="store_true", help="allow thawing MB_FB_FF relay signs (default: keep MB_FB_FF frozen)")
+    parser.add_argument("--freeze-dan-fb", action="store_true", help="keep relays with >=3 contacts onto DAN or >=1 onto KC frozen during sign opt so km_table stays stable")
+    parser.add_argument("--allow-cm4-thaw", action="store_true", help="allow thawing the 4 fast_sign=None CM4 2-hop k1->PDM-DN relays as L/R pairs")
+    parser.add_argument("--cma-scales-only", action="store_true", help="restrict CMA-ES to continuous non-frozen class scales only (signs tuned by coord/polish)")
+    parser.add_argument("--mbon-floor", type=float, default=None, help="minimum MBON presynaptic scale (e.g. 1.60)")
+    parser.add_argument("--w-val", type=float, default=1.0, help="weight on valence loss")
+    parser.add_argument("--rew-a-weight", type=float, default=1.0, help="extra weight on rewA contrast (index 0)")
+    parser.add_argument("--joint-weight", type=float, default=0.0, help="per-seed worst-contrast joint hinge weight")
+    parser.add_argument("--omit-weight", type=float, default=1.0, help="weight on check_omit hinges")
     parser.add_argument("--split-orders", action="store_true", help="probe separate AB and BA baked networks for tri_lr instead of (AB+BA)/2 km_avg")
     args = parser.parse_args(argv)
 
@@ -1141,7 +1315,7 @@ def main(argv: list[str] | None = None) -> int:
         shuffle = {"mode": mode, "seed": int(seed)}
 
     free_skids, thaw_set = _collect_free_skids(
-        args.init, args.pdm_relays, args.steer_relays, shuffle, args.include_unknown_mbons, args.allow_fb_thaw, args.symmetrize_downstream, args.symmetrize_all_homologs, args.protect_pdm_anchors
+        args.init, args.pdm_relays, args.steer_relays, shuffle, args.include_unknown_mbons, args.allow_fb_thaw, args.symmetrize_downstream, args.symmetrize_all_homologs, args.protect_pdm_anchors, args.allow_cm4_thaw
     )
     if args.protect_mdn_relays:
         for psk in MDN_RELAY_SIGNS:
@@ -1170,6 +1344,9 @@ def main(argv: list[str] | None = None) -> int:
     x0[cls_idx_map["LHN"]] += np.log(args.lhn_mult)
     x0[cls_idx_map["other"]] += np.log(args.other_mult)
     x0[cls_idx_map["dSEZ"]] += np.log(args.dsez_mult)
+    mbon_cls_i = cls_idx_map["MBON"]
+    if args.mbon_floor is not None:
+        x0[mbon_cls_i] = max(float(x0[mbon_cls_i]), float(np.log(args.mbon_floor)))
     x_init_scale = np.array(x0[:n_scale], dtype=float)
     state["x_init_scale"] = x_init_scale
     state["live_plasticity"] = bool(args.live_plasticity)
@@ -1178,6 +1355,10 @@ def main(argv: list[str] | None = None) -> int:
     state["proxy_ms"] = int(args.proxy_ms)
     state["w_pdm"] = float(args.w_pdm)
     state["w_lr"] = float(args.w_lr)
+    state["w_val"] = float(args.w_val)
+    state["rew_a_weight"] = float(args.rew_a_weight)
+    state["joint_weight"] = float(args.joint_weight)
+    state["omit_weight"] = float(args.omit_weight)
     state["eta"] = float(args.eta)
     state["da_threshold"] = float(args.da_threshold)
     state["check_omit"] = bool(args.check_omit)
@@ -1188,6 +1369,7 @@ def main(argv: list[str] | None = None) -> int:
     state["tri_transducer_hz"] = float(args.tri_transducer_hz)
     state["tri_inhibition_scale"] = float(args.tri_inhibition_scale)
     state["split_orders"] = bool(args.split_orders)
+    state["mbon_floor"] = None if args.mbon_floor is None else float(args.mbon_floor)
 
     init_signs = init.get("fitted_free_signs", {})
     init_x_map = dict(zip(init_signs.keys(), init["best_x"][n_scale:]))
@@ -1245,16 +1427,37 @@ def main(argv: list[str] | None = None) -> int:
             x0[n_scale + i] = float(sym_map[sk] if args.symmetrize_all_homologs else init_x_map.get(sk, sym_map[sk]))
             fixed_mask[n_scale + i] = True
 
+    if args.freeze_dan_fb:
+        contacts = state["base"].contacts
+        dan_set = state["dan"]
+        kc_set = state["kc_all"]
+        for g in all_groups:
+            if any(
+                int(contacts[state["free_idx"][idx], dan_set].sum()) >= 3
+                or int(contacts[state["free_idx"][idx], kc_set].sum()) >= 1
+                for idx in g
+            ):
+                for idx in g:
+                    fixed_mask[n_scale + idx] = True
+
     free_dims = np.flatnonzero(~fixed_mask)
     free_sign_dims = [int(d) for d in free_dims if d >= n_scale]
     groups = _pair_groups_clean([state["free_skids"][d - n_scale] for d in free_sign_dims], compiled_names)
-    dim_groups = [[int(d)] for d in free_dims if d < n_scale]
+    scale_dim_groups = [[int(d)] for d in free_dims if d < n_scale]
+    dim_groups = list(scale_dim_groups)
     sign_dim_groups = []
     for g in groups:
         members = [free_sign_dims[i] for i in g]
         x0[members] = float(np.mean(x0[members]))
         dim_groups.append(members)
         sign_dim_groups.append(members)
+
+    if args.cma_scales_only:
+        cma_dim_groups = scale_dim_groups
+        cma_free_dims = np.array([g[0] for g in scale_dim_groups], dtype=np.int64)
+    else:
+        cma_dim_groups = dim_groups
+        cma_free_dims = free_dims
 
     if args.live_plasticity or args.proxy_mode:
         km_table = None
@@ -1269,7 +1472,7 @@ def main(argv: list[str] | None = None) -> int:
 
     print(
         f"m4_brain_fit: total_free_skids={len(state['free_skids'])}, free_dims={len(free_dims)}, "
-        f"tied_cma_dims={len(dim_groups)} (sign_groups={len(sign_dim_groups)}), shuffle={shuffle}",
+        f"tied_cma_dims={len(cma_dim_groups)} (sign_groups={len(sign_dim_groups)}, cma_scales_only={args.cma_scales_only}), shuffle={shuffle}",
         flush=True,
     )
 
@@ -1306,7 +1509,14 @@ def main(argv: list[str] | None = None) -> int:
         x0,
         free_dims,
         dim_groups,
+        cma_free_dims,
+        cma_dim_groups,
         x_init_scale,
+        args.mbon_floor,
+        args.w_val,
+        args.rew_a_weight,
+        args.joint_weight,
+        args.omit_weight,
     )
     history = []
     r_init_cands: list[np.ndarray] = []
@@ -1323,32 +1533,55 @@ def main(argv: list[str] | None = None) -> int:
             r_init_cands.append(rc)
 
     n_km_iters = max(1, int(args.km_refresh_iters)) if (not args.live_plasticity and not args.proxy_mode) else 1
+    best_synced_x = cur_x.copy()
+    best_synced_loss = cur_loss
+    best_synced_km = km_table
+    best = cur_x.copy()
+    best_loss = cur_loss
+
+    def _refresh_km_for(x_vec: np.ndarray, tag: str) -> tuple[Any, float]:
+        t_ref = time.time()
+        sign_ov = {sk: int(1 if x_vec[n_scale + i] >= 0 else -1) for i, sk in enumerate(state["free_skids"])}
+        print(f"Refreshing km_table ({tag})...", flush=True)
+        new_km = _precompute_km(
+            args.init, shuffle, args.eta, args.da_threshold, bg_hz, bg_mv, args.pdm_gain,
+            np.array(x_vec[:n_scale], dtype=float), sign_ov, split_orders=args.split_orders,
+        )
+        state["km_table"] = new_km
+        synced_loss = float(_evaluate(x_vec, TRAIN_SEEDS, "left", state, detail=False))
+        print(f"Refreshed km_table in {time.time() - t_ref:.1f}s, synced_loss={synced_loss:.4f}", flush=True)
+        return new_km, synced_loss
+
+    base_g, rem_g = divmod(max(0, int(args.generations)), n_km_iters)
+    gen_offset = 0
     for km_iter in range(n_km_iters):
         if km_iter > 0:
-            t_ref = time.time()
-            sign_ov = {sk: int(1 if cur_x[n_scale + i] >= 0 else -1) for i, sk in enumerate(state["free_skids"])}
-            print(f"Refreshing km_table (iter {km_iter}/{n_km_iters - 1})...", flush=True)
-            km_table = _precompute_km(
-                args.init, shuffle, args.eta, args.da_threshold, bg_hz, bg_mv, args.pdm_gain,
-                np.array(cur_x[:n_scale], dtype=float), sign_ov, split_orders=args.split_orders,
-            )
-            state["km_table"] = km_table
+            km_table, cur_loss = _refresh_km_for(cur_x, f"iter {km_iter}/{n_km_iters - 1}")
             initargs = (
                 free_skids, shuffle, bg_hz, bg_mv, orn_bg_hz, args.pdm_gain, km_table,
                 args.live_plasticity, args.proxy_mode, args.proxy_factor, args.proxy_ms,
                 args.w_pdm, args.w_lr, args.eta, args.da_threshold, args.check_omit, args.pdm_floor, args.tri_pdm_floor, args.lr_bias_penalty,
                 args.tri_lr_target, args.tri_transducer_hz, args.tri_inhibition_scale, args.split_orders,
-                x0, free_dims, dim_groups, x_init_scale,
+                x0, free_dims, dim_groups, cma_free_dims, cma_dim_groups, x_init_scale, args.mbon_floor,
+                args.w_val, args.rew_a_weight, args.joint_weight, args.omit_weight,
             )
-            cur_loss = float(_evaluate(cur_x, TRAIN_SEEDS, "left", state, detail=False))
-            print(f"Refreshed km_table in {time.time() - t_ref:.1f}s, refreshed loss={cur_loss:.4f}", flush=True)
+            if cur_loss < best_synced_loss:
+                best_synced_x = cur_x.copy()
+                best_synced_loss = cur_loss
+                best_synced_km = km_table
 
         with ProcessPoolExecutor(max_workers=args.workers, initializer=_init_worker, initargs=initargs) as pool:
             if km_iter == 0 and r_init_cands:
                 if args.use_rate_best and args.rate_restarts > 0:
-                    cur_x = r_init_cands[0]
-                    cur_loss = float(list(pool.map(_eval_full, [cur_x]))[0])
-                    print(f"Selected best rate-model winner directly: spiking_loss={cur_loss:.4f}", flush=True)
+                    top_r = r_init_cands[:4]
+                    r_losses = list(pool.map(_eval_full, top_r))
+                    r_best = int(np.argmin(r_losses))
+                    if float(r_losses[r_best]) < cur_loss:
+                        cur_x = top_r[r_best]
+                        cur_loss = float(r_losses[r_best])
+                        print(f"Selected best rate-model winner from top {len(top_r)}: spiking_loss={cur_loss:.4f}", flush=True)
+                    else:
+                        print(f"Kept init over rate-model winners (best rate spiking_loss={float(r_losses[r_best]):.4f} >= {cur_loss:.4f})", flush=True)
                 else:
                     r_losses = list(pool.map(_eval_full, r_init_cands))
                     r_best = int(np.argmin(r_losses))
@@ -1389,41 +1622,54 @@ def main(argv: list[str] | None = None) -> int:
                 if improved == 0:
                     break
 
-            if km_iter == n_km_iters - 1:
-                if args.generations > 0:
-                    mean0 = np.array([cur_x[g[0]] for g in dim_groups], dtype=float)
-                    es = CMAES(mean=mean0, sigma=args.sigma, seed=0)
-                    for gen in range(args.generations):
-                        xs = es.ask()
-                        losses = np.array(list(pool.map(_eval_free, xs)))
-                        es.tell(xs, losses)
-                        history.append(
-                            {
-                                "generation": gen,
-                                "best": round(float(losses.min()), 4),
-                                "median": round(float(np.median(losses)), 4),
-                                "sigma": round(es.sigma, 4),
-                            }
-                        )
-                        print(json.dumps(history[-1] | {"elapsed_s": round(time.time() - started)}), flush=True)
-
-                    cand = fit.expand(x0, es.best_x, dim_groups, free_dims)
-                    cand_loss = float(es.best_f)
-                    best = cand if cand_loss <= cur_loss else cur_x
-                    best_loss = min(cand_loss, cur_loss)
-                    _, best_rows = _evaluate(best, TRAIN_SEEDS, "left", state, detail=True)
-                    val_j = sum(all(v > 0 for v in r["sq150_valence_4c"]) for r in best_rows)
-                    pdm_j = sum(all(v < 0 for v in r["sq150_pdm_4c"]) for r in best_rows)
-                    lr_j = sum(all(v > 0 for v in r["sqLR_steer_4c"]) for r in best_rows)
-                    print(
-                        f"Post-CMAES: cand_loss={cand_loss:.4f} vs cur_loss={cur_loss:.4f} -> selected_loss={best_loss:.4f}, "
-                        f"val={val_j}/6 pdm-={pdm_j}/6 lr+={lr_j}/6",
-                        flush=True,
+            gens_this = base_g + (1 if km_iter < rem_g else 0)
+            if gens_this > 0 and cma_dim_groups:
+                cma_base = cur_x.copy()
+                mean0 = np.array([cma_base[g[0]] for g in cma_dim_groups], dtype=float)
+                sigma_this = max(0.12, float(args.sigma) * (0.75 ** km_iter))
+                es = CMAES(mean=mean0, sigma=sigma_this, seed=km_iter)
+                mbon_cma_col = next((ci for ci, g in enumerate(cma_dim_groups) if g[0] == mbon_cls_i), None)
+                mbon_log_floor = float(np.log(args.mbon_floor)) if args.mbon_floor is not None else None
+                for _ in range(gens_this):
+                    xs = es.ask()
+                    if mbon_cma_col is not None and mbon_log_floor is not None:
+                        xs = [np.array(z, dtype=float) for z in xs]
+                        for z in xs:
+                            if z[mbon_cma_col] < mbon_log_floor:
+                                z[mbon_cma_col] = mbon_log_floor
+                    losses = np.array(list(pool.map(_eval_cma, [(cma_base, z) for z in xs])))
+                    es.tell(xs, losses)
+                    history.append(
+                        {
+                            "generation": gen_offset,
+                            "km_iter": km_iter,
+                            "best": round(float(losses.min()), 4),
+                            "median": round(float(np.median(losses)), 4),
+                            "sigma": round(es.sigma, 4),
+                        }
                     )
-                else:
-                    best = cur_x
-                    best_loss = cur_loss
+                    gen_offset += 1
+                    print(json.dumps(history[-1] | {"elapsed_s": round(time.time() - started)}), flush=True)
 
+                cand = fit.expand(cma_base, es.best_x, cma_dim_groups, cma_free_dims)
+                if mbon_log_floor is not None and cand[mbon_cls_i] < mbon_log_floor:
+                    cand[mbon_cls_i] = mbon_log_floor
+                cand_loss = float(es.best_f)
+                cur_x = cand if cand_loss <= cur_loss else cur_x
+                cur_loss = min(cand_loss, cur_loss)
+                _, best_rows = _evaluate(cur_x, TRAIN_SEEDS, "left", state, detail=True)
+                val_j = sum(all(v > 0 for v in r["sq150_valence_4c"]) for r in best_rows)
+                pdm_j = sum(all(v < 0 for v in r["sq150_pdm_4c"]) for r in best_rows)
+                lr_j = sum(all(v > 0 for v in r["sqLR_steer_4c"]) for r in best_rows)
+                print(
+                    f"Iter {km_iter} Post-CMAES: cand_loss={cand_loss:.4f} -> selected_loss={cur_loss:.4f}, "
+                    f"val={val_j}/6 pdm-={pdm_j}/6 lr+={lr_j}/6",
+                    flush=True,
+                )
+
+            best = cur_x
+            best_loss = cur_loss
+            if km_iter == n_km_iters - 1:
                 for p_idx in range(args.polish_passes):
                     improved = 0
                     for start in range(0, len(sign_dim_groups), args.workers):
@@ -1451,6 +1697,20 @@ def main(argv: list[str] | None = None) -> int:
                     )
                     if improved == 0:
                         break
+
+    if not args.live_plasticity and not args.proxy_mode:
+        final_km, final_synced_loss = _refresh_km_for(best, "final_sync")
+        if final_synced_loss <= best_synced_loss:
+            best_synced_x = best.copy()
+            best_synced_loss = final_synced_loss
+            best_synced_km = final_km
+        else:
+            print(
+                f"Final synced loss ({final_synced_loss:.4f}) > best_synced_loss ({best_synced_loss:.4f}); reverting to best synced iterate",
+                flush=True,
+            )
+        best = best_synced_x
+        state["km_table"] = best_synced_km
 
     train_loss, train_rows = _evaluate(best, TRAIN_SEEDS, "left", state, detail=True)
     mirror_loss, mirror_rows = _evaluate(best, TRAIN_SEEDS, "right", state, detail=True)
